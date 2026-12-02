@@ -64,7 +64,7 @@ object ProjectOverview {
                 title = bound.firstNotNullOfOrNull { it.stepsTitle } ?: t.title ?: t.project.name,
                 state = stateOf(t, sessions),
                 unread = t.hasUnread || bound.any { it.unread },
-                url = t.sessionIds.firstOrNull()?.let { "https://claude.ai/code/$it" },
+                url = t.sessionIds.firstOrNull()?.let { RemoteThreads.sessionUrl(it) },
                 updatedAt = t.updatedAt,
             )
         }.sortedWith(compareBy<Thread> { ORDER.indexOf(it.state) }.thenByDescending { millis(it.updatedAt) ?: 0L })

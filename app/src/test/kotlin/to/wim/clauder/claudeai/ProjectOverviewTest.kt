@@ -61,7 +61,7 @@ class ProjectOverviewTest {
         assertEquals(listOf("b2", "b1", "b3"), list.map { it.id })
         assertEquals(SessionState.Waiting, list[0].state)
         assertEquals("Fix the widget", list[0].title)
-        assertEquals("https://claude.ai/code/cse_waits", list[0].url)
+        assertEquals("https://claude.ai/code/session_waits", list[0].url)
         assertNull(list[1].url)
     }
 
