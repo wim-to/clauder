@@ -182,6 +182,14 @@ class RemoteThreadsTest {
         assertEquals(SessionState.Idle, RemoteThreads.threadState(thread("idle", "session_9"), listOf(session("session_9", "completed"))))
     }
 
+    @Test
+    fun `an idle thread whose session runs a background test is running`() {
+        val testing = session("session_9", "completed").copy(backgroundTasks = 1)
+        assertEquals(SessionState.Running, RemoteThreads.threadState(thread("idle", "session_9"), listOf(testing)))
+        val rows = RemoteThreads.rows(listOf(thread("idle", "session_9")), now, listOf(testing), includeIdle = true)
+        assertEquals(listOf(SessionState.Running), rows.map { it.state })
+    }
+
     private fun plain(id: String, lastEventAt: String) = RemoteSession(
         id = id, title = "Plain $id", status = "active", bucket = "review_ready", worker = "idle",
         connection = "connected", statusLine = null, lastEventAt = lastEventAt,

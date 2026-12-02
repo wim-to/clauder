@@ -47,6 +47,35 @@ class RemoteSessionsTest {
         assertEquals(emptyList<RemoteSession>(), RemoteSessions.sessions("nope"))
     }
 
+    private fun backgroundTasks(seq: Int, vararg ids: String) =
+        """{"event_id":"b$seq","event_type":"system","sequence_num":$seq,"payload":{"type":"system","subtype":"background_tasks_changed",
+        "tasks":[${ids.joinToString(",") { """{"task_id":"$it","task_type":"local_bash","description":"./gradlew test"}""" }}]}}"""
+
+    @Test
+    fun `background tasks still running come from the latest list of them`() {
+        fun body(vararg events: String) = """{"data":[${events.joinToString(",")}],"next_cursor":null}"""
+        assertEquals(1, RemoteSessions.progress(body(backgroundTasks(3, "b1"))).backgroundTasks)
+        assertEquals(0, RemoteSessions.progress(body(backgroundTasks(4), backgroundTasks(3, "b1"))).backgroundTasks)
+        assertEquals(2, RemoteSessions.progress(body(backgroundTasks(2), backgroundTasks(5, "b1", "b2"))).backgroundTasks)
+        assertNull(RemoteSessions.progress(events(1 to checklistCall(checklist))).backgroundTasks)
+    }
+
+    @Test
+    fun `a session with background work running is busy, though claude ai calls it idle`() {
+        val idle = RemoteSessions.sessions(list)[1].copy(worker = "idle")
+        assertEquals(SessionState.Running, idle.copy(backgroundTasks = 1).state)
+        assertEquals(SessionState.Running, idle.copy(bucket = "completed", backgroundTasks = 1).state)
+        assertEquals(SessionState.Idle, idle.copy(backgroundTasks = 0).state)
+        assertEquals(SessionState.Idle, idle.copy(backgroundTasks = 1, connection = "disconnected").state)
+        assertEquals(SessionState.Waiting, idle.copy(bucket = "blocked", backgroundTasks = 1).state)
+        assertEquals(SessionState.Ended, idle.copy(status = "archived", backgroundTasks = 1).state)
+        val read = idle.withProgress(RemoteSessions.progress("""{"data":[${backgroundTasks(1, "b1")}]}"""))
+        assertEquals(1, read.backgroundTasks)
+        assertEquals(1, idle.withProgressOf(read).backgroundTasks)
+        assertEquals(1, RemoteSessions.fromJson(RemoteSessions.toJson(read))?.backgroundTasks)
+        assertNull(RemoteSessions.fromJson(RemoteSessions.toJson(idle))?.backgroundTasks)
+    }
+
     @Test
     fun `the latest checklist wins, by sequence number`() {
         val body = events(
