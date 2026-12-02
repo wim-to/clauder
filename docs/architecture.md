@@ -16,6 +16,8 @@ push service.
 - **States** (`tasks/SessionState`, `RemoteThread.state`, `RemoteSession.state`):
   - A **thread**: `resolved` is Done, `archived` or `failed` is Ended, `needs_input` or a live
     prompt it waits on is Waiting for you, `working` or any session working is Running, `idle` is Idle.
+    Unless it is resolved or ended, a thread also waits when one of its sessions waits (claude.ai
+    keeps a thread `idle` while its session is `review_ready`), and runs when one of them runs.
   - A **plain session**: `status_bucket` blocked or review_ready is Waiting, completed is Done,
     `status` archived is Ended, else a `worker_status` of idle (or a disconnected connection) is
     Idle, any other worker state is Running.

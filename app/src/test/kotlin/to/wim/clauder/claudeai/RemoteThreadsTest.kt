@@ -122,6 +122,46 @@ class RemoteThreadsTest {
         ClaudeAiSync.clear()
     }
 
+    private fun session(id: String, bucket: String) = RemoteSession(
+        id = id, title = "S $id", status = "active", bucket = bucket, worker = "idle",
+        connection = "connected", statusLine = null, lastEventAt = "2026-11-23T11:30:00Z",
+    )
+
+    private fun thread(status: String, session: String) =
+        RemoteThread("t9", project, "T", status, waitsOnPrompt = false, anyWorking = false, sessionIds = listOf(session), updatedAt = null)
+
+    @Test
+    fun `an idle thread whose session waits for review shows as waiting`() {
+        val rows = RemoteThreads.rows(listOf(thread("idle", "cse_9")), now, listOf(session("session_9", "review_ready")))
+        assertEquals(listOf("claudeai:t9"), rows.map { it.key })
+        assertEquals(SessionState.Waiting, rows.single().state)
+    }
+
+    @Test
+    fun `an idle thread whose session works shows as running`() {
+        val rows = RemoteThreads.rows(listOf(thread("idle", "session_9")), now, listOf(session("session_9", "working")))
+        assertEquals(SessionState.Running, rows.single().state)
+    }
+
+    @Test
+    fun `a thread state claude_ai adds later still shows through its session`() {
+        val rows = RemoteThreads.rows(listOf(thread("something_new", "session_9")), now, listOf(session("session_9", "blocked")))
+        assertEquals(SessionState.Waiting, rows.single().state)
+    }
+
+    @Test
+    fun `a resolved thread stays hidden whatever its session says`() {
+        val rows = RemoteThreads.rows(listOf(thread("resolved", "session_9")), now, listOf(session("session_9", "review_ready")))
+        assertEquals(emptyList<TaskList>(), rows)
+    }
+
+    @Test
+    fun `a waiting thread stays waiting while its session works`() {
+        val t = thread("needs_input", "session_9")
+        assertEquals(SessionState.Waiting, RemoteThreads.threadState(t, listOf(session("session_9", "working"))))
+        assertEquals(SessionState.Idle, RemoteThreads.threadState(thread("idle", "session_9"), listOf(session("session_9", "completed"))))
+    }
+
     private fun plain(id: String, lastEventAt: String) = RemoteSession(
         id = id, title = "Plain $id", status = "active", bucket = "review_ready", worker = "idle",
         connection = "connected", statusLine = null, lastEventAt = lastEventAt,
