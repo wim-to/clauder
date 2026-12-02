@@ -19,6 +19,8 @@ data class RemoteProject(
     val chatMark: String? = null,
     val threadsMark: String? = null,
     val hasUnread: Boolean = false,
+    /** The project's own sessions (its project chat and overview), which are no thread. */
+    val ownSessionIds: List<String> = emptyList(),
 )
 
 /**
@@ -67,6 +69,7 @@ object RemoteThreads {
                     chatMark = o.text("last_timeline_seq"),
                     threadsMark = listOfNotNull(activity, o.text("last_message_seq")).joinToString("/").ifEmpty { null },
                     hasUnread = o.optBoolean("has_unread", false),
+                    ownSessionIds = listOfNotNull(o.text("channel_session_id"), o.text("overview_session_id")),
                 )
             }
             .filter { p -> p.lastActivityAt?.let(::millis)?.let { nowMillis - it <= maxAgeMillis } ?: true }
@@ -114,8 +117,15 @@ object RemoteThreads {
      * - A thread no hook session knows is added when it waits for the person or is working, so
      *   threads without hooks show up too. It has no steps.
      */
-    fun overlay(lists: List<TaskList>, threads: List<RemoteThread>, fetchedAtMillis: Long): List<TaskList> {
-        if (threads.isEmpty()) return lists
+    fun overlay(
+        lists: List<TaskList>,
+        threads: List<RemoteThread>,
+        fetchedAtMillis: Long,
+        sessions: List<RemoteSession> = emptyList(),
+        projects: List<RemoteProject> = emptyList(),
+    ): List<TaskList> {
+        if (threads.isEmpty() && sessions.isEmpty()) return lists
+        val sessionById = sessions.associateBy { id(it.id) }
         val bySession = threads.flatMap { t -> t.sessionIds.map { id(it) to t } }.toMap()
         // The newest hook session of each thread; older ones bound to the same thread are dropped.
         val newest = lists.filter { bySession[id(it.key)] != null }
@@ -134,24 +144,49 @@ object RemoteThreads {
             .filter { it.id !in matched }
             .filter { it.state == SessionState.Waiting || it.state == SessionState.Running }
             .map { t ->
+                val session = t.sessionIds.firstNotNullOfOrNull { sessionById[id(it)] }
                 TaskList(
                     key = KEY_PREFIX + t.id,
-                    title = t.title ?: t.project.name,
+                    title = session?.stepsTitle ?: t.title ?: t.project.name,
                     url = t.sessionIds.firstOrNull()?.let { "https://claude.ai/code/$it" },
                     state = t.state ?: SessionState.Idle,
                     seq = 0,
                     updatedAt = t.updatedAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
-                    tasks = emptyList(),
+                    tasks = session?.todos.orEmpty(),
+                    steps = session?.steps.orEmpty(),
                     project = t.project.name,
                     projectId = t.project.id,
+                    summary = session?.statusLine,
                 )
             }
-        return (updated + added).sortedByDescending { millis(it.updatedAt) ?: 0 }
+        // Plain Code sessions: not bound to a project thread, not a project's own chat, not hooked.
+        val taken = (threads.flatMap { it.sessionIds } + projects.flatMap { it.ownSessionIds } + lists.map { it.key })
+            .map { id(it) }.toSet()
+        val plain = sessions
+            .filter { id(it.id) !in taken }
+            .filter { it.state == SessionState.Waiting || it.state == SessionState.Running }
+            .map { s ->
+                TaskList(
+                    key = KEY_PREFIX + SESSION_KEY_PART + s.id,
+                    title = s.stepsTitle ?: s.title ?: s.id,
+                    url = "https://claude.ai/code/${s.id}",
+                    state = s.state,
+                    seq = 0,
+                    updatedAt = s.lastEventAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
+                    tasks = s.todos,
+                    steps = s.steps,
+                    summary = s.statusLine,
+                )
+            }
+        return (updated + added + plain).sortedByDescending { millis(it.updatedAt) ?: 0 }
     }
+
+    /** Marks a row key that holds a plain session's id instead of a thread's. */
+    const val SESSION_KEY_PART = "session:"
 
     /** [lists] with [snapshot] laid over them, or [lists] alone without one. */
     fun overlay(lists: List<TaskList>, snapshot: RemoteSnapshot?): List<TaskList> =
-        snapshot?.let { overlay(lists, it.threads, it.fetchedAtMillis) } ?: lists
+        snapshot?.let { overlay(lists, it.threads, it.fetchedAtMillis, it.sessions, it.projects) } ?: lists
 
     /** What a new read changed for the notifications: each shown session whose state changed (with
      * the copy shown before, if any), and the keys no longer shown at all. */
@@ -172,6 +207,7 @@ object RemoteThreads {
         .put("fetchedAt", snapshot.fetchedAtMillis)
         .put("organization", snapshot.organization)
         .put("projects", JSONArray(snapshot.projects.map { projectJson(it) }))
+        .put("sessions", JSONArray(snapshot.sessions.map { RemoteSessions.toJson(it) }))
         .put(
             "threads",
             JSONArray(
@@ -195,7 +231,11 @@ object RemoteThreads {
         val projectsArray = o.optJSONArray("projects") ?: JSONArray()
         val projects = (0 until projectsArray.length()).mapNotNull { projectsArray.optJSONObject(it) }.mapNotNull { p ->
             val id = p.text("id") ?: return@mapNotNull null
-            RemoteProject(id, p.text("name") ?: id, p.text("lastActivityAt"), p.text("chatMark"), p.text("threadsMark"), p.optBoolean("hasUnread"))
+            val own = p.optJSONArray("own") ?: JSONArray()
+            RemoteProject(
+                id, p.text("name") ?: id, p.text("lastActivityAt"), p.text("chatMark"), p.text("threadsMark"), p.optBoolean("hasUnread"),
+                (0 until own.length()).map { own.optString(it) }.filter { it.isNotBlank() },
+            )
         }
         val byId = projects.associateBy { it.id }
         val threadsArray = o.optJSONArray("threads") ?: JSONArray()
@@ -213,7 +253,9 @@ object RemoteThreads {
                 updatedAt = t.text("updatedAt"),
             )
         }
-        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects)
+        val sessionsArray = o.optJSONArray("sessions") ?: JSONArray()
+        val sessions = (0 until sessionsArray.length()).mapNotNull { sessionsArray.optJSONObject(it) }.mapNotNull { RemoteSessions.fromJson(it) }
+        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions)
     } catch (e: JSONException) {
         null
     }
@@ -225,6 +267,7 @@ object RemoteThreads {
         .put("chatMark", p.chatMark ?: JSONObject.NULL)
         .put("threadsMark", p.threadsMark ?: JSONObject.NULL)
         .put("hasUnread", p.hasUnread)
+        .put("own", JSONArray(p.ownSessionIds))
 
     /**
      * The claude.ai thread behind the row [key], from [snapshot]: the thread itself for a row only

@@ -533,3 +533,12 @@ Claude app also uses a session list, each session's event feed and a pull reques
 answer, they replace the hooks (steps, tasks, questions) and the GitHub App (CI, reviews). First
 step: the Test in Settings tries them, so Wim's report shows which ones work before anything is
 built on them. Trade-off: the API is unofficial and can change with any Claude app update.
+
+## 2026-12-02: Steps and to-dos from claude.ai's session events
+
+Wim's Test report showed claude.ai's session list, session events and event stream all answer with
+his sign-in. Clauder now reads the 30 newest sessions and, for the active ones that changed, their
+newest events, and takes steps and to-dos from the last checklist and TodoWrite call in them. Plain
+Code sessions get rows too. To keep the background read light: at most 8 event reads per round,
+and none for a session whose last event didn't change. That claude.ai lists the newest events first is still an assumption; the Test now shows the
+sequence range it got, so the next report confirms it.

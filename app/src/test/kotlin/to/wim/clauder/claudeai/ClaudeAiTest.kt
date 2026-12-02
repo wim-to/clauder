@@ -177,7 +177,7 @@ class ClaudeAiTest {
                 "v1/code/sessions/session_1/events?limit=50",
                 "v1/sessions/session_1/events?limit=50",
                 "v1/code/sessions/session_1/events/stream",
-                "v1/code/github/pull-request?owner=wimvdon&repo=clauder&number=63",
+                "v1/code/github/pull-request?repo=wimvdon%2Fclauder&number=63",
             ),
             asked,
         )

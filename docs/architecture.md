@@ -267,10 +267,22 @@ Clauder shows the task list of every running Claude Code session on the phone.
   reported after the read; a working or waiting thread keeps the hook's state, which knows CI waits
   and questions, and only an Idle hook session takes claude.ai's state. When several hook sessions
   are bound to one thread, only the newest shows. A thread no hook knows is added while it waits or
-  works (key `claudeai:<thread id>`, no steps); while it waits it gets a plain "Waiting for you"
+  works (key `claudeai:<thread id>`); while it waits it gets a plain "Waiting for you"
   alert with a Mark resolved button that resolves it on claude.ai. After each read,
   `ClauderApp.showRemoteChanges` updates the notification of each session whose shown state changed
   (`RemoteThreads.changes`), silently on the first read after signing in.
+  **Sessions without hooks** (`claudeai/RemoteSessions`): each read also lists the 30 newest Code
+  sessions (`v1/code/sessions`), project threads and plain sessions alike. For up to 8 sessions
+  that are active (not completed or archived, an event in the last day) and whose `last_event_at`
+  changed since their last read (`progressMark`), it reads the newest 100 events
+  (`v1/code/sessions/{id}/events`) and keeps only the latest progress checklist (steps and title,
+  same rules as the Worker's `parseChecklist`) and TodoWrite list (to-dos). A claude.ai-only thread
+  row takes its bound session's steps, to-dos, checklist title and `status_line` (as the summary).
+  A plain session (not bound to a thread, not a project's own `channel_session_id` or
+  `overview_session_id`, no hook) gets a row while it waits or works (key
+  `claudeai:session:<session id>`). Its state: `status_bucket` blocked or review_ready = Waiting,
+  completed = Done, `status` archived = Ended, else `worker_status` idle (or disconnected) = Idle,
+  any other worker state = Running. This is what lets Clauder work without the hooks.
   **Project chat replies** (`claudeai/ProjectChat`): the project chat's Claude sends no hook events,
   so each read also reads the project chat (`timeline`) of every project whose `last_timeline_seq`
   changed, and alerts on the "Claude's replies in project chats" channel when Claude posted a

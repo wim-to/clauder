@@ -203,11 +203,12 @@ class RemoteThreadsTest {
         val first = ClaudeAiSync.read(calls, GOOD, now)!!
         asked.clear()
         val second = ClaudeAiSync.read(calls, GOOD, now + 60_000, first)!!
-        assertEquals(listOf("v1/code/channels?scope=joined&limit=20"), asked)
+        assertEquals(listOf("v1/code/channels?scope=joined&limit=20", "v1/code/sessions?limit=30"), asked)
         assertEquals(first.threads.map { it.id }, second.threads.map { it.id })
         asked.clear()
         ClaudeAiSync.read(calls, GOOD, now + ClaudeAiSync.FULL_READ_MS + 1, first)
-        assertEquals(2, asked.size)
+        assertEquals(3, asked.size)
+        assertTrue(asked.any { it.contains("/threads") })
     }
 
     @Test
@@ -236,6 +237,7 @@ class RemoteThreadsTest {
                 "$OLD api/organizations",
                 "$GOOD v1/code/channels?scope=joined&limit=20",
                 "$GOOD v1/code/channels/chan_1/threads?limit=20",
+                "$GOOD v1/code/sessions?limit=30",
             ),
             asked,
         )

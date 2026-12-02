@@ -275,7 +275,9 @@ object Probe {
         val types = sortedSetOf<String>()
         val tools = sortedSetOf<String>()
         events.forEach { collectTypes(it, types, tools, depth = 0) }
-        return "events=${events.size}" + (o?.let { ", keys=${keysOf(it)}" }.orEmpty()) +
+        val seqs = events.map { it.optLong("sequence_num", -1) }.filter { it >= 0 }
+        val order = if (seqs.size < 2) "" else ", sequence ${seqs.first()}..${seqs.last()}"
+        return "events=${events.size}$order" + (o?.let { ", keys=${keysOf(it)}" }.orEmpty()) +
             (events.firstOrNull()?.let { ", event keys=${keysOf(it)}" }.orEmpty()) +
             ", types=${types.take(MAX_NAMES).joinToString(",", "[", "]")}" +
             ", tools=${tools.take(MAX_NAMES).joinToString(",", "[", "]")}"
