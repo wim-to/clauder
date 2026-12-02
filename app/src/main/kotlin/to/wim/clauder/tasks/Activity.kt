@@ -3,7 +3,7 @@ package to.wim.clauder.tasks
 /** The tool Claude runs now, as the hook script reports it: the tool's name and a short detail
  * (a file's name, the description Claude gave a shell command, a search pattern). */
 data class Doing(val tool: String, val detail: String?) {
-    enum class Kind { Shell, Edit, Read, Search, Fetch, WebSearch, Helper, Blocked, Compacting, PushFailed, Other }
+    enum class Kind { Shell, Edit, Read, Search, Fetch, WebSearch, Helper, Blocked, Compacting, PushFailed, RateLimited, Other }
 
     /** How the phone words it: "Editing TaskList.kt", "Searching for parseChecklist". */
     val kind: Kind
@@ -11,6 +11,7 @@ data class Doing(val tool: String, val detail: String?) {
             BLOCKED -> Kind.Blocked
             COMPACTING -> Kind.Compacting
             PUSH_FAILED -> Kind.PushFailed
+            RATE_LIMITED -> Kind.RateLimited
             else -> toolKind()
         }
 
@@ -29,6 +30,9 @@ data class Doing(val tool: String, val detail: String?) {
         }
     }
 
+    /** When a [Kind.RateLimited] pause ends (epoch millis). */
+    val untilMillis: Long? get() = if (kind == Kind.RateLimited) detail?.toLongOrNull() else null
+
     /** What goes in the sentence: the detail, or for [Kind.Other] the tool's readable name. A
      * connector's tool (mcp__github__create_pull_request) is named after its connector. */
     val subject: String
@@ -40,6 +44,11 @@ data class Doing(val tool: String, val detail: String?) {
         const val BLOCKED = "clauder:blocked"
         const val COMPACTING = "clauder:compacting"
         const val PUSH_FAILED = "clauder:push-failed"
+
+        /** claude.ai's rate limit holds the session; the detail is when it resets, in epoch millis. */
+        const val RATE_LIMITED = "clauder:rate-limited"
+
+        fun rateLimited(untilMillis: Long) = Doing(RATE_LIMITED, untilMillis.toString())
 
         private fun readableTool(tool: String): String {
             val parts = tool.split("__")

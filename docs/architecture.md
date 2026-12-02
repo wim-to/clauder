@@ -29,9 +29,23 @@ push service.
   the last `TodoWrite` list as the **tasks**. The session list's `status_line` is the summary. Progress
   counts the steps when there are any, else the tasks (`TaskList.items`). A thread row takes the
   steps, tasks, title and summary of its bound session.
-- **Fields kept for later:** `TaskList` also has `pr`, `run`, `link`, `wakeAt`, `helpers`, `tokens`,
-  `cost`, `doing`, `work`, `error`, `model`, `effort`, `mode` and `need`. claude.ai does not give
-  them to the phone yet, so they stay empty. The notification, the Tasks screen and the widget
+- **What else the events and lists give** (`RemoteSessions.progress`, `RemoteThreads.withDetails`):
+  the same event read also keeps the question of the latest decision card
+  (`mcp__hearthbot__request_decision`), the start of Claude's latest reply
+  (`mcp__hearthbot__post_message`, as plain text) and the first link or published page it attached
+  (`attached_outputs`, https only), the model (a `model` field starting with `claude-`) and the
+  newest `rate_limit_event` (status `rejected` gives the reset time; any other status lifts it).
+  A claude.ai row then shows, while waiting, the thread's open decision (`open_decisions` not
+  empty: the decision's question, else the card's) or else the reply's start as its "need"; its
+  summary is `status_line`, else the reply; the reply's link becomes the Open button; the model
+  shows next to the state; a pause shows as "Paused by a rate limit until 14:30" (a `Doing` of
+  kind `RateLimited`) until the reset; and claude.ai's own unread flags (`unread` on a session,
+  `has_unread` on a thread) put a dot before the title. A row counts as changed for its
+  notification when anything in it changed, not only its state, so a new question updates the
+  alert (and sounds again, as before, when the question is new).
+- **Fields kept for later:** `TaskList` also has `pr`, `run`, `wakeAt`, `helpers`, `tokens`,
+  `cost`, `work`, `error`, `effort` and `mode`. claude.ai does not give them to the phone yet, so
+  they stay empty. The notification, the Tasks screen and the widget
   already know how to show them when they are filled.
 - **Reading claude.ai** (`claudeai/ClaudeAiSync`): lists the projects (channels) active in the last
   7 days (at most 20), reads each project's thread list and the 30 newest Code sessions, at most once
@@ -109,6 +123,8 @@ push service.
   (`SegmentBar`, one segment per step). Running is one compact bar at the top instead
   (`Row.RunningBar`, `compactRunning`): a sideways-scrolling row with each session's title, current
   step (else its summary or state), progress bar and step count; a tap opens it in the Claude app.
+  A soft glow in the primary colour drifts slowly behind each card (`RunningGlow`, `GlowMotion`);
+  it stands still when animations are turned off.
   The widget keeps Running as a section. Sessions that have waited for you more than 24 hours since
   their last activity (`updatedAt`: claude.ai's last reply or event) move to a fold at the end of
   Needs input, "Waiting over a day" (`Board.waitingLong`, `Row.WaitingLongHeader`), which starts

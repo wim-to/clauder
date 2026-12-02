@@ -210,8 +210,10 @@ object TaskNotifier {
         null -> null
     }
 
-    /** "Editing TaskList.kt", "Shell: Run the unit tests". */
-    fun activityText(context: Context, doing: Doing): String = context.getString(
+    /** "Editing TaskList.kt", "Shell: Run the unit tests", "Paused by a rate limit until 14:30". */
+    fun activityText(context: Context, doing: Doing): String = doing.untilMillis?.let {
+        context.getString(R.string.activity_rate_limited, android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(it)))
+    } ?: context.getString(
         when (doing.kind) {
             Doing.Kind.Shell -> R.string.activity_shell
             Doing.Kind.Edit -> R.string.activity_edit
@@ -224,6 +226,7 @@ object TaskNotifier {
             Doing.Kind.Blocked -> if (doing.detail == null) R.string.activity_blocked_plain else R.string.activity_blocked
             Doing.Kind.Compacting -> R.string.activity_compacting
             Doing.Kind.PushFailed -> R.string.activity_push_failed
+            Doing.Kind.RateLimited -> R.string.activity_rate_limited_plain
         },
         doing.subject,
     )

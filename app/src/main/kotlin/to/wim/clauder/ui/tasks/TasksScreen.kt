@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -57,6 +60,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -236,14 +240,15 @@ private fun RunningBar(sessions: List<TaskList>) {
             )
             Text("${sessions.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        val glow = rememberGlowPhase()
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(sessions, key = { it.key }) { RunningItem(it) }
+            itemsIndexed(sessions, key = { _, it -> it.key }) { index, list -> RunningItem(list, glow, index) }
         }
     }
 }
 
 @Composable
-private fun RunningItem(list: TaskList) {
+private fun RunningItem(list: TaskList, glow: State<Float>?, index: Int) {
     val context = LocalContext.current
     val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
     Surface(
@@ -252,7 +257,7 @@ private fun RunningItem(list: TaskList) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.width(RunningItemWidth),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.runningGlow(glow, index).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(list.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 list.current?.subject ?: list.summary ?: stringResource(stateLabelRes(list)),
@@ -380,7 +385,12 @@ private fun InactiveRow(list: TaskList, muted: Boolean) {
         stringResource(R.string.session_muted).takeIf { muted },
     ).joinToString(" · ")
     ListItem(
-        headlineContent = { Text(list.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (list.unread) UnreadDot(Modifier.padding(end = 8.dp))
+                Text(list.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
         supportingContent = { Text(line) },
         trailingContent = {
             Icon(
@@ -484,6 +494,18 @@ private fun countsLabel(list: TaskList): String? = if (list.items.isEmpty()) {
     )
 }
 
+/** claude.ai's "not read yet": a small dot in the primary colour before the title. */
+@Composable
+private fun UnreadDot(modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.unread_marker)
+    Box(
+        modifier
+            .size(8.dp)
+            .background(MaterialTheme.colorScheme.primary, CircleShape)
+            .semantics { contentDescription = label },
+    )
+}
+
 @Composable
 private fun SessionCard(list: TaskList, muted: Boolean, onUnmute: (TaskList) -> Unit, onResolve: (TaskList) -> Unit) {
     val context = LocalContext.current
@@ -499,6 +521,7 @@ private fun SessionCard(list: TaskList, muted: Boolean, onUnmute: (TaskList) -> 
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (list.unread) UnreadDot(Modifier.padding(end = 8.dp))
                 Text(
                     list.title,
                     style = MaterialTheme.typography.titleLarge,

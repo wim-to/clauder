@@ -15,21 +15,25 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   messages, to see whether Claude answered you). It also reads your 30 most recent Code sessions
   (title, status, a one-line status, last activity) and, for up to 8 active ones whose activity
   changed, the session's latest events (up to 100), from which it keeps only the progress checklist
-  and to-do list Claude last wrote; the rest of the events is read but not kept. It does that when the Tasks screen opens or
+  and to-do list Claude last wrote, the question of Claude's latest decision card, the start of
+  Claude's latest reply and the link it attached, the model's name and, if a rate limit paused the
+  session, when that ends; the rest of the events is read but not kept. From the lists it also
+  keeps claude.ai's "not read yet" flags and how many decisions in a thread are still open. It does that when the Tasks screen opens or
   refreshes and about every 15 minutes in the background (every minute while a
   project chat waits for Claude's answer), at most once a minute. The thread list is shown on the
   Tasks screen, in the widget and in notifications, and the start of Claude's reply in a project
   chat in an alert. The last thread list (titles, status, session ids) and, per project, the time
   and id of the latest messages it saw are saved on this phone, next to the sign-in, never backed
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
-  checklist and to-dos are saved there too, the same way. Nothing of it is sent anywhere.
+  checklist, to-dos, question, reply start, link, model and pause are saved there too, the same way. Nothing of it is sent anywhere.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
   id and project id, nothing else), the same as Resolve in the Claude app. For a session row it
   first asks claude.ai which thread that session belongs to. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
   messages, your sessions, one session's events, claude.ai's lookup of one public Clauder pull
   request, your notification count and a few seconds of the live thread and session updates.
   The test report on screen holds only HTTP codes, field names, counts, status values, times,
-  organization capabilities and claude.ai's own error text, no names or message text. The sign-in is a full login to your claude.ai account; it is sent
+  model names, yes or no for what Clauder could read, organization capabilities and claude.ai's
+  own error text, no names or message text. The sign-in is a full login to your claude.ai account; it is sent
   only to claude.ai, never to anyone else. The organization id stays on this phone, next to the
   sign-in, and is not backed up. These are private claude.ai endpoints
   that Anthropic does not offer for other apps.

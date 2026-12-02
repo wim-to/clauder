@@ -67,6 +67,8 @@ data class TaskList(
     val model: String? = null,
     val effort: String? = null,
     val mode: String? = null,
+    /** claude.ai says something in this session or thread hasn't been seen yet. */
+    val unread: Boolean = false,
 ) {
     /** The turn stopped on an error, and nothing goes on until the person writes. */
     val stoppedByError: Boolean get() = state == SessionState.Waiting && error != null
