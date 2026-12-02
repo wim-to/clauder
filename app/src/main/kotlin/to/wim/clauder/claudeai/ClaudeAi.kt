@@ -85,6 +85,24 @@ object ClaudeAi {
         /** Live changes to the account's sessions (server-sent events). */
         const val SESSIONS_WATCH = "v1/code/sessions/watch"
 
+        /**
+         * The account's Code sessions, project threads and plain sessions alike. Found in the Claude
+         * app; the query it sends is not known yet, so the probe reports what claude.ai answers.
+         */
+        fun sessions(limit: Int) = "v1/code/sessions?limit=$limit"
+        fun session(sessionId: String) = "v1/code/sessions/${encode(sessionId)}"
+
+        /** A session's transcript events: messages and tool calls, the checklist and tasks among them. */
+        fun sessionEvents(sessionId: String, limit: Int) = "v1/code/sessions/${encode(sessionId)}/events?limit=$limit"
+        fun sessionEventStream(sessionId: String) = "v1/code/sessions/${encode(sessionId)}/events/stream"
+
+        /** The same events under the older sessions API, which the Claude app also lists. */
+        fun legacySessionEvents(sessionId: String, limit: Int) = "v1/sessions/${encode(sessionId)}/events?limit=$limit"
+
+        /** claude.ai's own GitHub lookup of one pull request, which the Claude app uses for PR cards. */
+        fun pullRequest(owner: String, repo: String, number: Int) =
+            "v1/code/github/pull-request?owner=${encode(owner)}&repo=${encode(repo)}&number=$number"
+
         private fun encode(id: String) = URLEncoder.encode(id, "UTF-8")
     }
 }
