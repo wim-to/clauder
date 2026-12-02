@@ -168,6 +168,57 @@ class RemoteThreadsTest {
         ClaudeAiSync.clear()
     }
 
+    private fun plain(id: String, lastEventAt: String) = RemoteSession(
+        id = id, title = "Plain $id", status = "active", bucket = "review_ready", worker = "idle",
+        connection = "connected", statusLine = null, lastEventAt = lastEventAt,
+    )
+
+    private fun resolveCalls(sessionBody: String?, sent: MutableList<Pair<String, String>>) = object : ClaudeAiCalls {
+        override var organization: String? = null
+        override suspend fun get(path: String) =
+            if (sessionBody != null && path.startsWith("v1/code/sessions/")) CallResult(200, sessionBody) else CallResult(404, "")
+        override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        override suspend fun patch(path: String, json: String): CallResult {
+            sent += path to json
+            return CallResult(200, "{}")
+        }
+    }
+
+    @Test
+    fun `a session row whose thread claude_ai didn't list resolves that thread through the session`() = runBlocking {
+        val sent = mutableListOf<Pair<String, String>>()
+        val body = """{"response_shape":{"id":"session_X","created_for_hearth_channel_id":"chan_9",
+            "hearth_binding":{"channel_id":"chan_9","thread":{"root_message_id":"cmsg_42"}}}}"""
+        ClaudeAiSync.clear()
+        ClaudeAiSync.restore(RemoteSnapshot(emptyList(), now, GOOD, sessions = listOf(plain("session_X", "2026-11-23T11:00:00Z"))))
+        assertEquals(listOf("claudeai:session:session_X"), RemoteThreads.overlay(emptyList(), ClaudeAiSync.snapshot.value).map { it.key })
+        val after = ClaudeAiSync.resolve(resolveCalls(body, sent), GOOD, "claudeai:session:session_X")!!
+        assertEquals(listOf("v1/code/channels/chan_9/threads/cmsg_42" to "{\"resolved\":true}"), sent)
+        assertEquals(emptyList<String>(), RemoteThreads.overlay(emptyList(), after).map { it.key })
+        ClaudeAiSync.clear()
+    }
+
+    @Test
+    fun `a plain session is set aside on the phone until claude_ai reports a newer event`() = runBlocking {
+        val sent = mutableListOf<Pair<String, String>>()
+        ClaudeAiSync.clear()
+        ClaudeAiSync.restore(RemoteSnapshot(emptyList(), now, GOOD, sessions = listOf(plain("session_P", "2026-11-23T11:00:00Z"))))
+        val after = ClaudeAiSync.resolve(resolveCalls("""{"response_shape":{"id":"session_P"}}""", sent), GOOD, "claudeai:session:session_P")!!
+        assertEquals(emptyList<Pair<String, String>>(), sent)
+        assertEquals(emptyList<String>(), RemoteThreads.overlay(emptyList(), after).map { it.key })
+        // Kept across reads while nothing new happens, and saved with the snapshot.
+        val same = RemoteThreads.stillDismissed(after.dismissed, after.sessions)
+        assertEquals(mapOf("P" to "2026-11-23T11:00:00Z"), same)
+        assertEquals(after, RemoteThreads.snapshotFromJson(RemoteThreads.snapshotToJson(after)))
+        // A newer event brings the row back.
+        val newer = listOf(plain("session_P", "2026-11-23T11:05:00Z"))
+        val later = after.copy(sessions = newer, dismissed = RemoteThreads.stillDismissed(after.dismissed, newer))
+        assertEquals(listOf("claudeai:session:session_P"), RemoteThreads.overlay(emptyList(), later).map { it.key })
+        // A session claude.ai doesn't list can't be resolved.
+        assertNull(ClaudeAiSync.resolve(resolveCalls(null, sent), GOOD, "claudeai:session:session_Z"))
+        ClaudeAiSync.clear()
+    }
+
     @Test
     fun `a snapshot reads back the same from JSON`() {
         val p = project.copy(chatMark = "4", threadsMark = "m", hasUnread = true)

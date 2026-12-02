@@ -32,7 +32,8 @@ sign in to claude.ai in Settings, to claude.ai.
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
   checklist and to-dos are saved there too, the same way. Nothing of it is sent anywhere.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
-  id and project id, nothing else), the same as Resolve in the Claude app. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
+  id and project id, nothing else), the same as Resolve in the Claude app. For a session row it
+  first asks claude.ai which thread that session belongs to. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
   messages, your sessions, one session's events, claude.ai's lookup of one public Clauder pull
   request, your notification count and a few seconds of the live thread and session updates.
   The test report on screen holds only HTTP codes, field names, counts, status values, times,

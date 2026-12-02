@@ -123,6 +123,7 @@ object RemoteThreads {
         fetchedAtMillis: Long,
         sessions: List<RemoteSession> = emptyList(),
         projects: List<RemoteProject> = emptyList(),
+        dismissed: Map<String, String> = emptyMap(),
     ): List<TaskList> {
         if (threads.isEmpty() && sessions.isEmpty()) return lists
         val sessionById = sessions.associateBy { id(it.id) }
@@ -164,6 +165,7 @@ object RemoteThreads {
             .map { id(it) }.toSet()
         val plain = sessions
             .filter { id(it.id) !in taken }
+            .filter { dismissed[id(it.id)] == null || dismissed[id(it.id)] != (it.lastEventAt ?: "") }
             .filter { it.state == SessionState.Waiting || it.state == SessionState.Running }
             .map { s ->
                 TaskList(
@@ -186,7 +188,7 @@ object RemoteThreads {
 
     /** [lists] with [snapshot] laid over them, or [lists] alone without one. */
     fun overlay(lists: List<TaskList>, snapshot: RemoteSnapshot?): List<TaskList> =
-        snapshot?.let { overlay(lists, it.threads, it.fetchedAtMillis, it.sessions, it.projects) } ?: lists
+        snapshot?.let { overlay(lists, it.threads, it.fetchedAtMillis, it.sessions, it.projects, it.dismissed) } ?: lists
 
     /** What a new read changed for the notifications: each shown session whose state changed (with
      * the copy shown before, if any), and the keys no longer shown at all. */
@@ -208,6 +210,7 @@ object RemoteThreads {
         .put("organization", snapshot.organization)
         .put("projects", JSONArray(snapshot.projects.map { projectJson(it) }))
         .put("sessions", JSONArray(snapshot.sessions.map { RemoteSessions.toJson(it) }))
+        .put("dismissed", JSONObject(snapshot.dismissed))
         .put(
             "threads",
             JSONArray(
@@ -255,7 +258,9 @@ object RemoteThreads {
         }
         val sessionsArray = o.optJSONArray("sessions") ?: JSONArray()
         val sessions = (0 until sessionsArray.length()).mapNotNull { sessionsArray.optJSONObject(it) }.mapNotNull { RemoteSessions.fromJson(it) }
-        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions)
+        val dismissedObject = o.optJSONObject("dismissed") ?: JSONObject()
+        val dismissed = dismissedObject.keys().asSequence().associateWith { dismissedObject.optString(it) }
+        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions, dismissed)
     } catch (e: JSONException) {
         null
     }
@@ -276,9 +281,57 @@ object RemoteThreads {
      */
     fun threadFor(snapshot: RemoteSnapshot?, key: String): RemoteThread? {
         val threads = snapshot?.threads ?: return null
-        if (key.startsWith(KEY_PREFIX)) return threads.firstOrNull { it.id == key.removePrefix(KEY_PREFIX) }
-        return threads.firstOrNull { t -> t.sessionIds.any { id(it) == id(key) } }
+        val session = sessionIdOf(key)
+        if (session == null && key.startsWith(KEY_PREFIX)) return threads.firstOrNull { it.id == key.removePrefix(KEY_PREFIX) }
+        val wanted = id(session ?: key)
+        return threads.firstOrNull { t -> t.sessionIds.any { id(it) == wanted } }
     }
+
+    /** The session id in a plain session's row key (claudeai:session:<id>), else null. */
+    fun sessionIdOf(key: String): String? =
+        key.takeIf { it.startsWith(KEY_PREFIX + SESSION_KEY_PART) }?.removePrefix(KEY_PREFIX + SESSION_KEY_PART)
+
+    fun sameSession(a: String, b: String): Boolean = id(a) == id(b)
+
+    /**
+     * The project and thread a session belongs to, from claude.ai's answer for that one session
+     * (`hearth_binding`, or `created_for_hearth_channel_id` for the project). Recognised by the
+     * id kinds claude.ai uses: chan_… for a project, cmsg_… for a thread. Null for a plain session.
+     */
+    fun bindingOf(body: String): Pair<String, String>? = try {
+        val root = JSONObject(body)
+        val session = root.optJSONObject("response_shape") ?: root
+        val binding = session.opt("hearth_binding")
+        val channel = idsIn(binding).firstOrNull { it.startsWith(CHANNEL_ID_PREFIX) }
+            ?: session.text("created_for_hearth_channel_id")
+        val thread = idsIn(binding).firstOrNull { it.startsWith(THREAD_ID_PREFIX) }
+        if (channel != null && thread != null) channel to thread else null
+    } catch (e: JSONException) {
+        null
+    }
+
+    private fun idsIn(value: Any?, depth: Int = 0): List<String> = when {
+        depth > 4 -> emptyList()
+        value is JSONObject -> value.keys().asSequence().toList().flatMap { idsIn(value.opt(it), depth + 1) }
+        value is JSONArray -> (0 until value.length()).flatMap { idsIn(value.opt(it), depth + 1) }
+        value is String -> listOf(value)
+        else -> emptyList()
+    }
+
+    private const val CHANNEL_ID_PREFIX = "chan_"
+    private const val THREAD_ID_PREFIX = "cmsg_"
+
+    /** [snapshot] with [sessionIds] set aside at their current last event (see [RemoteSnapshot.dismissed]). */
+    fun dismiss(snapshot: RemoteSnapshot, sessionIds: List<String>): RemoteSnapshot {
+        val marks = sessionIds.map { id(it) }.associateWith { sid ->
+            snapshot.sessions.firstOrNull { id(it.id) == sid }?.lastEventAt.orEmpty()
+        }
+        return snapshot.copy(dismissed = snapshot.dismissed + marks)
+    }
+
+    /** The set-aside sessions still listed with no newer event; the others are forgotten. */
+    fun stillDismissed(dismissed: Map<String, String>, sessions: List<RemoteSession>): Map<String, String> =
+        dismissed.filter { (sid, mark) -> sessions.any { id(it.id) == sid && (it.lastEventAt ?: "") == mark } }
 
     /** The body that resolves a thread on claude.ai (see [ClaudeAi.Paths.thread]). */
     const val RESOLVE_BODY = "{\"resolved\":true}"

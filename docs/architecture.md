@@ -227,6 +227,12 @@ Clauder shows the task list of every running Claude Code session on the phone.
   `{"resolved":true}`, the call the Claude app's own Resolve makes. The thread is found in the last
   claude.ai read (`RemoteThreads.threadFor`: by thread id, or by the hook session bound to it) and
   shows Done at once. A thread only claude.ai knows has the button too; it resolves only there.
+  A plain session's row (`claudeai:session:<id>`, often a thread whose project claude.ai's thread
+  list left out) first asks claude.ai for that session (`v1/code/sessions/{id}`) and resolves the
+  thread its `hearth_binding` names (a chan_… project id and a cmsg_… thread id). A session with no
+  thread is set aside on the phone only (`RemoteSnapshot.dismissed`: session id and its
+  `last_event_at`), and the resolved thread's sessions are set aside the same way, so neither comes
+  back as a waiting row until claude.ai reports a newer event.
 - **Waiting alert:** "Waiting for you" uses its own channel (`waiting`, default importance), so it
   can alert while progress stays quiet. Settings opens that channel's system settings. It sounds
   once per wait (`NotificationPlan.alertsAgain`): later pushes while the thread keeps waiting with
