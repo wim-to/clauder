@@ -17,6 +17,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,7 +35,7 @@ import to.wim.clauder.claudeai.Probe
 
 /** Sign in to claude.ai, test what its private endpoints return, and sign out again. */
 @Composable
-fun ClaudeAiSection(app: ClauderApp, onConnect: () -> Unit) {
+fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
     val scope = rememberCoroutineScope()
     val connected by app.claudeAiLogin.isConnected.collectAsState(initial = false)
     var testing by remember { mutableStateOf(false) }
@@ -42,6 +47,7 @@ fun ClaudeAiSection(app: ClauderApp, onConnect: () -> Unit) {
             if (connected) {
                 Text(stringResource(R.string.claude_ai_connected), style = MaterialTheme.typography.bodyLarge)
                 Hint(stringResource(R.string.claude_ai_sync_note))
+                BatteryHint(resumes)
                 Spacer(Modifier.height(12.dp))
                 Row {
                     Button(
@@ -108,4 +114,28 @@ private fun Hint(text: String, isError: Boolean = false) {
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 8.dp),
     )
+}
+
+/**
+ * Android lets Clauder start following live from the background only when battery optimisation is
+ * off for it; otherwise only while the app is open. Shown until it is off, read again on [resumes].
+ */
+@Composable
+private fun BatteryHint(resumes: Int) {
+    val context = LocalContext.current
+    val unrestricted = remember(resumes) {
+        context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) ?: true
+    }
+    if (unrestricted) return
+    Spacer(Modifier.height(12.dp))
+    Text(stringResource(R.string.battery_title), style = MaterialTheme.typography.titleSmall)
+    Hint(stringResource(R.string.battery_body))
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton(onClick = {
+        // The app's own page, where Battery can be set to Unrestricted; needs no permission.
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }) { Text(stringResource(R.string.action_battery_settings)) }
 }

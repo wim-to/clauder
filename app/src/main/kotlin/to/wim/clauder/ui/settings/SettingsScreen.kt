@@ -122,7 +122,7 @@ fun SettingsScreen(
             Column(Modifier.readableWidth().padding(bottom = 24.dp)) {
                 // claude.ai is the main source; the Worker and its hooks are optional extras, so they
                 // come after the everyday settings and the hook setup shows only with a Worker.
-                ClaudeAiSection(app, onConnect = onConnectClaudeAi)
+                ClaudeAiSection(app, resumes, onConnect = onConnectClaudeAi)
                 NotificationSection(app, settings, resumes)
                 AppearanceSection(app, settings)
                 ConnectionSection(app, settings)

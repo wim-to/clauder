@@ -209,7 +209,7 @@
     <string name="claude_ai_login_title">Sign in to claude.ai</string>
     <string name="claude_ai_login_help">Sign in with the code sent to your email. Google sign-in may not work here.</string>
     <string name="claude_ai_connected">Signed in to claude.ai</string>
-    <string name="claude_ai_sync_note">Clauder checks claude.ai about every 15 minutes, and every minute while a project chat waits for Claude’s answer. It alerts you when Claude replies to you in a project chat.</string>
+    <string name="claude_ai_sync_note">While a session is working or waiting for you, Clauder follows claude.ai live, every 15 seconds, with a quiet notification. Otherwise it checks about every 15 minutes. It alerts you when Claude replies to you in a project chat.</string>
     <string name="action_test_claude_ai">Test</string>
     <string name="action_sign_out">Sign out</string>
     <string name="claude_ai_testing">Testing, this takes about 20 seconds…</string>
@@ -223,4 +223,14 @@
     <string name="activity_push_failed">git push failed</string>
     <string name="model_effort">%1$s effort</string>
     <string name="model_plan_mode">Plan mode</string>
+    <string name="channel_live">Live connection</string>
+    <string name="channel_live_description">Shown while Clauder follows your sessions live</string>
+    <string name="live_title">Following Claude live</string>
+    <plurals name="live_sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
+    <string name="battery_title">Allow Clauder to run in the background</string>
+    <string name="battery_body">Without this, Android only lets Clauder go live while the app is open. Set Battery to Unrestricted.</string>
+    <string name="action_battery_settings">Open battery settings</string>
 </resources>
