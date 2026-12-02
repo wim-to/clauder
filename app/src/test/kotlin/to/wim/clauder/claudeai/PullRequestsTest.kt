@@ -10,6 +10,8 @@ import to.wim.clauder.tasks.CiState
 import to.wim.clauder.tasks.PrState
 import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.Review
+import to.wim.clauder.tasks.SessionState
+import to.wim.clauder.tasks.TaskList
 
 class PullRequestsTest {
     private val ref = PrRef("wimvdon", "clauder", 63)
@@ -145,5 +147,22 @@ class PullRequestsTest {
         assertEquals("wimvdon/clauder#63", RemoteSessions.progress(body).prRef)
         val linkedOnly = """{"data":[{"sequence_num":1,"payload":{"content":[{"type":"tool_use","name":"mcp__hearthbot__post_message","input":{"text":"Opened https://github.com/a/b/pull/9"}}]}}]}"""
         assertEquals("a/b#9", RemoteSessions.progress(linkedOnly).prRef)
+    }
+
+    @Test
+    fun `a pull request alert opens its thread, even an idle one, and the pull request only without one`() {
+        val pr = PullRequest(63, ref.url, PrState.Merged, CiState.Passed, null)
+        val alert = PullRequests.Alert(pr, PullRequests.Alert.Kind.Merged)
+        val thread = TaskList(
+            key = "k", title = "Fix links", url = "https://claude.ai/code/session_abc", state = SessionState.Idle,
+            seq = 0, updatedAt = "t", tasks = emptyList(), pr = pr,
+        )
+        val other = thread.copy(key = "o", url = "https://claude.ai/code/session_other", pr = null)
+
+        assertEquals(thread, PullRequests.threadFor(alert, listOf(other, thread)))
+        assertEquals("https://claude.ai/code/session_abc", PullRequests.openUrl(alert, thread))
+        assertNull(PullRequests.threadFor(alert, listOf(other)))
+        assertEquals(ref.url, PullRequests.openUrl(alert, null))
+        assertEquals(ref.url, PullRequests.openUrl(alert, thread.copy(url = null)))
     }
 }

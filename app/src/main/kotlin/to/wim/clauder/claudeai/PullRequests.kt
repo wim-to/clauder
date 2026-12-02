@@ -7,6 +7,7 @@ import to.wim.clauder.tasks.CiState
 import to.wim.clauder.tasks.PrState
 import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.Review
+import to.wim.clauder.tasks.TaskList
 
 /** A GitHub pull request by repository and number, such as wimvdon/clauder#63. */
 data class PrRef(val owner: String, val repo: String, val number: Int) {
@@ -193,6 +194,13 @@ object PullRequests {
             else -> null
         }
     }
+
+    /** The row of the thread that works on [alert]'s pull request, idle ones included. */
+    fun threadFor(alert: Alert, rows: List<TaskList>): TaskList? = rows.firstOrNull { it.pr?.url == alert.pr.url }
+
+    /** Where a tap on [alert] goes: the thread that works on it, else the pull request on GitHub. */
+    fun openUrl(alert: Alert, thread: TaskList?): String =
+        thread?.url?.takeIf { it.startsWith("https://claude.ai/") } ?: alert.pr.url
 
     fun toJson(pr: PullRequest): JSONObject = JSONObject()
         .put("number", pr.number)
