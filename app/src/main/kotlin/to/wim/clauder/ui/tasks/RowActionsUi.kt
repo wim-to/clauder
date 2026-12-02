@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,9 +23,11 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,7 +39,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
@@ -167,3 +174,46 @@ internal fun RowMenu(list: TaskList, expanded: Boolean, onDismiss: () -> Unit, o
 /** Remembers whether a row's long-press menu is open. */
 @Composable
 internal fun rememberMenuState() = remember { mutableStateOf(false) }
+
+/** A screen's row actions: the keys of rows being resolved (they hide while their Undo shows), and
+ * what a swipe, long-press item or screen-reader action does. */
+internal class RowActionHandler(val closing: Set<String>, val onAction: (TaskList, RowAction) -> Unit)
+
+/**
+ * The row actions of a screen that shows its messages in [snackbar], the same on every screen with
+ * session or thread rows. Mark as read goes to claude.ai at once (and says so when only Clauder
+ * knows); Resolve waits until its Undo times out.
+ */
+@Composable
+internal fun rememberRowActions(app: ClauderApp, snackbar: SnackbarHostState): RowActionHandler {
+    var closing by remember { mutableStateOf(emptySet<String>()) }
+    val scope = rememberCoroutineScope()
+    val resolveFailed = stringResource(R.string.resolve_failed)
+    val resolvedText = stringResource(R.string.resolved_done)
+    val undoText = stringResource(R.string.action_undo)
+    val markReadLocal = stringResource(R.string.mark_read_local_only)
+    val onAction: (TaskList, RowAction) -> Unit = { list, action ->
+        when (action) {
+            RowAction.MarkRead -> scope.launch { if (!app.markRead(list)) snackbar.showSnackbar(markReadLocal) }
+            RowAction.Close -> scope.launch {
+                closing = closing + list.key
+                // A new Undo replaces the one showing, which then goes ahead.
+                snackbar.currentSnackbarData?.dismiss()
+                val result = try {
+                    snackbar.showSnackbar(resolvedText, actionLabel = undoText, duration = SnackbarDuration.Short)
+                } catch (e: CancellationException) {
+                    // The screen closed before the Undo timed out: resolve it anyway.
+                    app.scope.launch { app.resolveThread(list.key) }
+                    throw e
+                }
+                if (result == SnackbarResult.Dismissed && !app.resolveThread(list.key)) {
+                    closing = closing - list.key
+                    snackbar.showSnackbar(resolveFailed)
+                } else {
+                    closing = closing - list.key
+                }
+            }
+        }
+    }
+    return RowActionHandler(closing, onAction)
+}

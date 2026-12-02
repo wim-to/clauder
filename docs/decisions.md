@@ -2,6 +2,19 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-02: Re-read thread lists while something is unread
+
+Unread dots on project threads didn't go away after Wim read the thread in the Claude app. Clauder
+kept a project's thread list while its activity mark and unread flag stayed the same, "for up to 10
+minutes", but measured that from the previous sync instead of from when the list was read, so with
+a sync every minute it never read the list again. Reading a thread changes no activity mark, and the
+project's flag can stay true (another thread or the project chat still unread), so the thread's
+stale flag stayed. Now each project's list read time is kept, and a project with an unread thread
+has its list read on every sync. The same stale list hid new threads from Running until something
+posted in them, so a working session that no known thread has now triggers one read of every list.
+Removing the dot was considered and kept as the fallback if
+claude.ai's own flag proves unreliable.
+
 ## 2026-12-02: Swipe and long-press actions; mark as read on claude.ai, no pin
 
 Wim asked for swipe or long-press actions on session rows: mark as read, close and maybe pin.

@@ -253,9 +253,71 @@ object RemoteThreads {
     fun markSeen(snapshot: RemoteSnapshot, list: TaskList): RemoteSnapshot =
         snapshot.copy(seen = snapshot.seen + (list.key to list.updatedAt))
 
-    /** The read marks whose row is still listed, still unread on claude.ai and unchanged since. */
-    fun stillSeen(seen: Map<String, String>, rows: List<TaskList>): Map<String, String> =
-        seen.filter { (key, mark) -> rows.any { it.key == key && it.unread && it.updatedAt == mark } }
+    /**
+     * Everything claude.ai still says is unread in [snapshot], as row key to the update it was
+     * unread at: every listed project thread (shown on the Sessions screen or only on its project's
+     * page) and every plain session row. Local read marks ([RemoteSnapshot.seen]) are not applied.
+     */
+    fun unreadMarks(snapshot: RemoteSnapshot): Map<String, String> {
+        val raw = snapshot.copy(seen = emptyMap())
+        val threads = snapshot.threads.filter { it.hasUnread }.associate { (KEY_PREFIX + it.id) to (it.updatedAt ?: "") }
+        return rows(raw).filter { it.unread }.associate { it.key to it.updatedAt } + threads
+    }
+
+    /** Whether the thread or row [key], unread at [updatedAt], was marked read on this phone since. */
+    fun seenHere(snapshot: RemoteSnapshot, key: String, updatedAt: String?): Boolean =
+        snapshot.seen[key] == (updatedAt ?: "")
+
+    /** The read marks whose row or thread is still unread on claude.ai and unchanged since
+     * ([unread] as [unreadMarks] gives it). */
+    fun stillSeen(seen: Map<String, String>, unread: Map<String, String>): Map<String, String> =
+        seen.filter { (key, mark) -> unread[key] == mark }
+
+    /** The [RemoteSnapshot.readAt] mark of a working or waiting session that no known thread had,
+     * set when the thread lists were read to look for it: this plus the session id. */
+    const val UNBOUND_MARK = "unbound:"
+
+    /**
+     * The ids of [sessions] that work or wait, belong to none of [threads] nor to a project's own
+     * chat, and weren't looked for yet ([readAt] has no [UNBOUND_MARK] for them). A new project
+     * thread shows up like this before its project's thread list is read again.
+     */
+    fun newcomers(
+        sessions: List<RemoteSession>,
+        threads: List<RemoteThread>,
+        projects: List<RemoteProject>,
+        readAt: Map<String, Long>,
+    ): List<String> {
+        val known = (threads.flatMap { it.sessionIds } + projects.flatMap { it.ownSessionIds }).map { id(it) }.toSet()
+        return sessions
+            .filter { it.state == SessionState.Running || it.state == SessionState.Waiting }
+            .filter { id(it.id) !in known && readAt[UNBOUND_MARK + it.id] == null }
+            .map { it.id }
+    }
+
+    /** The [RemoteSnapshot.readAt] mark of when a project's thread list was last read: this plus its id. */
+    const val THREADS_READ_MARK = "threads:"
+
+    /**
+     * Whether a sync can keep the threads [kept] that [before] (the project as the last sync saw it)
+     * had, instead of reading [project]'s thread list again. Only when nothing in it can have
+     * changed: the same activity mark and unread flag, none of its threads unread, and the list
+     * read at [readAt] less than [maxAgeMillis] before [nowMillis].
+     *
+     * An unread thread is always read again: opening it in the Claude app clears its flag without
+     * changing any activity mark, and the project's own flag can stay as it was (another thread or
+     * the project chat still unread), so nothing else would show that the dot should go.
+     */
+    fun keepsThreads(
+        before: RemoteProject?,
+        project: RemoteProject,
+        kept: List<RemoteThread>,
+        readAt: Long?,
+        nowMillis: Long,
+        maxAgeMillis: Long = ClaudeAiSync.FULL_READ_MS,
+    ): Boolean = before != null && readAt != null && nowMillis - readAt < maxAgeMillis &&
+        project.threadsMark != null && before.threadsMark == project.threadsMark &&
+        before.hasUnread == project.hasUnread && kept.none { it.hasUnread }
 
     /** What a new read changed for the notifications: each shown session that changed (with
      * the copy shown before, if any), and the keys no longer shown at all. */

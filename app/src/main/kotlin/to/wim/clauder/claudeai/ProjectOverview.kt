@@ -1,6 +1,7 @@
 package to.wim.clauder.claudeai
 
 import to.wim.clauder.tasks.SessionState
+import to.wim.clauder.tasks.TaskList
 
 /**
  * The Projects screen: one row per claude.ai project, from the projects and threads Clauder already
@@ -26,7 +27,20 @@ object ProjectOverview {
         val unread: Boolean,
         val url: String?,
         val updatedAt: String?,
-    )
+    ) {
+        /** The thread as a row, for the same swipe and long-press actions as on the Sessions screen. */
+        val row: TaskList
+            get() = TaskList(
+                key = RemoteThreads.KEY_PREFIX + id,
+                title = title,
+                url = url,
+                state = state,
+                seq = 0,
+                updatedAt = updatedAt ?: "",
+                tasks = emptyList(),
+                unread = unread,
+            )
+    }
 
     /** Projects with a thread waiting for you first, then ones with work running, then by latest activity. */
     fun projects(snapshot: RemoteSnapshot?): List<Project> {
@@ -40,7 +54,7 @@ object ProjectOverview {
                 waiting = states.count { it == SessionState.Waiting },
                 working = states.count { it == SessionState.Running },
                 open = states.count { it != SessionState.Done && it != SessionState.Ended },
-                unread = p.hasUnread || snapshot.threads.any { it.project.id == p.id && it.hasUnread },
+                unread = p.hasUnread || snapshot.threads.any { it.project.id == p.id && unread(snapshot, it) },
                 lastActivityAt = p.lastActivityAt,
             )
         }.sortedWith(
@@ -63,13 +77,17 @@ object ProjectOverview {
                 id = t.id,
                 title = bound.firstNotNullOfOrNull { it.stepsTitle } ?: t.title ?: t.project.name,
                 state = stateOf(t, sessions),
-                // The thread's flag only: see RemoteThreads.withDetails.
-                unread = t.hasUnread,
+                // The thread's flag only (see RemoteThreads.withDetails), unless marked read here.
+                unread = unread(snapshot, t),
                 url = t.sessionIds.firstOrNull()?.let { RemoteThreads.sessionUrl(it) },
                 updatedAt = t.updatedAt,
             )
         }.sortedWith(compareBy<Thread> { ORDER.indexOf(it.state) }.thenByDescending { millis(it.updatedAt) ?: 0L })
     }
+
+    /** claude.ai's unread flag of [thread], unless it was marked read on this phone since. */
+    private fun unread(snapshot: RemoteSnapshot, thread: RemoteThread): Boolean =
+        thread.hasUnread && !RemoteThreads.seenHere(snapshot, RemoteThreads.KEY_PREFIX + thread.id, thread.updatedAt)
 
     private val ORDER = listOf(SessionState.Waiting, SessionState.Running, SessionState.Idle, SessionState.Done, SessionState.Ended)
 

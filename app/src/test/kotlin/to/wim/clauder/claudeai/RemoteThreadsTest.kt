@@ -2,6 +2,7 @@ package to.wim.clauder.claudeai
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -296,6 +297,114 @@ class RemoteThreadsTest {
     }
 
     @Test
+    fun `a project keeps checking its threads while one is unread, even with no other change`() = runBlocking {
+        // The project flag stays true (the project chat is unread), so only the thread's own flag
+        // can show that the thread was read in the Claude app.
+        val marked = """{"data":[{"id":"chan_1","name":"Clauder","last_activity_at":"2026-11-23T11:00:00Z","archived_at":null,
+            "last_message_seq":7,"has_unread":true}]}"""
+        var threadUnread = true
+        val asked = mutableListOf<String>()
+        val calls = object : ClaudeAiCalls {
+            override var organization: String? = null
+            override suspend fun get(path: String): CallResult {
+                asked += path
+                val list = """{"sections":[{"status":"idle","data":[{"id":"t1","thread_status":"idle","has_unread":$threadUnread,
+                    "last_reply_at":"2026-11-23T10:00:00Z","bound_sessions":[]}]}]}"""
+                return if (path.startsWith("v1/code/channels?")) CallResult(200, marked) else CallResult(200, list)
+            }
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        }
+        val first = ClaudeAiSync.read(calls, GOOD, now)!!
+        assertTrue(first.threads.single().hasUnread)
+        threadUnread = false
+        asked.clear()
+        val second = ClaudeAiSync.read(calls, GOOD, now + 60_000, first)!!
+        assertTrue(asked.any { it.startsWith("v1/code/channels/chan_1/threads?") })
+        assertFalse(second.threads.single().hasUnread)
+        // Nothing unread any more: the list is kept until it is FULL_READ_MS old.
+        asked.clear()
+        val third = ClaudeAiSync.read(calls, GOOD, now + 120_000, second)!!
+        assertFalse(asked.any { it.startsWith("v1/code/channels/chan_1/threads?") })
+        assertEquals(now + 60_000, third.readAt[RemoteThreads.THREADS_READ_MARK + "chan_1"])
+    }
+
+    @Test
+    fun `a kept thread list is read again once it is old, however often sync runs`() = runBlocking {
+        val marked = """{"data":[{"id":"chan_1","name":"Clauder","last_activity_at":"2026-11-23T11:00:00Z","archived_at":null,"last_message_seq":7}]}"""
+        val asked = mutableListOf<String>()
+        val calls = object : ClaudeAiCalls {
+            override var organization: String? = null
+            override suspend fun get(path: String): CallResult {
+                asked += path
+                return if (path.startsWith("v1/code/channels?")) CallResult(200, marked) else CallResult(200, """{"sections":[]}""")
+            }
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        }
+        // A sync every minute: each one passes the one before.
+        var snapshot = ClaudeAiSync.read(calls, GOOD, now)!!
+        var reads = 0
+        for (minute in 1..ClaudeAiSync.FULL_READ_MS / 60_000 + 1) {
+            asked.clear()
+            snapshot = ClaudeAiSync.read(calls, GOOD, now + minute * 60_000, snapshot)!!
+            if (asked.any { it.startsWith("v1/code/channels/chan_1/threads?") }) reads++
+        }
+        assertEquals(1, reads)
+    }
+
+    @Test
+    fun `a thread list that fails to load keeps the threads read before`() = runBlocking {
+        var fail = false
+        val calls = object : ClaudeAiCalls {
+            override var organization: String? = null
+            override suspend fun get(path: String): CallResult = when {
+                path.startsWith("v1/code/channels?") -> CallResult(200, projects)
+                path.startsWith("v1/code/channels/chan_1/threads?") -> if (fail) CallResult(500, "") else CallResult(200, threads)
+                else -> CallResult(404, "")
+            }
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        }
+        val first = ClaudeAiSync.read(calls, GOOD, now)!!
+        fail = true
+        val second = ClaudeAiSync.read(calls, GOOD, now + ClaudeAiSync.FULL_READ_MS + 1, first)!!
+        assertEquals(first.threads.map { it.id }, second.threads.map { it.id })
+    }
+
+    @Test
+    fun `a working session no known thread has makes every thread list be read once`() = runBlocking {
+        val marked = """{"data":[{"id":"chan_1","name":"Clauder","last_activity_at":"2026-11-23T11:00:00Z","archived_at":null,"last_message_seq":7}]}"""
+        var newSession = false
+        val asked = mutableListOf<String>()
+        val calls = object : ClaudeAiCalls {
+            override var organization: String? = null
+            override suspend fun get(path: String): CallResult {
+                asked += path
+                val sessions = if (newSession) {
+                    """{"data":[{"id":"session_NEW","status":"active","status_bucket":"working","worker_status":"running",
+                        "last_event_at":"2026-11-23T11:59:00Z"}]}"""
+                } else {
+                    """{"data":[]}"""
+                }
+                return when {
+                    path.startsWith("v1/code/channels?") -> CallResult(200, marked)
+                    path.startsWith("v1/code/sessions?") -> CallResult(200, sessions)
+                    else -> CallResult(200, """{"sections":[]}""")
+                }
+            }
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        }
+        val first = ClaudeAiSync.read(calls, GOOD, now)!!
+        // A new thread starts: the project's marks don't move, but a session no thread has works.
+        newSession = true
+        asked.clear()
+        val second = ClaudeAiSync.read(calls, GOOD, now + 60_000, first)!!
+        assertTrue(asked.any { it.startsWith("v1/code/channels/chan_1/threads?") })
+        // Still unbound after that look: a plain session, not looked for again.
+        asked.clear()
+        ClaudeAiSync.read(calls, GOOD, now + 120_000, second)
+        assertFalse(asked.any { it.startsWith("v1/code/channels/chan_1/threads?") })
+    }
+
+    @Test
     fun `sync tries the kept organization, then the list, and keeps the one that answers`() = runBlocking {
         val asked = mutableListOf<String>()
         val calls = object : ClaudeAiCalls {
@@ -320,8 +429,8 @@ class RemoteThreadsTest {
                 "$OLD v1/code/channels?scope=joined&limit=20",
                 "$OLD api/organizations",
                 "$GOOD v1/code/channels?scope=joined&limit=20",
-                "$GOOD v1/code/channels/chan_1/threads?limit=20",
                 "$GOOD v1/code/sessions?limit=30",
+                "$GOOD v1/code/channels/chan_1/threads?limit=20",
                 // What the shown threads delivered, and the project's pull requests.
                 "$GOOD v1/code/channels/chan_1/threads/t1/outputs",
                 "$GOOD v1/code/channels/chan_1/threads/t3/outputs",

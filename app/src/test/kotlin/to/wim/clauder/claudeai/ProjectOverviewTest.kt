@@ -1,6 +1,7 @@
 package to.wim.clauder.claudeai
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -81,5 +82,27 @@ class ProjectOverviewTest {
     fun `nothing without a snapshot`() {
         assertEquals(emptyList<ProjectOverview.Project>(), ProjectOverview.projects(null))
         assertEquals(emptyList<ProjectOverview.Thread>(), ProjectOverview.threads(null, "chan_b"))
+    }
+
+    @Test
+    fun `a thread marked read on the phone loses its dot on the project page until it changes`() {
+        val row = ProjectOverview.threads(snapshot, "chan_a").single().row
+        assertEquals("claudeai:a1", row.key)
+        assertTrue(row.unread)
+        val marked = RemoteThreads.markSeen(snapshot, row)
+        assertFalse(ProjectOverview.threads(marked, "chan_a").single().unread)
+        assertFalse(ProjectOverview.project(marked, "chan_a")!!.unread)
+        // The mark lasts while claude.ai still says unread, also for a thread the Sessions screen doesn't show.
+        assertEquals(marked.seen, RemoteThreads.stillSeen(marked.seen, RemoteThreads.unreadMarks(marked)))
+        val newer = marked.copy(threads = marked.threads.map { if (it.id == "a1") it.copy(updatedAt = "2026-12-02T12:00:00Z") else it })
+        assertTrue(ProjectOverview.threads(newer, "chan_a").single().unread)
+    }
+
+    @Test
+    fun `an idle thread marked read is kept marked after a sync`() {
+        val idle = snapshot.copy(threads = snapshot.threads + thread("q3", quiet, "idle", at = "2026-12-02T10:00:00Z", unread = true))
+        val row = ProjectOverview.threads(idle, "chan_q").first { it.id == "q3" }.row
+        val marked = RemoteThreads.markSeen(idle, row)
+        assertEquals(mapOf("claudeai:q3" to "2026-12-02T10:00:00Z"), RemoteThreads.stillSeen(marked.seen, RemoteThreads.unreadMarks(marked)))
     }
 }
