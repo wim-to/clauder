@@ -239,6 +239,5 @@
         <item quantity="other">%d sessions</item>
     </plurals>
     <string name="battery_title">Autoriser Clauder en arrière-plan</string>
-    <string name="battery_body">Sans cela, Android ne laisse Clauder passer en direct que lorsque l’app est ouverte. Réglez la batterie sur Non restreinte.</string>
-    <string name="action_battery_settings">Ouvrir les réglages de batterie</string>
+    <string name="battery_body">Sans cela, Android ne laisse Clauder passer en direct que lorsque l’app est ouverte. Touchez Autoriser et confirmez.</string>
 </resources>

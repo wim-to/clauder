@@ -327,8 +327,11 @@ Clauder shows the task list of every running Claude Code session on the phone.
   daily limit for this service type ends it (`onTimeout`). While it runs it shows a quiet,
   minimum-importance notification ("Following Claude live", channel `live`) with the number of
   sessions it follows. Android refuses to start it from the background unless the app's battery
-  use is Unrestricted; then the 15-minute job remains the fallback, and Settings shows a hint with
-  a button to the app's settings.
+  use is Unrestricted; then the 15-minute job remains the fallback, and Settings shows a hint whose
+  Allow button opens Android's own "always run in background?" popup
+  (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), or the app's settings page on phones without it.
+  **Notifications:** on Android 13 and later the app asks for the notification permission each
+  fresh start while it is missing (`tasks/NotificationAsk`); Settings keeps its own Allow button.
   The calls run on the phone because claude.ai answers server traffic with a Cloudflare
   bot check; the sign-in never goes to the Worker. Endpoints and shapes: `docs/spike-claude-ai-api.md`.
 

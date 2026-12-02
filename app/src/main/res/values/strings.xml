@@ -235,6 +235,5 @@
         <item quantity="other">%d sessions</item>
     </plurals>
     <string name="battery_title">Allow Clauder to run in the background</string>
-    <string name="battery_body">Without this, Android only lets Clauder go live while the app is open. Set Battery to Unrestricted.</string>
-    <string name="action_battery_settings">Open battery settings</string>
+    <string name="battery_body">Without this, Android only lets Clauder go live while the app is open. Tap Allow and confirm.</string>
 </resources>

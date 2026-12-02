@@ -228,6 +228,5 @@
         <item quantity="other">%d Sitzungen</item>
     </plurals>
     <string name="battery_title">Clauder im Hintergrund erlauben</string>
-    <string name="battery_body">Ohne das lässt Android Clauder nur live gehen, während die App offen ist. Stelle den Akku auf Nicht eingeschränkt.</string>
-    <string name="action_battery_settings">Akku-Einstellungen öffnen</string>
+    <string name="battery_body">Ohne das lässt Android Clauder nur live gehen, während die App offen ist. Tippe auf Erlauben und bestätige.</string>
 </resources>

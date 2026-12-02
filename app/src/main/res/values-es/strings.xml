@@ -239,6 +239,5 @@
         <item quantity="other">%d sesiones</item>
     </plurals>
     <string name="battery_title">Permitir que Clauder funcione en segundo plano</string>
-    <string name="battery_body">Sin esto, Android solo deja a Clauder ir en directo con la app abierta. Pon la batería en Sin restricciones.</string>
-    <string name="action_battery_settings">Abrir ajustes de batería</string>
+    <string name="battery_body">Sin esto, Android solo deja a Clauder ir en directo con la app abierta. Toca Permitir y confirma.</string>
 </resources>

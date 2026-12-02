@@ -567,3 +567,11 @@ Wim asked to collapse Needs input sessions older than 24 hours so fresh ones sta
 into a "Waiting over a day" fold at the end of Needs input, by last activity from claude.ai, and
 stay counted in the section title so nothing waiting is hidden from the count. The widget can't
 fold, so it keeps listing them after the fresh ones.
+
+## 2026-12-02: Ask for permissions up front
+
+Wim asked for the notification permission to be asked as soon as the app opens, and for the
+battery hint to show Android's own popup instead of linking to the app's settings page. The popup
+needs the REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission. Google Play only allows it for a few
+kinds of apps, but Clauder is Wim's own sideloaded app, and following claude.ai live does not work
+from the background without it. Phones without the popup still get the settings page.
