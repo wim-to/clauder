@@ -5,118 +5,102 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarResult
-import kotlin.coroutines.cancellation.CancellationException
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import to.wim.clauder.claudeai.ClaudeAiRefresh
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
+import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.links.ClaudeApp
-import to.wim.clauder.tasks.CiState
-import to.wim.clauder.tasks.LiveUpdate
-import to.wim.clauder.tasks.MuteList
-import to.wim.clauder.tasks.PrState
-import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
-import to.wim.clauder.tasks.Review
-import to.wim.clauder.tasks.SegmentBar
-import to.wim.clauder.tasks.SessionBoard
-import to.wim.clauder.tasks.SessionState
-import to.wim.clauder.tasks.TaskItem
+import to.wim.clauder.tasks.SessionsLayout
 import to.wim.clauder.tasks.TaskList
-import to.wim.clauder.tasks.TaskNotifier
-import to.wim.clauder.tasks.TaskStatus
-import to.wim.clauder.tasks.Usage
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.readableWidth
 
+/**
+ * The Sessions tab: what waits for you first, then everything Claude is working on in one
+ * panel, then what finished today, with older threads folded at the end. A tap on a thread opens
+ * its details; the button at its end opens it in the Claude app.
+ *
+ * [resolveRequest] is a thread the details page asked to resolve: it goes through the same Undo
+ * as a swipe, then [onResolveHandled] clears it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
     app: ClauderApp,
     resumes: Int,
     onOpenSettings: () -> Unit,
+    onOpenThread: (String) -> Unit,
+    onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    resolveRequest: String? = null,
+    onResolveHandled: () -> Unit = {},
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
 ) {
     val remote by ClaudeAiSync.snapshot.collectAsState()
@@ -154,6 +138,11 @@ fun TasksScreen(
             }
         }
     }
+    LaunchedEffect(resolveRequest) {
+        val key = resolveRequest ?: return@LaunchedEffect
+        sessions.firstOrNull { it.key == key }?.let { onAction(it, RowAction.Close) }
+        onResolveHandled()
+    }
     // Whether the first read since the screen opened has finished, so an empty answer can show as
     // an error instead of placeholders forever.
     var firstReadDone by rememberSaveable { mutableStateOf(false) }
@@ -182,32 +171,14 @@ fun TasksScreen(
     ) { padding ->
         val inner = Modifier.padding(padding)
         when {
-            !claudeAiConnected -> EmptyState(
-                icon = R.drawable.ic_key,
-                title = stringResource(R.string.tasks_setup_title),
-                body = stringResource(R.string.tasks_setup_body),
-                actionLabel = stringResource(R.string.action_open_settings),
-                onAction = onOpenSettings,
-                modifier = inner,
-            )
+            !claudeAiConnected -> SignInState(onSignIn, inner)
             else -> PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
                 modifier = inner.fillMaxSize(),
             ) {
                 when {
-                    sessions.isNotEmpty() -> SessionList(
-                        sessions,
-                        muted,
-                        onUnmute = { list ->
-                            scope.launch {
-                                val after = MuteList.unmute(muted, list.key)
-                                app.store.setMuted(after)
-                                TaskNotifier.apply(app, list, sessions, after, app.store.current().notify)
-                            }
-                        },
-                        onAction = onAction,
-                    )
+                    sessions.isNotEmpty() -> SessionList(sessions, muted, onOpenThread, onAction)
                     remote == null && (!firstReadDone || refreshing) -> SessionsLoading()
                     remote == null -> EmptyState(
                         icon = R.drawable.ic_cloud_off,
@@ -231,512 +202,245 @@ fun TasksScreen(
 private fun SessionList(
     sessions: List<TaskList>,
     muted: Set<String>,
-    onUnmute: (TaskList) -> Unit,
+    onOpenThread: (String) -> Unit,
     onAction: (TaskList, RowAction) -> Unit,
 ) {
-    // The shown state depends on the time (a long silence makes a session idle), so re-read it
-    // every minute.
+    // The shown state and the "12 min. ago" depend on the time, so re-read it every minute.
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
             delay(60_000)
             value = System.currentTimeMillis()
         }
     }
-    val board = SessionBoard.board(sessions, now)
-    // The Inactive section starts folded; the user opens it by tapping its header.
-    var inactiveOpen by rememberSaveable { mutableStateOf(false) }
-    // Sessions that have waited for you over a day sit folded at the end of Needs input.
-    var waitingLongOpen by rememberSaveable { mutableStateOf(false) }
-    val rows = SessionBoard.rows(
-        board,
-        inactiveOpen = inactiveOpen,
-        compactRunning = true,
-        foldWaitingLong = true,
-        waitingLongOpen = waitingLongOpen,
-    )
+    val startOfToday = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val layout = SessionsLayout.layout(sessions, now, startOfToday)
+    // Older starts folded; a tap on its header opens it.
+    var olderOpen by rememberSaveable { mutableStateOf(false) }
+    val rows = SessionsLayout.rows(layout, olderOpen)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        items(rows, key = SessionBoard::key) { row ->
+        items(rows, key = SessionsLayout::key, contentType = { it::class.simpleName }) { row ->
             when (row) {
-                is SessionBoard.Row.RunningBar -> RunningBar(row.sessions, first = row == rows.first(), onAction = onAction)
-                is SessionBoard.Row.StatusHeader -> StatusHeader(
-                    row.status,
-                    count = row.count,
-                    open = row.open,
-                    onToggle = { inactiveOpen = !row.open },
-                    first = row == rows.first(),
-                    modifier = Modifier.readableWidth(),
-                )
-                is SessionBoard.Row.WaitingLongHeader ->
-                    WaitingLongHeader(row.count, row.open, onToggle = { waitingLongOpen = !row.open })
-                is SessionBoard.Row.ProjectHeader -> ProjectHeader(row.group ?: stringResource(R.string.tasks_section_other))
-                is SessionBoard.Row.Session ->
-                    if (row.status == SessionBoard.Status.Inactive) {
-                        InactiveRow(row.list, row.list.key in muted, onAction)
-                    } else {
-                        SessionCard(row.list, row.list.key in muted, onUnmute, onAction)
-                    }
-            }
-        }
-    }
-}
-
-/** The running sessions side by side in one bar that scrolls sideways: each one's title, what it
- * is doing now and its steps, so the sessions that wait for you get the room below. A tap opens
- * the session in the Claude app. */
-@Composable
-private fun RunningBar(sessions: List<TaskList>, first: Boolean, onAction: (TaskList, RowAction) -> Unit) {
-    Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatusHeader(SessionBoard.Status.Running, count = sessions.size, open = true, onToggle = {}, first = first)
-        val glow = rememberGlowPhase()
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(sessions, key = { _, it -> it.key }) { index, list -> RunningItem(list, glow, index, onAction) }
-        }
-    }
-}
-
-@Composable
-private fun RunningItem(list: TaskList, glow: State<Float>?, index: Int, onAction: (TaskList, RowAction) -> Unit) {
-    val context = LocalContext.current
-    val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
-    var menu by rememberMenuState()
-    // Sideways in a scrolling bar, so a long press (not a swipe) offers its actions.
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.width(RunningItemWidth),
-    ) {
-        RowMenu(list, menu, onDismiss = { menu = false }, onAction = onAction)
-        Column(
-            Modifier
-                .rowGestures(list, onOpen = { ClaudeApp.open(context, url) }, onMenu = { menu = true }, onAction = onAction)
-                .runningGlow(glow, index)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(list.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                list.current?.subject ?: list.summary ?: stringResource(stateLabelRes(list)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                minLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (list.items.isNotEmpty()) {
-                SegmentedProgress(list)
-                countsLabel(list)?.let {
-                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                is SessionsLayout.Row.Header -> SectionHeader(row, first = row == rows.first(), onToggle = { olderOpen = !olderOpen })
+                is SessionsLayout.Row.WorkingPanel -> WorkingPanel(row.lists, muted, now, first = row == rows.first(), onOpenThread, onAction)
+                is SessionsLayout.Row.Thread -> if (row.section == SessionsLayout.Section.YourTurn) {
+                    YourTurnRow(row.list, row.list.key in muted, now, onOpenThread, onAction)
+                } else {
+                    QuietRow(row.list, row.list.key in muted, now, onOpenThread, onAction)
                 }
             }
         }
     }
 }
 
-private val RunningItemWidth = 240.dp
-
-@StringRes
-private fun statusTitleRes(status: SessionBoard.Status): Int = when (status) {
-    SessionBoard.Status.NeedsInput -> R.string.tasks_section_needs_input
-    SessionBoard.Status.Running -> R.string.tasks_section_running
-    SessionBoard.Status.Inactive -> R.string.tasks_section_inactive
+/** Shown until Clauder is signed in to claude.ai: what it reads, the warning, and Sign in. */
+@Composable
+internal fun SignInState(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
+    EmptyState(
+        icon = R.drawable.ic_key,
+        title = stringResource(R.string.tasks_setup_title),
+        body = stringResource(R.string.tasks_setup_body) + "\n\n" + stringResource(R.string.claude_ai_warning),
+        actionLabel = stringResource(R.string.action_sign_in),
+        onAction = onSignIn,
+        modifier = modifier,
+    )
 }
 
-/** A status section's title in the serif face, with its count. Every section but the first is set
- * off by a line. Only Inactive folds: it gets a chevron and opens or closes on a tap. */
-@Composable
-private fun StatusHeader(
-    status: SessionBoard.Status,
-    count: Int,
-    open: Boolean,
-    onToggle: () -> Unit,
-    first: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val folds = status == SessionBoard.Status.Inactive
-    Column(modifier) {
-        if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(bottom = 4.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .then(if (folds) Modifier.clickable(role = Role.Button, onClick = onToggle) else Modifier)
-                .padding(horizontal = 4.dp)
-                .semantics(mergeDescendants = true) { heading() },
-        ) {
-            Text(
-                stringResource(statusTitleRes(status)),
-                style = MaterialTheme.typography.headlineSmall,
-                color = if (status == SessionBoard.Status.NeedsInput) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                "$count",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (folds) {
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    painterResource(R.drawable.ic_expand_more),
-                    contentDescription = stringResource(if (open) R.string.section_expanded else R.string.section_collapsed),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp).rotate(if (open) 180f else 0f),
-                )
-            }
-        }
-    }
+private fun sectionTitle(section: SessionsLayout.Section): Int = when (section) {
+    SessionsLayout.Section.YourTurn -> R.string.tasks_section_your_turn
+    SessionsLayout.Section.Working -> R.string.tasks_section_working
+    SessionsLayout.Section.Earlier -> R.string.tasks_section_earlier
+    SessionsLayout.Section.Older -> R.string.tasks_section_older
 }
 
-/** The fold at the end of Needs input for sessions that have waited over a day: a quieter line
- * than a section title, with the count and a chevron. A tap opens or closes it. */
+/** A section's label with its count, in the sans face so the serif thread titles lead. Your turn
+ * is in the primary colour. Only Older folds: it gets a chevron and opens or closes on a tap. */
 @Composable
-private fun WaitingLongHeader(count: Int, open: Boolean, onToggle: () -> Unit) {
+private fun SectionHeader(row: SessionsLayout.Row.Header, first: Boolean, onToggle: () -> Unit) {
+    val folds = row.section == SessionsLayout.Section.Older
+    val color = if (row.section == SessionsLayout.Section.YourTurn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .readableWidth()
+            .padding(top = if (first) 0.dp else 12.dp)
             .heightIn(min = 48.dp)
             .clip(MaterialTheme.shapes.small)
-            .clickable(role = Role.Button, onClick = onToggle)
+            .then(if (folds) Modifier.clickable(role = Role.Button, onClick = onToggle) else Modifier)
             .padding(horizontal = 4.dp)
             .semantics(mergeDescendants = true) { heading() },
     ) {
-        Text(
-            stringResource(R.string.tasks_waiting_long),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Text("$count", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            painterResource(R.drawable.ic_expand_more),
-            contentDescription = stringResource(if (open) R.string.section_expanded else R.string.section_collapsed),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp).rotate(if (open) 180f else 0f),
-        )
-    }
-}
-
-/** A project's (or repository's) name above its sessions inside a status section. It doesn't fold. */
-@Composable
-private fun ProjectHeader(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .readableWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp)
-            .semantics { heading() },
-    )
-}
-
-/** An idle or finished session: its title and state, without the steps (its project is the header above). */
-@Composable
-private fun InactiveRow(list: TaskList, muted: Boolean, onAction: (TaskList, RowAction) -> Unit) {
-    val context = LocalContext.current
-    var menu by rememberMenuState()
-    val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
-    val line = listOfNotNull(
-        stringResource(stateLabelRes(list)),
-        countsLabel(list),
-        usageLabel(list),
-        stringResource(R.string.session_muted).takeIf { muted },
-    ).joinToString(" · ")
-    SwipeActions(list, MaterialTheme.shapes.medium, onAction, Modifier.readableWidth()) {
-        RowMenu(list, menu, onDismiss = { menu = false }, onAction = onAction)
-        ListItem(
-            headlineContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (list.unread) UnreadDot(Modifier.padding(end = 8.dp))
-                    Text(list.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            },
-            supportingContent = { Text(line) },
-            trailingContent = {
-                Icon(
-                    painterResource(R.drawable.ic_open_in_new),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .rowGestures(list, onOpen = { ClaudeApp.open(context, url) }, onMenu = { menu = true }, onAction = onAction),
-        )
-    }
-}
-
-/** The pull request and its CI, a reminder, the tool Claude runs or what it changed, the model
- * and the cost, in one line. Shows nothing when there is none of these. */
-@Composable
-private fun SessionExtras(list: TaskList) {
-    val context = LocalContext.current
-    val now = System.currentTimeMillis()
-    val update = LiveUpdate.from(list, now)
-    val line = listOfNotNull(
-        list.pr?.let { prLabel(it) },
-        list.pr?.takeIf { it.state == PrState.Open }?.review?.let { reviewLabel(it) },
-        list.run?.let { TaskNotifier.runText(context, it) },
-        update?.holding?.takeIf { it != LiveUpdate.Holding.Ci && it != LiveUpdate.Holding.Run }?.let { TaskNotifier.holdingText(context, update) },
-        list.doing?.takeIf { list.state == SessionState.Running }?.let { TaskNotifier.activityText(context, it) },
-        list.work?.takeIf { list.state != SessionState.Running }?.let { TaskNotifier.receiptText(context, it) },
-        TaskNotifier.modelText(context, list),
-        usageLabel(list),
-    )
-    if (line.isNotEmpty()) {
-        Text(
-            line.joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (list.pr?.ci == CiState.Failed || list.run?.state == CiState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/** The card's buttons at its end: Mark resolved when the session waits, then the page Claude
- * attached, the other pages the thread delivered, the pull request and the workflow run. They wrap onto a second line on narrow screens. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SessionActions(list: TaskList, onAction: (TaskList, RowAction) -> Unit) {
-    val context = LocalContext.current
-    val resolve = list.state == SessionState.Waiting
-    if (!resolve && list.link == null && list.pr == null && list.run == null && list.outputs.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Resolves the thread on claude.ai, as the Claude app's own Resolve does.
-        if (resolve) {
-            FilledTonalButton(onClick = { onAction(list, RowAction.Close) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(stringResource(R.string.action_resolve))
-            }
-        }
-        list.link?.let { url ->
-            OutlinedButton(onClick = { ClaudeApp.openAny(context, url) }) {
-                Text(
-                    list.linkTitle?.let { stringResource(R.string.action_open_named, it) } ?: stringResource(R.string.action_open_link),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        // The rest of what the thread delivered (its outputs on claude.ai).
-        list.outputs.take(MAX_OUTPUT_BUTTONS).forEach { output ->
-            OutlinedButton(onClick = { ClaudeApp.openAny(context, output.url) }) {
-                Text(
-                    output.title?.let { stringResource(R.string.action_open_named, it) } ?: stringResource(R.string.action_open_link),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        list.pr?.let { pr ->
-            OutlinedButton(onClick = { ClaudeApp.openAny(context, pr.url) }) {
-                Text(stringResource(R.string.action_open_pr, pr.number), maxLines = 1)
-            }
-        }
-        list.run?.takeIf { list.pr == null || list.link == null }?.let { run ->
-            OutlinedButton(onClick = { ClaudeApp.openAny(context, run.url) }) {
-                Text(stringResource(R.string.action_open_named, run.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
-private const val MAX_OUTPUT_BUTTONS = 3
-
-@Composable
-private fun reviewLabel(review: Review): String = stringResource(
-    when (review) {
-        Review.Approved -> R.string.pr_review_approved
-        Review.ChangesRequested -> R.string.pr_review_changes
-    },
-)
-
-@Composable
-private fun prLabel(pr: PullRequest): String = when {
-    pr.state == PrState.Merged -> stringResource(R.string.pr_merged, pr.number)
-    pr.state == PrState.Closed -> stringResource(R.string.pr_closed, pr.number)
-    pr.ci == CiState.Running -> stringResource(R.string.pr_ci_running, pr.number)
-    pr.ci == CiState.Passed -> stringResource(R.string.pr_ci_passed, pr.number)
-    pr.ci == CiState.Failed -> stringResource(R.string.pr_ci_failed, pr.number)
-    else -> stringResource(R.string.pr_open, pr.number)
-}
-
-@Composable
-private fun usageLabel(list: TaskList): String? =
-    if (list.tokens > 0) stringResource(R.string.usage_line, Usage.tokens(list.tokens), Usage.dollars(list.cost)) else null
-
-@Composable
-private fun countsLabel(list: TaskList): String? = if (list.items.isEmpty()) {
-    null // a thread only claude.ai reports: Clauder doesn't know its steps
-} else {
-    pluralStringResource(
-        if (list.hasSteps) R.plurals.step_counts else R.plurals.notification_counts,
-        list.items.size,
-        list.doneCount,
-        list.items.size,
-    )
-}
-
-/** claude.ai's "not read yet": a small dot in the primary colour before the title. */
-@Composable
-private fun UnreadDot(modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.unread_marker)
-    Box(
-        modifier
-            .size(8.dp)
-            .background(MaterialTheme.colorScheme.primary, CircleShape)
-            .semantics { contentDescription = label },
-    )
-}
-
-@Composable
-private fun SessionCard(list: TaskList, muted: Boolean, onUnmute: (TaskList) -> Unit, onAction: (TaskList, RowAction) -> Unit) {
-    val context = LocalContext.current
-    val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
-    var menu by rememberMenuState()
-    SwipeActions(list, CardDefaults.shape, onAction, Modifier.readableWidth()) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(CardDefaults.shape)
-                .rowGestures(list, onOpen = { ClaudeApp.open(context, url) }, onMenu = { menu = true }, onAction = onAction),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            RowMenu(list, menu, onDismiss = { menu = false }, onAction = onAction)
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (list.unread) UnreadDot(Modifier.padding(end = 8.dp))
-                    Text(
-                        list.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(
-                        painterResource(R.drawable.ic_open_in_new),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Text(
-                    listOfNotNull(stringResource(stateLabelRes(list)), countsLabel(list)).joinToString(" · "),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (list.state == SessionState.Waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                list.need?.takeIf { list.state == SessionState.Waiting }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyLarge)
-                }
-                // Where the work stands after Claude's last turn, in one line.
-                list.summary?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                SessionExtras(list)
-                if (list.items.isNotEmpty()) SegmentedProgress(list)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    list.items.forEach { TaskRow(it) }
-                }
-                if (list.hasSteps && list.tasks.isNotEmpty()) TaskDetails(list.tasks)
-                if (muted) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painterResource(R.drawable.ic_notifications_off),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(R.string.session_muted),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = { onUnmute(list) }) { Text(stringResource(R.string.action_unmute)) }
-                    }
-                }
-                SessionActions(list, onAction)
-            }
-        }
-    }
-}
-
-/** One segment per step, like the notification. The empty segments use outlineVariant, which
- * stays visible on the card in dark mode, and the filled ones primary (at least 3:1 against both). */
-@Composable
-private fun SegmentedProgress(list: TaskList) {
-    val bar = SegmentBar.of(list)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .semantics(mergeDescendants = true) {
-                progressBarRangeInfo = ProgressBarRangeInfo(list.doneCount.toFloat(), 0f..maxOf(list.items.size, 1).toFloat(), maxOf(list.items.size, 1))
-            },
-    ) {
-        repeat(bar.segments) { index ->
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(if (index < bar.filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-            )
-        }
-    }
-}
-
-/** Claude Code's own tasks under a project thread's steps, folded away by default. */
-@Composable
-private fun TaskDetails(tasks: List<TaskItem>) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    val done = tasks.count { it.status == TaskStatus.Completed }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { open = !open }, contentPadding = PaddingValues(horizontal = 0.dp)) {
-            Text(stringResource(R.string.tasks_toggle, done, tasks.size))
-            Spacer(Modifier.width(4.dp))
+        SectionLabel(stringResource(sectionTitle(row.section)), row.count, color, Modifier.weight(1f))
+        if (folds) {
             Icon(
                 painterResource(R.drawable.ic_expand_more),
-                contentDescription = stringResource(if (open) R.string.section_expanded else R.string.section_collapsed),
-                modifier = Modifier.size(18.dp).rotate(if (open) 180f else 0f),
+                contentDescription = stringResource(if (row.open) R.string.section_expanded else R.string.section_collapsed),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp).rotate(if (row.open) 180f else 0f),
             )
         }
-        if (open) tasks.forEach { TaskRow(it) }
     }
 }
 
 @Composable
-private fun TaskRow(task: TaskItem) {
-    val (icon, label, tint) = when (task.status) {
-        TaskStatus.Completed -> Triple(R.drawable.ic_check_circle, R.string.task_done, MaterialTheme.colorScheme.primary)
-        TaskStatus.InProgress -> Triple(R.drawable.ic_circle_active, R.string.task_in_progress, MaterialTheme.colorScheme.primary)
-        TaskStatus.Pending -> Triple(R.drawable.ic_circle_outline, R.string.task_pending, MaterialTheme.colorScheme.outline)
+private fun SectionLabel(text: String, count: Int, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleSmall, color = color)
+        Spacer(Modifier.width(8.dp))
+        Text("$count", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Row(verticalAlignment = Alignment.Top) {
-        Icon(painterResource(icon), contentDescription = stringResource(label), tint = tint, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
+}
+
+/** A thread that waits for you: its ring, title, what Claude asks in two lines and where it lives. */
+@Composable
+private fun YourTurnRow(list: TaskList, muted: Boolean, now: Long, onOpenThread: (String) -> Unit, onAction: (TaskList, RowAction) -> Unit) {
+    val ask = when {
+        list.stoppedByError -> stringResource(R.string.state_error)
+        else -> list.need ?: list.summary ?: stringResource(stateLabelRes(list))
+    }
+    ThreadRow(list, onOpenThread, onAction, RingSize.Large) {
+        TitleLine(list)
         Text(
-            task.subject,
+            ask,
             style = MaterialTheme.typography.bodyMedium,
-            color = if (task.status == TaskStatus.Completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            color = if (list.stoppedByError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        MetaLine(list, listOfNotNull(list.group, relativeTime(list, now), list.pr?.let { prLabel(it) }, mutedLabel(muted)))
+    }
+}
+
+/** A thread that finished or went quiet: its ring, title, state and when. */
+@Composable
+private fun QuietRow(list: TaskList, muted: Boolean, now: Long, onOpenThread: (String) -> Unit, onAction: (TaskList, RowAction) -> Unit) {
+    ThreadRow(list, onOpenThread, onAction, RingSize.Small) {
+        TitleLine(list)
+        MetaLine(
+            list,
+            listOfNotNull(stringResource(stateLabelRes(list)), list.pr?.let { prLabel(it) }, list.group, relativeTime(list, now), mutedLabel(muted)),
         )
     }
 }
+
+/** Everything Claude is working on, in one panel with a slow glow behind it. */
+@Composable
+private fun WorkingPanel(
+    lists: List<TaskList>,
+    muted: Set<String>,
+    now: Long,
+    first: Boolean,
+    onOpenThread: (String) -> Unit,
+    onAction: (TaskList, RowAction) -> Unit,
+) {
+    val glow = rememberGlowPhase()
+    Column(
+        Modifier
+            .padding(top = if (first) 0.dp else 12.dp)
+            .readableWidth()
+            .clip(PanelShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .runningGlow(glow, 0)
+            .padding(vertical = 8.dp),
+    ) {
+        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp).semantics(mergeDescendants = true) { heading() }, contentAlignment = Alignment.CenterStart) {
+            SectionLabel(stringResource(R.string.tasks_section_working), lists.size, MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        lists.forEach { list ->
+            val doing = list.current?.subject ?: list.summary ?: activityLine(list, now) ?: stringResource(stateLabelRes(list))
+            ThreadRow(list, onOpenThread, onAction, RingSize.Medium, background = MaterialTheme.colorScheme.surfaceContainerLow, horizontal = 4.dp) {
+                TitleLine(list)
+                Text(doing, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                MetaLine(list, listOfNotNull(stepLabel(list), list.group, list.pr?.let { prLabel(it) }, mutedLabel(list.key in muted)))
+            }
+        }
+    }
+}
+
+private val PanelShape = RoundedCornerShape(24.dp)
+
+/**
+ * The shared shape of a thread row: ring, [content] and the open-in-Claude button. A tap opens
+ * the details page, a swipe or long press its actions.
+ */
+@Composable
+private fun ThreadRow(
+    list: TaskList,
+    onOpenThread: (String) -> Unit,
+    onAction: (TaskList, RowAction) -> Unit,
+    ring: androidx.compose.ui.unit.Dp,
+    background: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surface,
+    horizontal: androidx.compose.ui.unit.Dp = 0.dp,
+    content: @Composable () -> Unit,
+) {
+    var menu by rememberMenuState()
+    SwipeActions(list, MaterialTheme.shapes.large, onAction, Modifier.readableWidth().padding(horizontal = horizontal)) {
+        RowMenu(list, menu, onDismiss = { menu = false }, onAction = onAction)
+        Row(
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.large)
+                .background(background)
+                .rowGestures(list, onOpen = { onOpenThread(list.key) }, onMenu = { menu = true }, onAction = onAction)
+                .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+        ) {
+            StatusRingGlyph(list, ring, Modifier.padding(top = 2.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+            OpenInClaudeButton(list)
+        }
+    }
+}
+
+/** Opens the thread in the Claude app, from the end of every row. */
+@Composable
+internal fun OpenInClaudeButton(list: TaskList) {
+    val context = LocalContext.current
+    IconButton(onClick = { ClaudeApp.open(context, openUrl(list)) }) {
+        Icon(
+            painterResource(R.drawable.ic_open_in_new),
+            contentDescription = stringResource(R.string.session_open),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** The serif title, bolder while claude.ai says it is unread, with the unread dot after it. */
+@Composable
+private fun TitleLine(list: TaskList) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            list.title,
+            style = if (list.unread) rowTitleStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) else rowTitleStyle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (list.unread) UnreadDot(Modifier.padding(start = 8.dp))
+    }
+}
+
+/** Small parts joined by dots; in the error colour when the pull request's checks failed. */
+@Composable
+private fun MetaLine(list: TaskList, parts: List<String>) {
+    if (parts.isEmpty()) return
+    Text(
+        parts.joinToString(" · "),
+        style = MaterialTheme.typography.labelMedium,
+        color = if (failed(list)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun mutedLabel(muted: Boolean): String? = if (muted) stringResource(R.string.session_muted) else null
 
 /** Reads claude.ai now. While a read runs, a small spinner takes the icon's place. */
 @Composable

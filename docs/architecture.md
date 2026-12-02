@@ -7,7 +7,7 @@ push service.
 
 - **Data flow:** while signed in to claude.ai (see "Signing in to claude.ai"), the phone reads the
   project thread lists and the Code session list, turns them into rows (`claudeai/RemoteThreads.rows`)
-  and shows them on the Tasks screen, in the notifications, the widget and the Quick Settings tile.
+  and shows them on the Sessions screen, in the notifications, the widget and the Quick Settings tile.
   `ClauderApp.board()` is `RemoteThreads.rows(snapshot)`, the last read kept by `claudeai/ClaudeAiSync`.
 - **Rows:** only sessions that need attention are rows. That is each project thread that waits for
   you or works, and each plain Code session (not bound to a project thread, not a project's own
@@ -141,49 +141,70 @@ push service.
   can alert while progress stays quiet. Settings opens that channel's system settings. It sounds
   once per wait (`NotificationPlan.alertsAgain`): later reads while the thread keeps waiting
   update it silently, and a plain alert the person swiped away stays away.
-- **Screens:** Tasks (the rows, grouped per project, `tasks/SessionBoard`) and Settings (claude.ai
-  sign-in, notifications, appearance), with the claude.ai sign-in page as a child of Settings. The
-  Tasks screen has three sections, in this order: Needs input (waiting for you), Running (working)
-  and Inactive (idle or finished) (`SessionBoard.board`, `SessionBoard.status`). Inside each,
-  sessions are grouped under the project's name, else the repository's, as a plain header that
-  doesn't fold. Needs input shows full cards with their steps and a segmented progress bar
-  (`SegmentBar`, one segment per step). Running is one compact bar at the top instead
-  (`Row.RunningBar`, `compactRunning`): a sideways-scrolling row with each session's title, current
-  step (else its summary or state), progress bar and step count; a tap opens it in the Claude app.
-  A soft glow in the primary colour drifts slowly behind each card (`RunningGlow`, `GlowMotion`);
-  it stands still when animations are turned off.
-  The widget keeps Running as a section. Sessions that have waited for you more than 24 hours since
-  their last activity (`updatedAt`: claude.ai's last reply or event) move to a fold at the end of
-  Needs input, "Waiting over a day" (`Board.waitingLong`, `Row.WaitingLongHeader`), which starts
-  folded on the Tasks screen; the section count includes them. The widget doesn't fold them.
-  Only Inactive folds: it starts folded and opens to one-line rows (`SessionBoard.rows`). Because rows are only sessions that wait or work, it holds a session only after it went silent for 12 hours. claude.ai
-  doesn't give the project's icon or colour to the session.
+- **Screens:** Sessions (`ui/tasks/TasksScreen`), a thread's details (`ui/tasks/ThreadScreen`) and
+  Settings (claude.ai sign-in, notifications, appearance), with the claude.ai sign-in page as a
+  child of Settings. The Sessions screen has four sections, in this order (`tasks/SessionsLayout`):
+  Your turn (waiting for you, newest first), Working (one panel), Earlier today (idle or finished
+  since local midnight) and Older (folded). Threads that have waited for you more than 24 hours
+  since their last activity (`updatedAt`: claude.ai's last reply or event; `SessionBoard.waitingLong`)
+  go to the top of Older, ahead of older finished threads, so fresh questions stand out. A time that
+  can't be read counts as recent. Empty sections are left out. Section labels are sans serif with a
+  count; thread titles are serif.
+  Every thread shows the status ring (`tasks/StatusRing`, drawn by `ui/tasks/StatusRingGlyph`): the
+  app icon's segmented ring with one segment per step (or task), at most eight; longer lists scale
+  down, rounded so the ring never looks further along than the list. Done segments are filled, the
+  step Claude is on pulses (still when animations are off), and the middle holds a dot when the thread
+  waits for you or a check when it is done. An error turns it red; a thread that ended early or went
+  quiet is grey. The ring is decorative: the row always says the state in words.
+  A Your turn row shows the ring, title, an unread dot, what Claude asks (two lines) and
+  "project · time · PR". Working is one panel on `surfaceContainerLow` (24dp corners) with a soft
+  glow in the primary colour drifting behind it (`RunningGlow`, `GlowMotion`; still when animations
+  are off); each row shows the current step (else the summary or the tool running) and "Step x of
+  y · project". Earlier and Older rows show the state, PR, project and time. A tap on a row opens
+  its details; the button at its end opens it in the Claude app.
+  The details page is a child page: the large ring with the state and time, the serif title and
+  project; while it waits, a "Claude asks" card with Answer (opens the Claude app) and Mark as read
+  (while unread); else what it is doing or its summary. Then the steps (and Claude Code's tasks,
+  folded), "From this thread" (the pull request with its CI and review, the workflow run, the pages
+  it delivered), and the model and usage, with Unmute when muted. Its Resolve action returns to
+  Sessions, which resolves the thread through the same Undo snackbar as a swipe. claude.ai doesn't
+  give the project's icon or colour to the session.
 - **Projects tab** (`ui/projects/ProjectsScreen.kt`): one row per claude.ai project from the
-  last read (`claudeai/ProjectOverview`): an unread dot, how many threads wait for you (in the
+  last read (`claudeai/ProjectOverview`), with a ring (`StatusRing.forProject`: a segment per open
+  thread, at most eight, filled for the ones that wait or work, a dot while one waits), the serif name, an unread dot, how many threads wait for you (in the
   primary colour), how many are working, and how many are open. Projects with a waiting thread
   come first, then those with a working one, then by latest activity. A tap opens the project's
-  threads (waiting first, then working, idle, done), and a tap on a thread opens it in the Claude app.
+  threads (waiting first, then working, idle, done), each with a one-segment ring for its state
+  (`StatusRing.forState`), and a tap on a thread opens it in the Claude app.
+- **Sign-in:** until Clauder is signed in to claude.ai, Sessions and Projects show what it reads,
+  the warning about private endpoints and a Sign in button that opens the sign-in page directly.
 - **Refresh:** the Sessions and Projects app bars and the widget header have a refresh button
   (pull-to-refresh still works on Sessions). They all go through `claudeai/ClaudeAiRefresh`, which
   reads claude.ai now and shows a spinner while it runs; the widget's button is
   `widget/RefreshAction`.
 - **Quick Settings tile** (`tile/ClauderTileService`): shows the same summary line when Quick
   Settings opens, and opens Clauder when tapped. Settings offers to add it on Android 13 and later.
-- **Widget (Glance):** `widget/TasksWidget` shows the Needs input and Running sections of the
-  Tasks screen, grouped by project the same way (`SessionBoard.rows`, without the Inactive section),
-  under a serif header with the same summary line as the tile and a refresh button; idle and
-  finished sessions are left out (only "No sessions right now" when nothing is active). Like the
-  app, a session that waits for you is a plain card (`surfaceContainerLow`, `widgetSurfaces`) with
-  its state in the primary colour, and running sessions are compact rows (title and current step). Its progress bar has one segment per step (at most ten, a widget
-  limit; `SegmentBar.WIDGET_MAX`), with the empty ones in the surface colour so they stay visible in
-  dark mode. It uses the system widget corner radii. It reads `SettingsStore` flows inside its
-  content, so a widget on screen follows every change; `widget/Widgets` redraws it after a read, or
-  a change of theme or mutes (`ClauderApp`). Taps on it and on notifications go through
-  `links/OpenLinkActivity` (not exported), which opens only https claude.ai links
-  (`ClaudeApp.safeUrl`).
+- **Widgets (Glance):** `widget/TasksWidget` shows the Sessions screen's Your turn and Working
+  sections (`SessionsLayout`), under a serif header with the same summary line as the tile and a
+  refresh button. Threads that waited over a day, and idle and finished ones, stay in the app (only
+  "No sessions right now" when nothing is left). Each thread has its status ring, drawn as a bitmap
+  (`widget/RingBitmap`, the same shape as `StatusRingGlyph` without the pulse) in the widget's own
+  colours. A Your turn row is a card (`surfaceContainerLow`, `widgetSurfaces`) with the ring, serif
+  title, what Claude asks in two lines and "project · time"; the working threads share one card,
+  each with the step it is on and "Step x of y". `widget/CountsWidget` is a small 2×2 widget with
+  two numbers, Your turn (in the primary colour) and Working; a tap opens Clauder. Both use the
+  system widget corner radii and read `SettingsStore` flows inside their content, so a widget on
+  screen follows every change; `widget/Widgets` redraws both after a read, or a change of theme or
+  mutes (`ClauderApp`). Taps on them and on notifications go through `links/OpenLinkActivity` (not
+  exported), which opens only https claude.ai links (`ClaudeApp.safeUrl`).
 - **Mute:** a session's notification has a Mute button (`tasks/MuteReceiver`). A muted session
-  stays on the Tasks screen and in the widget, with Unmute on its card, but gets no notification
+  stays on the Sessions screen and in the widget, with Unmute on its details page, but gets no notification
   (`tasks/MuteList`). Muted keys are kept in `device_state`.
+- **Notification buttons and ring:** a notification that waits for you starts with Answer (opens
+  the thread in the Claude app, like a tap), then Mark resolved, then the attached page or pull
+  request while there is room (Android shows three; Mute comes last). Alerts and the progress
+  notifications on Android 15 and older carry the thread's status ring as their large icon
+  (`RingBitmap`, in Clauder's light or dark colours); Live Updates keep their segmented bar.
 - **Mark resolved:** a session that waits for you has a Mark resolved button on its notification
   (`tasks/ResolveReceiver`) and on its card on the Tasks screen. It only goes to claude.ai
   (`ClauderApp.resolveThread`, `ClaudeAiSync.resolve`): `PATCH v1/code/channels/{channel}/threads/{thread}`
@@ -194,13 +215,12 @@ push service.
   session with no thread is set aside on the phone only (`RemoteSnapshot.dismissed`: session id and
   its `last_event_at`), and the resolved thread's sessions are set aside the same way, so neither
   comes back as a waiting row until claude.ai reports a newer event.
-- **Swipe and long press (Tasks screen):** a swipe to the right on a card or Inactive row marks it
+- **Swipe and long press (Sessions screen):** a swipe to the right on a row marks it
   as read (only while it is unread), a swipe to the left resolves it (only while it isn't
   finished), and a long press opens a menu with the same actions (`tasks/RowActions`,
-  `ui/tasks/RowActionsUi`). The running bar scrolls sideways, so its items only have the long
-  press. Screen readers get the actions as custom actions. Resolve hides the row and shows a
+  `ui/tasks/RowActionsUi`). Screen readers get the actions as custom actions. Resolve hides the row and shows a
   snackbar with Undo; the resolve call (above) goes out only when the snackbar times out, so Undo
-  needs no claude.ai call. The card's Mark resolved button uses the same Undo.
+  needs no claude.ai call. The details page's Resolve uses the same Undo.
 - **Mark as read:** `ClauderApp.markRead` / `ClaudeAiSync.markRead` send the Claude app's own
   mark-read calls (`claudeai/MarkRead`): `POST v1/code/sessions/{id}/mark_read` with `{}` for every
   session behind the row, and for a project thread also `POST v1/code/channels/{channel}/mark_read`

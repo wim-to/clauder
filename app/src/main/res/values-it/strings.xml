@@ -25,7 +25,7 @@
     <string name="run_passed">%1$s riuscito</string>
     <string name="run_failed">%1$s non riuscito</string>
     <string name="tasks_setup_title">Accedi a claude.ai</string>
-    <string name="tasks_setup_body">Accedi a claude.ai nelle impostazioni per vedere qui le tue sessioni di Claude, i loro passaggi e cosa ti aspetta.</string>
+    <string name="tasks_setup_body">Clauder legge da claude.ai i tuoi thread di Claude, i loro passaggi e cosa ti aspetta, solo su questo telefono.</string>
     <string name="action_open_settings">Apri impostazioni</string>
     <string name="tasks_empty_title">Nessuna sessione al momento</string>
     <string name="tasks_empty_body">Qui compaiono le sessioni attive o in attesa di te su claude.ai.</string>
@@ -70,11 +70,6 @@
     <string name="waiting_alert_setting_summary">Disattivalo se l’app Claude ti avvisa già. L’avanzamento resta visibile.</string>
     <string name="action_change_alert">Modifica avviso</string>
     <string name="state_idle">Inattivo</string>
-    <string name="tasks_section_other">Altre sessioni</string>
-    <string name="tasks_section_inactive">Inattive</string>
-    <string name="tasks_section_needs_input">Serve una risposta</string>
-    <string name="tasks_section_running">In corso</string>
-    <string name="tasks_waiting_long">In attesa da più di un giorno</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d sessione inattiva</item>
         <item quantity="other">%d sessioni inattive</item>
@@ -206,4 +201,17 @@
     <string name="action_undo">Annulla</string>
     <string name="row_more_actions">Altre azioni</string>
     <string name="mark_read_local_only">Segnato come letto solo qui. claude.ai non ha risposto.</string>
+    <string name="tasks_section_your_turn">Tocca a te</string>
+    <string name="tasks_section_working">In corso</string>
+    <string name="tasks_section_earlier">Oggi</string>
+    <string name="tasks_section_older">Meno recenti</string>
+    <string name="thread_claude_asks">Claude chiede</string>
+    <string name="action_answer">Rispondi</string>
+    <string name="thread_steps">Passaggi</string>
+    <string name="thread_delivered">Da questo thread</string>
+    <string name="step_of">Passaggio %1$d di %2$d</string>
+    <string name="thread_gone_title">Thread non trovato</string>
+    <string name="thread_gone_body">Forse è stato risolto o archiviato su claude.ai.</string>
+    <string name="widget_counts_title">Contatori Clauder</string>
+    <string name="widget_counts_description">Quanti thread ti aspettano e quanti sono in corso</string>
 </resources>

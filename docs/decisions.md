@@ -621,3 +621,21 @@ notifications are only probed in the Test first. Not used: answering decisions a
 (Wim's choice), and the protobuf RPC service (too fragile). The PR list's and outputs' answers are
 undocumented, so their parsers are tolerant and the Test shows what was read; a new "Pull requests"
 notification channel carries CI-failed and merged alerts.
+
+## 2026-12-02: Redesign, part 1: status ring, Sessions sections and Thread details
+
+Wim found the clean-up not enough and asked to rebuild the whole UI. He approved a mockup
+("Clauder redesign" design canvas) and chose that a tap on a thread opens a new details page, with
+an open-in-Claude button at the end of every row. Every thread now shows the app icon's segmented
+ring as its status glyph (at most eight segments; longer lists scale down, rounded down so the ring
+never runs ahead), always beside the state in words. The Sessions screen has four sections: Your
+turn, Working (one glowing panel), Earlier today and a folded Older section, which takes both the
+threads that waited over a day and the older finished ones (Wim's suggestion, instead of a separate
+"Waiting over a day" fold). Project headers inside sections are gone: each row names its project.
+The cards with steps and buttons moved to the details page, so the list stays scannable. Wim asked
+for everything in one pull request, so it also brings the ring to Projects (a segment per open
+thread), the widget (drawn as a bitmap, since Glance can't draw arcs) and notifications (large icon
+on alerts and pre-Android 16 progress; Live Updates keep their bar), a new 2×2 counts widget, an
+Answer button first on waiting notifications, and a Sign in button straight on Sessions and
+Projects. The widget now leaves out threads that waited over a day, like the app's fold.
+
