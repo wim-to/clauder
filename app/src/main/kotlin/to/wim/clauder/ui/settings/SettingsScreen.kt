@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -93,16 +92,11 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.readableWidth().padding(bottom = 24.dp)) {
+            Column(Modifier.readableWidth()) {
                 ClaudeAiSection(app, resumes, onConnect = onConnectClaudeAi)
                 NotificationSection(app, settings, resumes)
                 AppearanceSection(app, settings)
-                Text(
-                    stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
-                )
+                SettingsFooter(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
             }
         }
     }
@@ -121,7 +115,7 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
     }
 
     SettingsSection(stringResource(R.string.section_notifications)) {
-        SettingsBlock {
+        if (!granted || !promoted) SettingsBlock {
             if (!granted) {
                 Text(stringResource(R.string.notifications_off), style = MaterialTheme.typography.bodyLarge)
                 Text(
@@ -150,8 +144,6 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
                 OutlinedButton(onClick = { context.startActivity(promotionSettings(context)) }) {
                     Text(stringResource(R.string.action_open_settings))
                 }
-            } else {
-                Text(stringResource(R.string.notifications_on), style = MaterialTheme.typography.bodyLarge)
             }
         }
         if (granted) {
@@ -162,16 +154,11 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
                 onChange = { on -> scope.launch { app.store.setSummaryNotification(on) } },
             )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                SettingsBlock {
-                    Text(stringResource(R.string.tile_setting), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        stringResource(R.string.tile_setting_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedButton(onClick = { requestTile(context) }) { Text(stringResource(R.string.action_add_tile)) }
-                }
+                SettingItem(
+                    title = stringResource(R.string.tile_setting),
+                    summary = stringResource(R.string.tile_setting_body),
+                    onClick = { requestTile(context) },
+                )
             }
             SwitchSetting(
                 title = stringResource(R.string.waiting_alert),
@@ -179,16 +166,13 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
                 checked = settings.waitingAlerts,
                 onChange = { on -> scope.launch { app.store.setWaitingAlerts(on) } },
             )
-            if (settings.waitingAlerts) SettingsBlock {
-                Text(
-                    stringResource(R.string.waiting_alert_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (settings.waitingAlerts) {
+                SettingItem(
+                    title = stringResource(R.string.action_change_alert),
+                    summary = stringResource(R.string.waiting_alert_body),
+                    trailing = R.drawable.ic_open_in_new,
+                    onClick = { context.startActivity(TaskNotifier.waitingChannelSettings(context)) },
                 )
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(onClick = { context.startActivity(TaskNotifier.waitingChannelSettings(context)) }) {
-                    Text(stringResource(R.string.action_change_alert))
-                }
             }
         }
     }
@@ -225,7 +209,7 @@ internal fun CopyBlock(text: String, maxLines: Int = 8) {
     val context = LocalContext.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     ) {
         Column {

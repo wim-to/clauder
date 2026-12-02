@@ -25,12 +25,11 @@
     <string name="tasks_setup_title">Meld je aan bij claude.ai</string>
     <string name="tasks_setup_body">Meld je in Instellingen aan bij claude.ai om hier je Claude-sessies, hun stappen en wat op je wacht te zien.</string>
     <string name="action_open_settings">Naar instellingen</string>
-    <string name="tasks_empty_title">Nog geen takenlijsten</string>
-    <string name="tasks_empty_body">Zodra Claude in een sessie een takenlijst maakt, verschijnt die hier en als melding.</string>
+    <string name="tasks_empty_title">Nu geen sessies</string>
+    <string name="tasks_empty_body">Sessies die op claude.ai bezig zijn of op je wachten, verschijnen hier.</string>
     <string name="session_open">Openen in Claude</string>
     <string name="settings_title">Instellingen</string>
     <string name="section_notifications">Meldingen</string>
-    <string name="notifications_on">Meldingen staan aan</string>
     <string name="notifications_off">Meldingen staan uit</string>
     <string name="notifications_off_body">Zonder meldingen kan Clauder de voortgang van een sessie niet tonen.</string>
     <string name="action_allow">Toestaan</string>
@@ -57,8 +56,6 @@
     <string name="tasks_toggle">Taken (%1$d/%2$d)</string>
     <string name="widget_tasks_title">Claude-sessies</string>
     <string name="widget_tasks_description">Je actieve sessies en hun voortgang</string>
-    <string name="widget_connect">Open Clauder om te verbinden</string>
-    <string name="widget_no_sessions">Op dit moment geen sessies</string>
     <string name="session_muted">Gedempt</string>
     <string name="action_mute">Dempen</string>
     <string name="action_resolve">Markeer opgelost</string>
@@ -91,7 +88,6 @@
     <string name="summary_setting_summary">Sessies die op je wachten, krijgen nog altijd een eigen melding</string>
     <string name="tile_setting">Tegel in Snelle instellingen</string>
     <string name="tile_setting_body">Toont waar Claude mee bezig is als je van boven naar beneden veegt.</string>
-    <string name="action_add_tile">Tegel toevoegen</string>
     <string name="pr_ci_running">PR #%d · CI loopt</string>
     <string name="pr_ci_passed">PR #%d · CI geslaagd</string>
     <string name="pr_ci_failed">PR #%d · CI mislukt</string>
@@ -145,7 +141,6 @@
     <!-- claude.ai sign-in (Settings) -->
     <string name="claude_ai_intro">Log in bij claude.ai zodat Clauder de status van elke thread en sessie ziet. Clauder bewaart de login versleuteld op deze telefoon. Hij komt nooit in een back-up en verlaat de telefoon nooit, behalve naar claude.ai zelf.</string>
     <string name="claude_ai_warning">De login geeft volledige toegang tot je claude.ai-account. Clauder gebruikt private claude.ai-endpoints. De voorwaarden van Anthropic staan dat niet toe en elke update kan het breken.</string>
-    <string name="action_connect_claude_ai">Verbind met claude.ai</string>
     <string name="claude_ai_login_title">Inloggen bij claude.ai</string>
     <string name="claude_ai_login_help">Log in met de code die je per e-mail krijgt. Inloggen met Google werkt hier misschien niet.</string>
     <string name="claude_ai_connected">Ingelogd bij claude.ai</string>
@@ -174,5 +169,22 @@
         <item quantity="other">%d sessies</item>
     </plurals>
     <string name="battery_title">Laat Clauder op de achtergrond werken</string>
-    <string name="battery_body">Zonder dit laat Android Clauder alleen live gaan terwijl de app open is. Tik op Toestaan en bevestig.</string>
+    <string name="nav_sessions">Sessies</string>
+    <string name="nav_projects">Projecten</string>
+    <string name="action_refresh">Vernieuwen</string>
+    <string name="action_sign_in">Inloggen</string>
+    <string name="loading">Laden…</string>
+    <string name="projects_empty_title">Nog geen projecten</string>
+    <string name="projects_empty_body">Je claude.ai-projecten van de afgelopen week verschijnen hier.</string>
+    <string name="project_threads_empty">Geen threads om te tonen</string>
+    <string name="diagnostics_title">Verbindingstest</string>
+    <string name="diagnostics_summary">Een rapport voor Claude als claude.ai niet meer werkt</string>
+    <string name="battery_row_summary">Zo volgt Clauder sessies live, ook als de app dicht is</string>
+    <plurals name="project_open_threads">
+        <item quantity="one">%d open thread</item>
+        <item quantity="other">%d open threads</item>
+    </plurals>
+    <string name="tasks_error_title">Kan claude.ai niet bereiken</string>
+    <string name="tasks_error_body">Controleer je internetverbinding. Lukt het nog steeds niet, log dan opnieuw in via Instellingen.</string>
+    <string name="action_retry">Opnieuw proberen</string>
 </resources>

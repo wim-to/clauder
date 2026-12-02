@@ -25,12 +25,11 @@
     <string name="tasks_setup_title">Bei claude.ai anmelden</string>
     <string name="tasks_setup_body">Melde dich in den Einstellungen bei claude.ai an, um hier deine Claude-Sitzungen, ihre Schritte und was auf dich wartet zu sehen.</string>
     <string name="action_open_settings">Zu den Einstellungen</string>
-    <string name="tasks_empty_title">Noch keine Aufgabenlisten</string>
-    <string name="tasks_empty_body">Sobald Claude in einer Sitzung eine Aufgabenliste anlegt, erscheint sie hier und als Benachrichtigung.</string>
+    <string name="tasks_empty_title">Gerade keine Sitzungen</string>
+    <string name="tasks_empty_body">Sitzungen, die auf claude.ai laufen oder auf dich warten, erscheinen hier.</string>
     <string name="session_open">In Claude öffnen</string>
     <string name="settings_title">Einstellungen</string>
     <string name="section_notifications">Benachrichtigungen</string>
-    <string name="notifications_on">Benachrichtigungen sind an</string>
     <string name="notifications_off">Benachrichtigungen sind aus</string>
     <string name="notifications_off_body">Ohne sie kann Clauder den Fortschritt einer Sitzung nicht zeigen.</string>
     <string name="action_allow">Erlauben</string>
@@ -57,8 +56,6 @@
     <string name="tasks_toggle">Aufgaben (%1$d/%2$d)</string>
     <string name="widget_tasks_title">Claude-Sitzungen</string>
     <string name="widget_tasks_description">Deine aktiven Sitzungen und ihr Fortschritt</string>
-    <string name="widget_connect">Öffne Clauder, um dich zu verbinden</string>
-    <string name="widget_no_sessions">Gerade keine Sitzungen</string>
     <string name="session_muted">Stummgeschaltet</string>
     <string name="action_mute">Stummschalten</string>
     <string name="action_resolve">Erledigt markieren</string>
@@ -91,7 +88,6 @@
     <string name="summary_setting_summary">Sitzungen, die auf dich warten, bekommen weiterhin eine eigene Benachrichtigung</string>
     <string name="tile_setting">Kachel in den Schnelleinstellungen</string>
     <string name="tile_setting_body">Zeigt, woran Claude arbeitet, wenn du vom oberen Bildschirmrand nach unten wischst.</string>
-    <string name="action_add_tile">Kachel hinzufügen</string>
     <string name="pr_ci_running">PR #%d · CI läuft</string>
     <string name="pr_ci_passed">PR #%d · CI bestanden</string>
     <string name="pr_ci_failed">PR #%d · CI fehlgeschlagen</string>
@@ -145,7 +141,6 @@
     <!-- claude.ai sign-in (Settings) -->
     <string name="claude_ai_intro">Melde dich bei claude.ai an, damit Clauder den Status jedes Threads und jeder Sitzung sieht. Clauder speichert die Anmeldung verschlüsselt auf diesem Telefon. Sie wird nie gesichert und verlässt das Telefon nie, außer zu claude.ai selbst.</string>
     <string name="claude_ai_warning">Die Anmeldung gibt vollen Zugriff auf dein claude.ai-Konto. Clauder nutzt private claude.ai-Endpunkte. Die Bedingungen von Anthropic erlauben das nicht, und jedes Update kann es kaputt machen.</string>
-    <string name="action_connect_claude_ai">Mit claude.ai verbinden</string>
     <string name="claude_ai_login_title">Bei claude.ai anmelden</string>
     <string name="claude_ai_login_help">Melde dich mit dem Code aus deiner E-Mail an. Die Anmeldung mit Google funktioniert hier vielleicht nicht.</string>
     <string name="claude_ai_connected">Bei claude.ai angemeldet</string>
@@ -174,5 +169,22 @@
         <item quantity="other">%d Sitzungen</item>
     </plurals>
     <string name="battery_title">Clauder im Hintergrund erlauben</string>
-    <string name="battery_body">Ohne das lässt Android Clauder nur live gehen, während die App offen ist. Tippe auf Erlauben und bestätige.</string>
+    <string name="nav_sessions">Sitzungen</string>
+    <string name="nav_projects">Projekte</string>
+    <string name="action_refresh">Aktualisieren</string>
+    <string name="action_sign_in">Anmelden</string>
+    <string name="loading">Wird geladen…</string>
+    <string name="projects_empty_title">Noch keine Projekte</string>
+    <string name="projects_empty_body">Deine claude.ai-Projekte der letzten Woche erscheinen hier.</string>
+    <string name="project_threads_empty">Keine Threads</string>
+    <string name="diagnostics_title">Verbindungstest</string>
+    <string name="diagnostics_summary">Ein Bericht für Claude, wenn claude.ai nicht mehr funktioniert</string>
+    <string name="battery_row_summary">Damit Clauder Sitzungen live verfolgt, auch wenn die App geschlossen ist</string>
+    <plurals name="project_open_threads">
+        <item quantity="one">%d offener Thread</item>
+        <item quantity="other">%d offene Threads</item>
+    </plurals>
+    <string name="tasks_error_title">claude.ai nicht erreichbar</string>
+    <string name="tasks_error_body">Prüfe deine Internetverbindung. Wenn es weiter fehlschlägt, melde dich in den Einstellungen neu an.</string>
+    <string name="action_retry">Wiederholen</string>
 </resources>

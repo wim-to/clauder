@@ -1,33 +1,159 @@
 package to.wim.clauder.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import to.wim.clauder.ClauderApp
+import to.wim.clauder.R
 import to.wim.clauder.settings.Settings
 import to.wim.clauder.ui.claudeai.ClaudeAiLoginScreen
+import to.wim.clauder.ui.projects.ProjectScreen
+import to.wim.clauder.ui.projects.ProjectsScreen
 import to.wim.clauder.ui.settings.SettingsScreen
 import to.wim.clauder.ui.tasks.TasksScreen
 
-/** The sessions list, with Settings as a child page opened from its top app bar, and the claude.ai
- * sign-in page as a child of Settings. */
+/** The two top-level destinations in the navigation bar. */
+private enum class Tab(@StringRes val label: Int, @DrawableRes val selected: Int, @DrawableRes val unselected: Int) {
+    Sessions(R.string.nav_sessions, R.drawable.ic_sessions, R.drawable.ic_sessions_outlined),
+    Projects(R.string.nav_projects, R.drawable.ic_folder, R.drawable.ic_folder_outlined),
+}
+
+/**
+ * Sessions and Projects in a navigation bar at the bottom. Settings (from either top app bar), a
+ * project's threads and the claude.ai sign-in page are child pages without the bar. Pages change
+ * with Material's shared-axis X transition.
+ */
 @Composable
 fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
+    var tab by rememberSaveable { mutableStateOf(Tab.Sessions) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showClaudeAiLogin by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = showSettings && !showClaudeAiLogin) { showSettings = false }
-    when {
-        showClaudeAiLogin -> ClaudeAiLoginScreen(app, onDone = { showClaudeAiLogin = false })
-        showSettings -> SettingsScreen(
-            app,
-            settings,
-            resumes,
-            onBack = { showSettings = false },
-            onConnectClaudeAi = { showClaudeAiLogin = true },
-        )
-        else -> TasksScreen(app, resumes, onOpenSettings = { showSettings = true })
+    var openProject by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // How deep the shown page is, so the transition knows whether it goes forward or back.
+    val depth = when {
+        showClaudeAiLogin -> 2
+        showSettings || openProject != null -> 1
+        else -> 0
+    }
+    BackHandler(enabled = depth == 1) {
+        showSettings = false
+        openProject = null
+    }
+    BackHandler(enabled = depth == 0 && tab != Tab.Sessions) { tab = Tab.Sessions }
+
+    val page = when {
+        showClaudeAiLogin -> "login"
+        showSettings -> "settings"
+        openProject != null -> "project"
+        else -> "tab"
+    }
+    val reduced = rememberReducedMotion()
+    val shift = with(LocalDensity.current) { 30.dp.roundToPx() }
+    AnimatedContent(
+        targetState = page to depth,
+        transitionSpec = {
+            if (reduced) {
+                ContentTransform(fadeIn(tween(0)), fadeOut(tween(0)))
+            } else {
+                val forward = targetState.second >= initialState.second
+                val sign = if (forward) 1 else -1
+                (slideInHorizontally(tween(300)) { sign * shift } + fadeIn(tween(210, delayMillis = 90)))
+                    .togetherWith(slideOutHorizontally(tween(300)) { -sign * shift } + fadeOut(tween(90)))
+            }
+        },
+        label = "page",
+    ) { (shown, _) ->
+        when (shown) {
+            "login" -> ClaudeAiLoginScreen(app, onDone = { showClaudeAiLogin = false })
+            "settings" -> SettingsScreen(
+                app,
+                settings,
+                resumes,
+                onBack = { showSettings = false },
+                onConnectClaudeAi = { showClaudeAiLogin = true },
+            )
+            "project" -> ProjectScreen(app, openProject.orEmpty(), onBack = { openProject = null })
+            else -> Tabs(
+                tab = tab,
+                onTab = { tab = it },
+                app = app,
+                resumes = resumes,
+                onOpenSettings = { showSettings = true },
+                onOpenProject = { openProject = it },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Tabs(
+    tab: Tab,
+    onTab: (Tab) -> Unit,
+    app: ClauderApp,
+    resumes: Int,
+    onOpenSettings: () -> Unit,
+    onOpenProject: (String) -> Unit,
+) {
+    // The navigation bar handles the bottom inset, so the screens above it leave it out.
+    val insets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            when (tab) {
+                Tab.Sessions -> TasksScreen(app, resumes, onOpenSettings = onOpenSettings, contentWindowInsets = insets)
+                Tab.Projects -> ProjectsScreen(app, onOpenProject = onOpenProject, onOpenSettings = onOpenSettings, contentWindowInsets = insets)
+            }
+        }
+        NavigationBar {
+            Tab.entries.forEach { item ->
+                val selected = item == tab
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onTab(item) },
+                    icon = { Icon(painterResource(if (selected) item.selected else item.unselected), contentDescription = null) },
+                    label = { Text(stringResource(item.label)) },
+                )
+            }
+        }
+    }
+}
+
+/** True when the user turned animations off (Remove animations, or an animator scale of 0). */
+@Composable
+private fun rememberReducedMotion(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
 }

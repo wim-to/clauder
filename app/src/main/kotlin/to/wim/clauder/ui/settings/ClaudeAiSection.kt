@@ -1,14 +1,19 @@
 package to.wim.clauder.ui.settings
 
-import androidx.compose.foundation.layout.Row
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -17,15 +22,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -34,61 +34,27 @@ import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAiClient
 import to.wim.clauder.claudeai.Probe
 
-/** Sign in to claude.ai, test what its private endpoints return, and sign out again. */
+/** Sign in to claude.ai, let Clauder run in the background, test the connection, and sign out. */
 @Composable
 fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
     val scope = rememberCoroutineScope()
     val connected by app.claudeAiLogin.isConnected.collectAsState(initial = false)
-    var testing by remember { mutableStateOf(false) }
-    var report by remember { mutableStateOf<String?>(null) }
-    var unreadable by remember { mutableStateOf(false) }
 
     SettingsSection(stringResource(R.string.section_claude_ai)) {
-        SettingsBlock {
-            if (connected) {
-                Text(stringResource(R.string.claude_ai_connected), style = MaterialTheme.typography.bodyLarge)
-                Hint(stringResource(R.string.claude_ai_sync_note))
-                BatteryHint(resumes)
-                Spacer(Modifier.height(12.dp))
-                Row {
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                testing = true
-                                report = null
-                                val key = app.claudeAiLogin.sessionKey()
-                                unreadable = key == null
-                                if (key != null) report = Probe.run(ClaudeAiClient(key), app.claudeAiLogin.organization())
-                                testing = false
-                            }
-                        },
-                        enabled = !testing,
-                    ) {
-                        if (testing) {
-                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                        }
-                        Text(stringResource(R.string.action_test_claude_ai))
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                app.claudeAiLogin.clear()
-                                report = null
-                                unreadable = false
-                            }
-                        },
-                        enabled = !testing,
-                    ) { Text(stringResource(R.string.action_sign_out)) }
-                }
-                if (testing) Hint(stringResource(R.string.claude_ai_testing))
-                if (unreadable) Hint(stringResource(R.string.claude_ai_unreadable), isError = true)
-                report?.let {
-                    Hint(stringResource(R.string.claude_ai_report_help))
-                    CopyBlock(it, maxLines = 20)
-                }
-            } else {
+        if (connected) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.claude_ai_connected)) },
+                supportingContent = { Text(stringResource(R.string.claude_ai_sync_note)) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+            )
+            BatteryRow(resumes)
+            DiagnosticsSetting(app)
+            SettingItem(
+                title = stringResource(R.string.action_sign_out),
+                onClick = { scope.launch { app.claudeAiLogin.clear() } },
+            )
+        } else {
+            SettingsBlock {
                 Text(
                     stringResource(R.string.claude_ai_intro),
                     style = MaterialTheme.typography.bodyMedium,
@@ -101,7 +67,49 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onConnect) { Text(stringResource(R.string.action_connect_claude_ai)) }
+                Button(onClick = onConnect) { Text(stringResource(R.string.action_sign_in)) }
+            }
+        }
+    }
+}
+
+/** A report of what claude.ai's private endpoints return, to paste into a Claude thread when the
+ * connection breaks. Folded away: most people never need it. */
+@Composable
+private fun DiagnosticsSetting(app: ClauderApp) {
+    val scope = rememberCoroutineScope()
+    var testing by remember { mutableStateOf(false) }
+    var report by remember { mutableStateOf<String?>(null) }
+    var unreadable by remember { mutableStateOf(false) }
+    ExpandableSetting(
+        title = stringResource(R.string.diagnostics_title),
+        summary = stringResource(R.string.diagnostics_summary),
+    ) {
+        SettingsBlock {
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        testing = true
+                        report = null
+                        val key = app.claudeAiLogin.sessionKey()
+                        unreadable = key == null
+                        if (key != null) report = Probe.run(ClaudeAiClient(key), app.claudeAiLogin.organization())
+                        testing = false
+                    }
+                },
+                enabled = !testing,
+            ) {
+                if (testing) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                }
+                Text(stringResource(R.string.action_test_claude_ai))
+            }
+            if (testing) Hint(stringResource(R.string.claude_ai_testing))
+            if (unreadable) Hint(stringResource(R.string.claude_ai_unreadable), isError = true)
+            report?.let {
+                Hint(stringResource(R.string.claude_ai_report_help))
+                CopyBlock(it, maxLines = 20)
             }
         }
     }
@@ -122,27 +130,28 @@ private fun Hint(text: String, isError: Boolean = false) {
  * off for it; otherwise only while the app is open. Shown until it is off, read again on [resumes].
  */
 @Composable
-private fun BatteryHint(resumes: Int) {
+private fun BatteryRow(resumes: Int) {
     val context = LocalContext.current
     val unrestricted = remember(resumes) {
         context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) ?: true
     }
     if (unrestricted) return
-    Spacer(Modifier.height(12.dp))
-    Text(stringResource(R.string.battery_title), style = MaterialTheme.typography.titleSmall)
-    Hint(stringResource(R.string.battery_body))
-    Spacer(Modifier.height(8.dp))
-    OutlinedButton(onClick = {
-        // Android's own "Let app always run in background?" popup.
-        val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", context.packageName, null))
-        try {
-            context.startActivity(ask)
-        } catch (_: ActivityNotFoundException) {
-            // Some phones leave the popup out; their app page has the same Battery choice.
-            context.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        }
-    }) { Text(stringResource(R.string.action_allow)) }
+    SettingItem(
+        title = stringResource(R.string.battery_title),
+        summary = stringResource(R.string.battery_row_summary),
+        trailing = R.drawable.ic_open_in_new,
+        onClick = {
+            // Android's own "Let app always run in background?" popup.
+            val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", context.packageName, null))
+            try {
+                context.startActivity(ask)
+            } catch (_: ActivityNotFoundException) {
+                // Some phones leave the popup out; their app page has the same Battery choice.
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        },
+    )
 }

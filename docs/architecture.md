@@ -137,13 +137,23 @@ push service.
   folded on the Tasks screen; the section count includes them. The widget doesn't fold them.
   Only Inactive folds: it starts folded and opens to one-line rows (`SessionBoard.rows`). Because rows are only sessions that wait or work, it holds a session only after it went silent for 12 hours. claude.ai
   doesn't give the project's icon or colour to the session.
+- **Projects tab** (`ui/projects/ProjectsScreen.kt`): one row per claude.ai project from the
+  last read (`claudeai/ProjectOverview`): an unread dot, how many threads wait for you (in the
+  primary colour), how many are working, and how many are open. Projects with a waiting thread
+  come first, then those with a working one, then by latest activity. A tap opens the project's
+  threads (waiting first, then working, idle, done), and a tap on a thread opens it in the Claude app.
+- **Refresh:** the Sessions and Projects app bars and the widget header have a refresh button
+  (pull-to-refresh still works on Sessions). They all go through `claudeai/ClaudeAiRefresh`, which
+  reads claude.ai now and shows a spinner while it runs; the widget's button is
+  `widget/RefreshAction`.
 - **Quick Settings tile** (`tile/ClauderTileService`): shows the same summary line when Quick
   Settings opens, and opens Clauder when tapped. Settings offers to add it on Android 13 and later.
 - **Widget (Glance):** `widget/TasksWidget` shows the Needs input and Running sections of the
   Tasks screen, grouped by project the same way (`SessionBoard.rows`, without the Inactive section),
-  as tonal cards under a header with the same summary line as the tile; idle and finished sessions
-  are left out (only "No sessions right now" when nothing is active); a session that waits for you
-  uses the primary container. Its progress bar has one segment per step (at most ten, a widget
+  under a serif header with the same summary line as the tile and a refresh button; idle and
+  finished sessions are left out (only "No sessions right now" when nothing is active). Like the
+  app, a session that waits for you is a plain card (`surfaceContainerLow`, `widgetSurfaces`) with
+  its state in the primary colour, and running sessions are compact rows (title and current step). Its progress bar has one segment per step (at most ten, a widget
   limit; `SegmentBar.WIDGET_MAX`), with the empty ones in the surface colour so they stay visible in
   dark mode. It uses the system widget corner radii. It reads `SettingsStore` flows inside its
   content, so a widget on screen follows every change; `widget/Widgets` redraws it after a read, or
@@ -197,9 +207,11 @@ scripts/                   Release helpers (Python/Java) with their own tests.
 - **UI state**: small screens use `rememberSaveable`. When a screen gets real logic or data,
   add a `ViewModel` (`androidx.lifecycle:lifecycle-viewmodel-compose`) that exposes a
   `StateFlow<UiState>` and calls into the plain-Kotlin logic. Record it in `decisions.md`.
-- **Navigation**: the sessions screen, with Settings as a child page behind the gear icon in its
-  top app bar (`ui/ClauderRoot.kt`, a saved flag and `BackHandler`). With more screens, use
-  Navigation Compose.
+- **Navigation**: two top-level destinations in a bottom `NavigationBar`, Sessions and Projects
+  (`ui/ClauderRoot.kt`, a saved tab). Settings, the claude.ai sign-in and a project's thread list
+  are child pages with a back arrow and no navigation bar (saved flags and `BackHandler`; Back on
+  Projects returns to Sessions). Pages change with Material's shared-axis X transition, instantly
+  when animations are off. With more screens, use Navigation Compose.
 - **Persistence**: Jetpack DataStore (version already in the catalog). Wrap it behind a small
   repository interface so logic tests can use a fake. Decide per value whether it is backed up
   (see "Backup" below).

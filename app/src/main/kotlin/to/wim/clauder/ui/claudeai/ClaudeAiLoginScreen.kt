@@ -2,6 +2,7 @@ package to.wim.clauder.ui.claudeai
 
 import android.graphics.Bitmap
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -10,6 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -42,6 +48,8 @@ import to.wim.clauder.claudeai.ClaudeAiLogin
 fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     var saved by remember { mutableStateOf(false) }
+    // The page's load progress, 0 to 100; the bar under the app bar shows while it is below 100.
+    var progress by remember { mutableIntStateOf(0) }
     BackHandler { onDone() }
 
     fun checkCookie() {
@@ -69,6 +77,11 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
+            if (progress < 100) {
+                LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+            } else {
+                Spacer(Modifier.height(4.dp))
+            }
             Text(
                 stringResource(R.string.claude_ai_login_help),
                 style = MaterialTheme.typography.bodyMedium,
@@ -76,7 +89,7 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             AndroidView(
-                factory = { context -> signInWebView(context, onPage = { checkCookie() }) },
+                factory = { context -> signInWebView(context, onPage = { checkCookie() }, onProgress = { progress = it }) },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -87,7 +100,7 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
 
 // claude.ai's sign-in page needs JavaScript. The WebView exposes no app objects to the page
 // (no addJavascriptInterface), so lint's SetJavaScriptEnabled warning is expected here.
-private fun signInWebView(context: android.content.Context, onPage: () -> Unit): WebView = WebView(context).apply {
+private fun signInWebView(context: android.content.Context, onPage: () -> Unit, onProgress: (Int) -> Unit): WebView = WebView(context).apply {
     settings.javaScriptEnabled = true
     settings.domStorageEnabled = true
     CookieManager.getInstance().setAcceptCookie(true)
@@ -95,6 +108,9 @@ private fun signInWebView(context: android.content.Context, onPage: () -> Unit):
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = onPage()
         override fun onPageFinished(view: WebView, url: String) = onPage()
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = onPage()
+    }
+    webChromeClient = object : WebChromeClient() {
+        override fun onProgressChanged(view: WebView, newProgress: Int) = onProgress(newProgress)
     }
     loadUrl(ClaudeAi.LOGIN_URL)
 }

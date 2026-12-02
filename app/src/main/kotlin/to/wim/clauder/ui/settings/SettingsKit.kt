@@ -1,5 +1,6 @@
 package to.wim.clauder.ui.settings
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,36 @@ fun SwitchSetting(title: String, checked: Boolean, onChange: (Boolean) -> Unit, 
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         colors = transparentRow,
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+    )
+}
+
+/** A row that opens something: a page, a dialog, another app or a system popup. [trailing] is a
+ * chevron or "opens elsewhere" icon when it leaves the screen. */
+@Composable
+fun SettingItem(
+    title: String,
+    onClick: () -> Unit,
+    summary: String? = null,
+    @DrawableRes trailing: Int? = null,
+    enabled: Boolean = true,
+) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = summary?.let { { Text(it) } },
+        trailingContent = trailing?.let { { Icon(painterResource(it), contentDescription = null) } },
+        colors = transparentRow,
+        modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    )
+}
+
+/** The app name and version at the end of the settings list. */
+@Composable
+fun SettingsFooter(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
     )
 }
 

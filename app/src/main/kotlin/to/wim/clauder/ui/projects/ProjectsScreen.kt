@@ -1,0 +1,251 @@
+package to.wim.clauder.ui.projects
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import to.wim.clauder.ClauderApp
+import to.wim.clauder.R
+import to.wim.clauder.claudeai.ClaudeAiRefresh
+import to.wim.clauder.claudeai.ClaudeAiSync
+import to.wim.clauder.claudeai.ProjectOverview
+import to.wim.clauder.links.ClaudeApp
+import to.wim.clauder.tasks.SessionState
+import to.wim.clauder.ui.tasks.RefreshButton
+import to.wim.clauder.ui.tasks.SessionsLoading
+import to.wim.clauder.ui.tasks.stateLabelRes
+import to.wim.clauder.ui.theme.EmptyState
+import to.wim.clauder.ui.theme.readableWidth
+
+/** Every claude.ai project of the last week: what waits for you, what runs, and how many threads
+ * are open. A tap opens the project's threads. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProjectsScreen(
+    app: ClauderApp,
+    onOpenProject: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
+) {
+    val remote by ClaudeAiSync.snapshot.collectAsState()
+    val projects = remember(remote) { ProjectOverview.projects(remote) }
+    val connected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
+    val refreshing by ClaudeAiRefresh.running.collectAsState()
+    val scope = rememberCoroutineScope()
+
+    Scaffold(
+        modifier = modifier,
+        contentWindowInsets = contentWindowInsets,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.nav_projects)) },
+                actions = {
+                    if (connected) RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(painterResource(R.drawable.ic_settings_outlined), contentDescription = stringResource(R.string.settings_title))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        val inner = Modifier.padding(padding)
+        when {
+            !connected -> EmptyState(
+                icon = R.drawable.ic_key,
+                title = stringResource(R.string.tasks_setup_title),
+                body = stringResource(R.string.tasks_setup_body),
+                actionLabel = stringResource(R.string.action_open_settings),
+                onAction = onOpenSettings,
+                modifier = inner,
+            )
+            else -> PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
+                modifier = inner.fillMaxSize(),
+            ) {
+                when {
+                    projects.isNotEmpty() -> LazyColumn(
+                        Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        items(projects, key = { it.id }) { ProjectRow(it, onClick = { onOpenProject(it.id) }) }
+                    }
+                    remote == null -> SessionsLoading()
+                    else -> EmptyState(
+                        icon = R.drawable.ic_folder_outlined,
+                        title = stringResource(R.string.projects_empty_title),
+                        body = stringResource(R.string.projects_empty_body),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A project: its name, then what waits for you (in the primary colour), what runs and how many
+ * threads are open. */
+@Composable
+private fun ProjectRow(project: ProjectOverview.Project, onClick: () -> Unit) {
+    val waiting = project.waiting.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_waiting, it, it) }
+    val rest = listOfNotNull(
+        project.working.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_working, it, it) },
+        pluralStringResource(R.plurals.project_open_threads, project.open, project.open),
+    ).joinToString(" · ")
+    val primary = MaterialTheme.colorScheme.primary
+    val line = buildAnnotatedString {
+        if (waiting != null) {
+            withStyle(SpanStyle(color = primary)) { append(waiting) }
+            append(" · ")
+        }
+        append(rest)
+    }
+    ListItem(
+        headlineContent = { TitleWithDot(project.name, project.unread) },
+        supportingContent = { Text(line, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .readableWidth()
+            .clickable(role = Role.Button, onClick = onClick),
+    )
+}
+
+/** A title with claude.ai's "not read yet" dot before it, as on the Sessions screen. */
+@Composable
+internal fun TitleWithDot(title: String, unread: Boolean) {
+    val label = stringResource(R.string.unread_marker)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (unread) {
+            Box(
+                Modifier
+                    .padding(end = 8.dp)
+                    .size(8.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                    .semantics { contentDescription = label },
+            )
+        }
+        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** One project's threads, newest first within waiting, working, idle and finished. A tap opens the
+ * thread's session in the Claude app. A child page: back arrow, no navigation bar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProjectScreen(app: ClauderApp, projectId: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val remote by ClaudeAiSync.snapshot.collectAsState()
+    val project = remember(remote, projectId) { ProjectOverview.project(remote, projectId) }
+    val threads = remember(remote, projectId) { ProjectOverview.threads(remote, projectId) }
+    val refreshing by ClaudeAiRefresh.running.collectAsState()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(project?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = { RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } } },
+            )
+        },
+    ) { padding ->
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
+            modifier = Modifier.padding(padding).fillMaxSize(),
+        ) {
+            if (threads.isEmpty()) {
+                EmptyState(icon = R.drawable.ic_inbox, title = stringResource(R.string.project_threads_empty))
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Top,
+                ) {
+                    items(threads, key = { it.id }) { thread ->
+                        val waiting = thread.state == SessionState.Waiting
+                        ListItem(
+                            headlineContent = { TitleWithDot(thread.title, thread.unread) },
+                            supportingContent = {
+                                Text(
+                                    stringResource(stateLabelRes(thread.state)),
+                                    color = if (waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                            trailingContent = thread.url?.let {
+                                {
+                                    Icon(
+                                        painterResource(R.drawable.ic_open_in_new),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            },
+                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                            modifier = Modifier
+                                .readableWidth()
+                                .clip(MaterialTheme.shapes.medium)
+                                .then(
+                                    thread.url?.let { url ->
+                                        Modifier.clickable(onClickLabel = stringResource(R.string.session_open), role = Role.Button) {
+                                            ClaudeApp.open(context, url)
+                                        }
+                                    } ?: Modifier,
+                                ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

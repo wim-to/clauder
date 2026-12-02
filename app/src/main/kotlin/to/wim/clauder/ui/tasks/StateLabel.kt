@@ -14,3 +14,13 @@ fun stateLabelRes(list: TaskList): Int = when (list.state) {
     SessionState.Done -> R.string.state_done
     SessionState.Ended -> if (list.endedEarly) R.string.state_ended_early else R.string.state_ended
 }
+
+/** The word for a bare state, without a session's details. */
+@StringRes
+fun stateLabelRes(state: SessionState): Int = when (state) {
+    SessionState.Running -> R.string.state_running
+    SessionState.Idle -> R.string.state_idle
+    SessionState.Waiting -> R.string.state_waiting
+    SessionState.Done -> R.string.state_done
+    SessionState.Ended -> R.string.state_ended
+}
