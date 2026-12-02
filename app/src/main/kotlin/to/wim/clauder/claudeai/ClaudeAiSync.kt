@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import to.wim.clauder.tasks.SessionState
 
 /** What the last read of claude.ai's thread lists found, and when, with the projects it read. */
 data class RemoteSnapshot(
@@ -13,13 +14,14 @@ data class RemoteSnapshot(
     val fetchedAtMillis: Long,
     val organization: String,
     val projects: List<RemoteProject> = emptyList(),
+    val sessions: List<RemoteSession> = emptyList(),
 )
 
 /**
  * Reads every recently active project's threads from claude.ai, on the phone, with the sign-in kept
  * there. Runs when the Tasks screen opens or refreshes, after each push and from [ClaudeAiJob], at
- * most every [MIN_GAP_MS] (a minute). Failures keep the last good snapshot: claude.ai's view is an
- * extra, the hooks stay the main source.
+ * most every [MIN_GAP_MS] (a minute). Failures keep the last good snapshot. Since December 2026 claude.ai
+ * is Clauder's main source: the hooks are optional.
  */
 object ClaudeAiSync {
     private val snapshotFlow = MutableStateFlow<RemoteSnapshot?>(null)
@@ -91,7 +93,37 @@ object ClaudeAiSync {
             val answer = calls.get(ClaudeAi.Paths.threads(project.id, limit = THREADS_PER_STATUS))
             if (answer.ok) RemoteThreads.threads(answer.body, project) else emptyList()
         }
-        return RemoteSnapshot(threads, nowMillis, organization, projects)
+        val sessions = sessions(calls, reuse ?: previous?.takeIf { it.organization == organization }, nowMillis)
+        return RemoteSnapshot(threads, nowMillis, organization, projects, sessions)
+    }
+
+    /**
+     * The account's recent sessions, with steps and to-dos read from the events of up to
+     * [MAX_EVENT_READS] active ones. A session whose last event is the same as in [previous] keeps
+     * what was read then. When the list doesn't answer, [previous]'s sessions stay.
+     */
+    private suspend fun sessions(calls: ClaudeAiCalls, previous: RemoteSnapshot?, nowMillis: Long): List<RemoteSession> {
+        val answer = calls.get(ClaudeAi.Paths.sessions(limit = SESSIONS_LIMIT))
+        if (!answer.ok) return previous?.sessions.orEmpty()
+        val before = previous?.sessions.orEmpty().associateBy { it.id }
+        var reads = 0
+        return RemoteSessions.sessions(answer.body).map { listed ->
+            val session = listed.withProgressOf(before[listed.id])
+            val active = session.state != SessionState.Done && session.state != SessionState.Ended &&
+                (millis(session.lastEventAt)?.let { nowMillis - it < ACTIVE_MS } ?: false)
+            if (!active || session.progressMark == session.lastEventAt || reads >= MAX_EVENT_READS) return@map session
+            reads++
+            val events = calls.get(ClaudeAi.Paths.sessionEvents(session.id, limit = EVENTS_LIMIT))
+            if (!events.ok) return@map session
+            val progress = RemoteSessions.progress(events.body)
+            session.copy(steps = progress.steps, stepsTitle = progress.title, todos = progress.todos, progressMark = session.lastEventAt)
+        }
+    }
+
+    private fun millis(text: String?): Long? = try {
+        text?.let { java.time.Instant.parse(it).toEpochMilli() }
+    } catch (e: java.time.format.DateTimeParseException) {
+        null
     }
 
     /** The kept organization first; if it doesn't answer, each one in the account's list. */
@@ -111,4 +143,8 @@ object ClaudeAiSync {
     const val FULL_READ_MS = 10 * 60_000L
     const val MAX_PROJECTS = 20
     const val THREADS_PER_STATUS = 20
+    const val SESSIONS_LIMIT = 30
+    const val EVENTS_LIMIT = 100
+    const val MAX_EVENT_READS = 8
+    const val ACTIVE_MS = 24 * 60 * 60 * 1000L
 }

@@ -101,7 +101,7 @@ object ClaudeAi {
 
         /** claude.ai's own GitHub lookup of one pull request, which the Claude app uses for PR cards. */
         fun pullRequest(owner: String, repo: String, number: Int) =
-            "v1/code/github/pull-request?owner=${encode(owner)}&repo=${encode(repo)}&number=$number"
+            "v1/code/github/pull-request?repo=${encode("$owner/$repo")}&number=$number"
 
         private fun encode(id: String) = URLEncoder.encode(id, "UTF-8")
     }
