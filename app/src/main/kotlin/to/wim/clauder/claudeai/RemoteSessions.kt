@@ -26,10 +26,35 @@ data class RemoteSession(
     val todos: List<TaskItem> = emptyList(),
     /** The [lastEventAt] at which [steps] and [todos] were read; null when they never were. */
     val progressMark: String? = null,
+    /** claude.ai's own flag: something in the session the person hasn't seen yet. */
+    val unread: Boolean = false,
+    /** Read from the events with the steps: the latest decision card's question, the start of
+     * Claude's latest reply, the page that reply attached, the model, and until when a rate limit
+     * holds the session (epoch millis), if the latest rate limit event refused it. */
+    val question: String? = null,
+    val reply: String? = null,
+    val link: String? = null,
+    val linkTitle: String? = null,
+    val model: String? = null,
+    val rateLimitUntil: Long? = null,
 ) {
-    /** This session with the steps and to-dos of [other] (an earlier read of the same session). */
+    /** This session with what was read from the events of [other] (an earlier read of the same session). */
     fun withProgressOf(other: RemoteSession?): RemoteSession =
-        if (other == null) this else copy(steps = other.steps, stepsTitle = other.stepsTitle, todos = other.todos, progressMark = other.progressMark)
+        if (other == null) this else copy(
+            steps = other.steps, stepsTitle = other.stepsTitle, todos = other.todos, progressMark = other.progressMark,
+            question = other.question, reply = other.reply, link = other.link, linkTitle = other.linkTitle,
+            model = other.model, rateLimitUntil = other.rateLimitUntil,
+        )
+
+    /** This session with what [progress] read from its events, marked as read at [lastEventAt]. */
+    fun withProgress(progress: RemoteSessions.Progress): RemoteSession = copy(
+        steps = progress.steps, stepsTitle = progress.title, todos = progress.todos, progressMark = lastEventAt,
+        question = progress.question, reply = progress.reply, link = progress.link, linkTitle = progress.linkTitle,
+        model = progress.model, rateLimitUntil = progress.rateLimitUntil,
+    )
+
+    /** True while the latest rate limit event still holds the session at [nowMillis]. */
+    fun rateLimited(nowMillis: Long): Boolean = (rateLimitUntil ?: 0) > nowMillis
 
     /**
      * The state Clauder shows. claude.ai's buckets come first: blocked and review_ready wait for the
@@ -56,6 +81,9 @@ data class RemoteSession(
 object RemoteSessions {
     const val CHECKLIST_TOOL = "mcp__hearthbot__update_progress_checklist"
     const val TODO_TOOL = "TodoWrite"
+    const val DECISION_TOOL = "mcp__hearthbot__request_decision"
+    const val REPLY_TOOL = "mcp__hearthbot__post_message"
+    const val RATE_LIMIT_EVENT = "rate_limit_event"
     private const val MAX_ITEMS = 30
     private const val MAX_TEXT = 120
 
@@ -72,18 +100,34 @@ object RemoteSessions {
                 connection = o.text("connection_status"),
                 statusLine = o.text("status_line")?.let { clip(it) },
                 lastEventAt = o.text("last_event_at") ?: o.text("updated_at"),
+                unread = flag(o.opt("unread")),
             )
         }
     } catch (e: JSONException) {
         emptyList()
     }
 
-    /** What a session's events say about its work: the latest checklist and the latest to-dos. */
-    data class Progress(val title: String?, val steps: List<TaskItem>, val todos: List<TaskItem>)
+    /**
+     * What a session's events say: its latest checklist and to-dos, the question of its latest
+     * decision card, the start of Claude's latest reply and the page it attached, the model, and
+     * until when a rate limit holds it (epoch millis; null when the latest rate limit event let
+     * it through).
+     */
+    data class Progress(
+        val title: String?,
+        val steps: List<TaskItem>,
+        val todos: List<TaskItem>,
+        val question: String? = null,
+        val reply: String? = null,
+        val link: String? = null,
+        val linkTitle: String? = null,
+        val model: String? = null,
+        val rateLimitUntil: Long? = null,
+    )
 
     /**
-     * The latest progress checklist and to-do list among [body]'s events, in the order of their
-     * sequence numbers (whatever order claude.ai lists them in). Only the tool calls are read.
+     * What [body]'s events say (see [Progress]), in the order of their sequence numbers (whatever
+     * order claude.ai lists them in). Only tool calls, model names and rate limit events are read.
      */
     fun progress(body: String): Progress {
         val events = try {
@@ -94,16 +138,96 @@ object RemoteSessions {
         }
         var checklist: String? = null
         var todos: JSONArray? = null
+        var question: String? = null
+        var reply: String? = null
+        var link: Pair<String, String?>? = null
+        var model: String? = null
+        var rateLimitUntil: Long? = null
         events.sortedBy { it.optLong("sequence_num", 0) }.forEach { event ->
-            toolCalls(event.opt("payload")).forEach { (name, input) ->
+            val payload = event.opt("payload")
+            toolCalls(payload).forEach { (name, input) ->
                 when (name) {
                     CHECKLIST_TOOL -> input.text("text")?.let { checklist = it }
                     TODO_TOOL -> input.optJSONArray("todos")?.let { todos = it }
+                    DECISION_TOOL -> input.text("question")?.let { question = clip(it) }
+                    REPLY_TOOL -> {
+                        reply = input.text("text")?.let { ProjectChat.text(it) }
+                        link = outputLink(input.optJSONArray("attached_outputs"))
+                    }
                 }
+            }
+            modelIn(payload)?.let { model = it }
+            if (event.optString("event_type") == RATE_LIMIT_EVENT || (payload as? JSONObject)?.optString("type") == RATE_LIMIT_EVENT) {
+                rateLimitUntil = rateLimit(payload)
             }
         }
         val parsed = checklist?.let(::parseChecklist)
-        return Progress(parsed?.first, parsed?.second.orEmpty(), todos?.let(::parseTodos).orEmpty())
+        return Progress(
+            parsed?.first, parsed?.second.orEmpty(), todos?.let(::parseTodos).orEmpty(),
+            question, reply, link?.first, link?.second, model, rateLimitUntil,
+        )
+    }
+
+    /**
+     * The first page in a reply's attached outputs that the phone can open: a link or a published
+     * page (https only), with its title. Files in the project's folder can't be opened from here.
+     */
+    fun outputLink(outputs: JSONArray?): Pair<String, String?>? {
+        if (outputs == null) return null
+        return (0 until outputs.length()).mapNotNull { outputs.optJSONObject(it) }.firstNotNullOfOrNull { o ->
+            val ref = o.text("ref")?.takeIf { it.startsWith("https://") } ?: return@firstNotNullOfOrNull null
+            if (o.optString("kind") !in setOf("link", "frame")) return@firstNotNullOfOrNull null
+            ref to o.text("title")?.let { clip(it, 60) }
+        }
+    }
+
+    /** The model a payload names ("claude-…" under a "model" key), searched a few levels deep. */
+    private fun modelIn(value: Any?, depth: Int = 0): String? {
+        if (depth > 4) return null
+        return when (value) {
+            is JSONObject -> value.text("model")?.takeIf { it.startsWith("claude-") }
+                ?: value.keys().asSequence().toList().firstNotNullOfOrNull { modelIn(value.opt(it), depth + 1) }
+            is JSONArray -> (0 until value.length()).firstNotNullOfOrNull { modelIn(value.opt(it), depth + 1) }
+            else -> null
+        }
+    }
+
+    /**
+     * A rate limit event's verdict: when the limit resets (epoch millis) if it refused the session
+     * (status "rejected"), else null. Reads the first object with a status, a few levels deep.
+     */
+    fun rateLimit(value: Any?, depth: Int = 0): Long? {
+        if (depth > 4) return null
+        return when (value) {
+            is JSONObject -> if (value.has("status") && value.opt("status") is String) {
+                if (value.optString("status") == "rejected") resetMillis(value) else null
+            } else {
+                value.keys().asSequence().toList().firstNotNullOfOrNull { rateLimit(value.opt(it), depth + 1) }
+            }
+            is JSONArray -> (0 until value.length()).firstNotNullOfOrNull { rateLimit(value.opt(it), depth + 1) }
+            else -> null
+        }
+    }
+
+    /** The reset time of a rate limit, in seconds or milliseconds since 1970 or as an ISO time. */
+    private fun resetMillis(o: JSONObject): Long? {
+        val raw = listOf("resetsAt", "resets_at", "resetAt", "reset_at").firstNotNullOfOrNull { k -> o.opt(k)?.takeIf { !o.isNull(k) } }
+        return when (raw) {
+            is Number -> raw.toLong().let { if (it < 100_000_000_000L) it * 1000 else it }
+            is String -> raw.toLongOrNull()?.let { if (it < 100_000_000_000L) it * 1000 else it } ?: try {
+                java.time.Instant.parse(raw).toEpochMilli()
+            } catch (e: java.time.format.DateTimeParseException) {
+                null
+            }
+            else -> null
+        }
+    }
+
+    /** claude.ai's unread flag: a boolean, or a count. */
+    private fun flag(value: Any?): Boolean = when (value) {
+        is Boolean -> value
+        is Number -> value.toInt() > 0
+        else -> false
     }
 
     /** Every tool call (name and input) inside an event's payload, in order. */
@@ -175,6 +299,13 @@ object RemoteSessions {
         .put("steps", items(s.steps))
         .put("todos", items(s.todos))
         .put("progressMark", s.progressMark ?: JSONObject.NULL)
+        .put("unread", s.unread)
+        .put("question", s.question ?: JSONObject.NULL)
+        .put("reply", s.reply ?: JSONObject.NULL)
+        .put("link", s.link ?: JSONObject.NULL)
+        .put("linkTitle", s.linkTitle ?: JSONObject.NULL)
+        .put("model", s.model ?: JSONObject.NULL)
+        .put("rateLimitUntil", s.rateLimitUntil ?: JSONObject.NULL)
 
     fun fromJson(o: JSONObject): RemoteSession? {
         val id = o.text("id") ?: return null
@@ -191,6 +322,13 @@ object RemoteSessions {
             stepsTitle = o.text("stepsTitle"),
             todos = items(o.optJSONArray("todos")),
             progressMark = o.text("progressMark"),
+            unread = o.optBoolean("unread"),
+            question = o.text("question"),
+            reply = o.text("reply"),
+            link = o.text("link")?.takeIf { it.startsWith("https://") },
+            linkTitle = o.text("linkTitle"),
+            model = o.text("model"),
+            rateLimitUntil = if (o.isNull("rateLimitUntil")) null else o.optLong("rateLimitUntil").takeIf { it > 0 },
         )
     }
 

@@ -297,6 +297,20 @@ Clauder shows the task list of every running Claude Code session on the phone.
   `claudeai:session:<session id>`). Its state: `status_bucket` blocked or review_ready = Waiting,
   completed = Done, `status` archived = Ended, else `worker_status` idle (or disconnected) = Idle,
   any other worker state = Running. This is what lets Clauder work without the hooks.
+  **What else the events and lists give** (`RemoteSessions.progress`, `RemoteThreads.withDetails`):
+  the same event read also keeps the question of the latest decision card
+  (`mcp__hearthbot__request_decision`), the start of Claude's latest reply
+  (`mcp__hearthbot__post_message`, as plain text) and the first link or published page it attached
+  (`attached_outputs`, https only), the model (a `model` field starting with `claude-`) and the
+  newest `rate_limit_event` (status `rejected` gives the reset time; any other status lifts it).
+  A claude.ai row then shows, while waiting, the thread's open decision (`open_decisions` not
+  empty: the decision's question, else the card's) or else the reply's start as its "need"; its
+  summary is `status_line`, else the reply; the reply's link becomes the Open button; the model
+  shows next to the state; a pause shows as "Paused by a rate limit until 14:30" (a `Doing` of
+  kind `RateLimited`) until the reset; and claude.ai's own unread flags (`unread` on a session,
+  `has_unread` on a thread) put a dot before the title. A row counts as changed for its
+  notification when anything in it changed, not only its state, so a new question updates the
+  alert (and sounds again, as before, when the question is new).
   **Project chat replies** (`claudeai/ProjectChat`): the project chat's Claude sends no hook events,
   so each read also reads the project chat (`timeline`) of every project whose `last_timeline_seq`
   changed, and alerts on the "Claude's replies in project chats" channel when Claude posted a

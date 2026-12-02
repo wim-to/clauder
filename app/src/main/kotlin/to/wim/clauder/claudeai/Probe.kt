@@ -3,6 +3,7 @@ package to.wim.clauder.claudeai
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import to.wim.clauder.tasks.ModelName
 
 /** What one call to claude.ai returned: an HTTP code and body, or the error that stopped it. */
 data class CallResult(val code: Int? = null, val body: String = "", val error: String? = null) {
@@ -161,6 +162,15 @@ object Probe {
             if (statuses.isNotEmpty()) append(", thread_status=${statuses.joinToString(",", "[", "]")}")
             root?.let { append(", thread keys=${keysOf(it)}") }
             session?.let { append(", session keys=${keysOf(it)}") }
+            val roots = (0 until sections.length()).flatMap { i ->
+                val data = sections.optJSONObject(i)?.optJSONArray("data") ?: JSONArray()
+                (0 until data.length()).mapNotNull { data.optJSONObject(it) }
+            }
+            val open = roots.mapNotNull { it.opt("open_decisions")?.takeIf { v -> v != JSONObject.NULL } }
+            if (open.isNotEmpty()) {
+                append(", open_decisions=${open.map { RemoteThreads.openDecisions(it) ?: "?" }.joinToString(",", "[", "]")}")
+                open.firstNotNullOfOrNull { (it as? JSONArray)?.optJSONObject(0) }?.let { append(", decision keys=${keysOf(it)}") }
+            }
         }
     }
 
@@ -280,7 +290,24 @@ object Probe {
         return "events=${events.size}$order" + (o?.let { ", keys=${keysOf(it)}" }.orEmpty()) +
             (events.firstOrNull()?.let { ", event keys=${keysOf(it)}" }.orEmpty()) +
             ", types=${types.take(MAX_NAMES).joinToString(",", "[", "]")}" +
-            ", tools=${tools.take(MAX_NAMES).joinToString(",", "[", "]")}"
+            ", tools=${tools.take(MAX_NAMES).joinToString(",", "[", "]")}" +
+            rateLimitShape(events) + readBack(body)
+    }
+
+    /** The keys and status values of the newest rate limit event, so its reset field can be checked. */
+    private fun rateLimitShape(events: List<JSONObject>): String {
+        val event = events.filter { it.optString("event_type") == RemoteSessions.RATE_LIMIT_EVENT || it.optJSONObject("payload")?.optString("type") == RemoteSessions.RATE_LIMIT_EVENT }
+            .maxByOrNull { it.optLong("sequence_num", 0) } ?: return ""
+        val payload = event.optJSONObject("payload") ?: return ", rate limit event without payload"
+        val inner = payload.keys().asSequence().mapNotNull { payload.optJSONObject(it) }.firstOrNull { it.has("status") }
+        return ", rate limit keys=${keysOf(payload)}" + (inner?.let { ", rate limit info keys=${keysOf(it)}, status=${it.optString("status")}" }.orEmpty())
+    }
+
+    /** What Clauder reads from these events, as yes or no (no text). */
+    private fun readBack(body: String): String {
+        val p = RemoteSessions.progress(body)
+        fun yes(v: Any?) = if (v == null) "no" else "yes"
+        return ", read: question=${yes(p.question)} reply=${yes(p.reply)} link=${yes(p.link)} model=${p.model?.let { ModelName.readable(it) } ?: "no"} rate limited=${yes(p.rateLimitUntil)}"
     }
 
     private const val MAX_NAMES = 40

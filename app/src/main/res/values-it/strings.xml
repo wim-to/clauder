@@ -226,6 +226,9 @@
     <string name="activity_blocked_plain">La modalità automatica ha bloccato un passaggio</string>
     <string name="activity_compacting">Compattazione della conversazione</string>
     <string name="activity_push_failed">git push non riuscito</string>
+    <string name="activity_rate_limited">In pausa per un limite di utilizzo fino alle %1$s</string>
+    <string name="activity_rate_limited_plain">In pausa per un limite di utilizzo</string>
+    <string name="unread_marker">Non ancora letto</string>
     <string name="model_effort">impegno %1$s</string>
     <string name="model_plan_mode">Modalità piano</string>
     <string name="channel_live">Connessione in diretta</string>

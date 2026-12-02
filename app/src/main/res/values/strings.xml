@@ -222,6 +222,9 @@
     <string name="activity_blocked_plain">Auto mode blocked a step</string>
     <string name="activity_compacting">Compacting the conversation</string>
     <string name="activity_push_failed">git push failed</string>
+    <string name="activity_rate_limited">Paused by a rate limit until %1$s</string>
+    <string name="activity_rate_limited_plain">Paused by a rate limit</string>
+    <string name="unread_marker">Not read yet</string>
     <string name="model_effort">%1$s effort</string>
     <string name="model_plan_mode">Plan mode</string>
     <string name="channel_live">Live connection</string>

@@ -75,6 +75,8 @@ data class TaskList(
     val model: String? = null,
     val effort: String? = null,
     val mode: String? = null,
+    /** claude.ai says something in this session or thread hasn't been seen yet. */
+    val unread: Boolean = false,
 ) {
     /** The turn stopped on an error, and nothing goes on until the person writes. */
     val stoppedByError: Boolean get() = state == SessionState.Waiting && error != null
@@ -169,6 +171,7 @@ data class TaskList(
             model?.let { put("model", it) }
             effort?.let { put("effort", it) }
             mode?.let { put("mode", it) }
+            if (unread) put("unread", true)
             work?.let {
                 put(
                     "work",
@@ -385,6 +388,7 @@ data class TaskList(
                 model = json.optString("model").takeIf { it.isNotBlank() },
                 effort = json.optString("effort").takeIf { it.isNotBlank() },
                 mode = json.optString("mode").takeIf { it.isNotBlank() },
+                unread = json.optBoolean("unread"),
                 aiPausedOn = json.optString("aiPausedOn").takeIf { it.isNotBlank() },
                 doing = json.optJSONObject("doing")?.let { doing(it.optString("tool"), it.optString("detail")) },
                 work = json.optJSONObject("work")?.let {

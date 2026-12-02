@@ -3,6 +3,7 @@ package to.wim.clauder.claudeai
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import to.wim.clauder.tasks.Doing
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
 
@@ -36,6 +37,12 @@ data class RemoteThread(
     val anyWorking: Boolean,
     val sessionIds: List<String>,
     val updatedAt: String?,
+    /** claude.ai's own flag: a reply in the thread the person hasn't seen yet. */
+    val hasUnread: Boolean = false,
+    /** How many decision cards in the thread wait for an answer (null: claude.ai didn't say),
+     * and the first one's question when claude.ai includes it. */
+    val openDecisions: Int? = null,
+    val decisionQuestion: String? = null,
 ) {
     /** The state Clauder shows for it. Null for statuses it doesn't know (a new one, say). */
     val state: SessionState?
@@ -103,6 +110,42 @@ object RemoteThreads {
             anyWorking = root.optBoolean("thread_any_session_working", false),
             sessionIds = sessions.mapNotNull { it.text("id") },
             updatedAt = root.text("last_reply_at") ?: root.text("created_at"),
+            hasUnread = root.optBoolean("has_unread", false),
+            openDecisions = openDecisions(root.opt("open_decisions")),
+            decisionQuestion = decisionQuestion(root.opt("open_decisions")),
+        )
+    }
+
+    /** The number of open decisions: the length of claude.ai's list, or its count. */
+    fun openDecisions(value: Any?): Int? = when (value) {
+        is JSONArray -> value.length()
+        is Number -> value.toInt()
+        else -> null
+    }
+
+    /** The question of the first open decision, when the list carries it. */
+    fun decisionQuestion(value: Any?): String? {
+        val first = (value as? JSONArray)?.optJSONObject(0) ?: return null
+        val decision = first.optJSONObject("decision") ?: first
+        return decision.text("question")?.let { ProjectChat.text(it) }
+    }
+
+    /**
+     * What a row shows from its session's events and claude.ai's flags. While waiting: the open
+     * decision's question, else the start of Claude's latest reply. The summary is claude.ai's
+     * status line, else that reply. A rate limit that still holds shows as what Claude is doing.
+     */
+    private fun TaskList.withDetails(session: RemoteSession?, thread: RemoteThread?, nowMillis: Long): TaskList {
+        val decisionOpen = (thread?.openDecisions ?: 0) > 0
+        val need = if (decisionOpen) thread?.decisionQuestion ?: session?.question ?: session?.reply else session?.reply
+        return copy(
+            need = need,
+            summary = session?.statusLine ?: session?.reply,
+            link = session?.link,
+            linkTitle = session?.linkTitle,
+            model = session?.model,
+            doing = session?.takeIf { it.rateLimited(nowMillis) }?.rateLimitUntil?.let { Doing.rateLimited(it) },
+            unread = (session?.unread ?: false) || (thread?.hasUnread ?: false),
         )
     }
 
@@ -157,8 +200,7 @@ object RemoteThreads {
                     steps = session?.steps.orEmpty(),
                     project = t.project.name,
                     projectId = t.project.id,
-                    summary = session?.statusLine,
-                )
+                ).withDetails(session, t, fetchedAtMillis)
             }
         // Plain Code sessions: not bound to a project thread, not a project's own chat, not hooked.
         val taken = (threads.flatMap { it.sessionIds } + projects.flatMap { it.ownSessionIds } + lists.map { it.key })
@@ -177,8 +219,7 @@ object RemoteThreads {
                     updatedAt = s.lastEventAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
                     tasks = s.todos,
                     steps = s.steps,
-                    summary = s.statusLine,
-                )
+                ).withDetails(s, null, fetchedAtMillis)
             }
         return (updated + added + plain).sortedByDescending { millis(it.updatedAt) ?: 0 }
     }
@@ -190,7 +231,7 @@ object RemoteThreads {
     fun overlay(lists: List<TaskList>, snapshot: RemoteSnapshot?): List<TaskList> =
         snapshot?.let { overlay(lists, it.threads, it.fetchedAtMillis, it.sessions, it.projects, it.dismissed) } ?: lists
 
-    /** What a new read changed for the notifications: each shown session whose state changed (with
+    /** What a new read changed for the notifications: each shown session that changed (with
      * the copy shown before, if any), and the keys no longer shown at all. */
     data class Changes(val shown: List<Pair<TaskList?, TaskList>>, val gone: List<String>)
 
@@ -198,7 +239,7 @@ object RemoteThreads {
         val old = before.associateBy { it.key }
         val shown = after.mapNotNull { list ->
             val previous = old[list.key]
-            if (previous != null && previous.state == list.state) null else previous to list
+            if (previous == list) null else previous to list
         }
         val now = after.map { it.key }.toSet()
         return Changes(shown, before.map { it.key }.filter { it !in now })
@@ -224,6 +265,9 @@ object RemoteThreads {
                         .put("working", t.anyWorking)
                         .put("sessions", JSONArray(t.sessionIds))
                         .put("updatedAt", t.updatedAt ?: JSONObject.NULL)
+                        .put("unread", t.hasUnread)
+                        .put("openDecisions", t.openDecisions ?: JSONObject.NULL)
+                        .put("decisionQuestion", t.decisionQuestion ?: JSONObject.NULL)
                 },
             ),
         )
@@ -254,6 +298,9 @@ object RemoteThreads {
                 anyWorking = t.optBoolean("working"),
                 sessionIds = (0 until sessions.length()).map { sessions.optString(it) }.filter { it.isNotBlank() },
                 updatedAt = t.text("updatedAt"),
+                hasUnread = t.optBoolean("unread"),
+                openDecisions = if (t.isNull("openDecisions")) null else t.optInt("openDecisions"),
+                decisionQuestion = t.text("decisionQuestion"),
             )
         }
         val sessionsArray = o.optJSONArray("sessions") ?: JSONArray()
