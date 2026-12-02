@@ -26,6 +26,11 @@ data class RemoteSnapshot(
      * no unread dot until it changes again.
      */
     val seen: Map<String, String> = emptyMap(),
+    /** The pull requests rows link to, by [PrRef.key], as claude.ai last reported them. */
+    val pullRequests: Map<String, to.wim.clauder.tasks.PullRequest> = emptyMap(),
+    /** When a pull request ("pr:" + key) or a project's pull request list ("list:" + project id)
+     * was last read, in epoch millis, so they are read at most every [ClaudeAiExtras.PR_REFRESH_MS]. */
+    val readAt: Map<String, Long> = emptyMap(),
 )
 
 /**
@@ -91,8 +96,11 @@ object ClaudeAiSync {
             if (!answer.ok) return null
         } else if (sessionId == null || current.sessions.none { RemoteThreads.sameSession(it.id, sessionId) }) {
             return null
+        } else {
+            // A plain session has no thread: archive it on claude.ai, as the Claude app's Archive
+            // does. If claude.ai refuses, it is still set aside on this phone (below).
+            calls.post(ClaudeAi.Paths.archiveSession(sessionId), "{}")
         }
-        // A plain session (no thread to resolve on claude.ai) is only set aside on this phone.
         val sessions = thread?.sessionIds.orEmpty() + listOfNotNull(sessionId)
         return snapshotFlow.updateAndGet { now ->
             now?.let { s -> RemoteThreads.dismiss(target?.let { RemoteThreads.resolved(s, it.second) } ?: s, sessions) }
@@ -134,7 +142,12 @@ object ClaudeAiSync {
         }
         val sessions = sessions(calls, reuse ?: previous?.takeIf { it.organization == organization }, nowMillis)
         val dismissed = RemoteThreads.stillDismissed(previous?.dismissed.orEmpty(), sessions)
-        val fresh = RemoteSnapshot(threads, nowMillis, organization, projects, sessions, dismissed)
+        val same = previous?.takeIf { it.organization == organization }
+        val listed = RemoteSnapshot(
+            ClaudeAiExtras.carry(threads, same), nowMillis, organization, projects, sessions, dismissed,
+            pullRequests = same?.pullRequests.orEmpty(), readAt = same?.readAt.orEmpty(),
+        )
+        val fresh = ClaudeAiExtras.read(calls, listed, nowMillis)
         return fresh.copy(seen = RemoteThreads.stillSeen(previous?.seen.orEmpty(), RemoteThreads.rows(fresh)))
     }
 

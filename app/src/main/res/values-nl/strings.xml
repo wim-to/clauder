@@ -18,6 +18,8 @@
     <string name="channel_waiting_description">Als Claude stopt en op je antwoord wacht</string>
     <string name="channel_replies">Antwoorden van Claude in projectchats</string>
     <string name="channel_replies_description">Als Claude je antwoordt in een projectchat</string>
+    <string name="channel_prs">Pull requests</string>
+    <string name="channel_prs_description">Als CI mislukt op een pull request van Claude, of als die samengevoegd is</string>
     <string name="chat_reply_label">Projectchat</string>
     <string name="run_running">%1$s loopt</string>
     <string name="run_passed">%1$s geslaagd</string>

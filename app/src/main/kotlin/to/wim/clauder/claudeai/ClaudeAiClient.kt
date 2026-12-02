@@ -1,12 +1,15 @@
 package to.wim.clauder.claudeai
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import to.wim.clauder.BuildConfig
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Calls claude.ai with the sign-in cookie. It says honestly that it is Clauder (User-Agent) and
@@ -57,6 +60,50 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
                 // Nothing more came before the time ran out: what was read is the answer.
             }
             CallResult(code, lines.toString())
+        }
+    }
+
+    override suspend fun awaitEvent(path: String, millis: Long): StreamWait {
+        val open = AtomicReference<HttpURLConnection?>()
+        // The read blocks; closing the connection is the only way to stop it early, so it runs
+        // outside this coroutine and is closed here when the wait is cancelled.
+        val reader = CoroutineScope(Dispatchers.IO).async {
+            try {
+                val connection = URL(ClaudeAi.BASE + path).openConnection() as HttpURLConnection
+                open.set(connection)
+                try {
+                    connection.connectTimeout = 10_000
+                    connection.readTimeout = millis.toInt()
+                    connection.instanceFollowRedirects = false
+                    ClaudeAi.headers(sessionKey, organization, "text/event-stream").forEach { (name, value) -> connection.setRequestProperty(name, value) }
+                    connection.setRequestProperty("User-Agent", "Clauder/${BuildConfig.VERSION_NAME} (Android)")
+                    if (connection.responseCode !in 200..299) return@async StreamWait.Failed
+                    val opened = System.currentTimeMillis()
+                    val deadline = opened + millis
+                    val lines = connection.inputStream.bufferedReader()
+                    while (System.currentTimeMillis() < deadline) {
+                        val line = lines.readLine() ?: return@async StreamWait.Failed
+                        if (System.currentTimeMillis() - opened >= LiveStreams.SETTLE_MS && LiveStreams.isChange(line)) {
+                            return@async StreamWait.Changed
+                        }
+                    }
+                    StreamWait.Quiet
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (e: SocketTimeoutException) {
+                StreamWait.Quiet
+            } catch (e: IOException) {
+                StreamWait.Failed
+            }
+        }
+        try {
+            return reader.await()
+        } finally {
+            if (!reader.isCompleted) {
+                open.get()?.disconnect()
+                reader.cancel()
+            }
         }
     }
 

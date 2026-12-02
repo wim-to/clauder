@@ -20,6 +20,7 @@ import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.LiveFollow
 import to.wim.clauder.claudeai.LiveSyncService
 import to.wim.clauder.claudeai.ProjectChat
+import to.wim.clauder.claudeai.PullRequests
 import to.wim.clauder.claudeai.RemoteSnapshot
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.settings.SettingsStore
@@ -145,7 +146,15 @@ class ClauderApp : Application() {
      * after signing in shows what is there without a sound. */
     private suspend fun showRemoteChanges(before: RemoteSnapshot?, after: RemoteSnapshot) {
         val board = RemoteThreads.rows(after)
-        val changes = RemoteThreads.changes(RemoteThreads.rows(before), board)
+        val earlier = RemoteThreads.rows(before)
+        // CI that failed or a merge since the last read, with the title of the row that links to it.
+        if (before != null) {
+            PullRequests.alerts(before.pullRequests, after.pullRequests).forEach { alert ->
+                val row = (board + earlier).firstOrNull { it.pr?.url == alert.pr.url }
+                if (row == null || row.key !in store.muted.first()) TaskNotifier.showPrAlert(this, alert, row?.title)
+            }
+        }
+        val changes = RemoteThreads.changes(earlier, board)
         if (changes.shown.isEmpty() && changes.gone.isEmpty()) return
         val muted = store.muted.first()
         val prefs = store.current().notify

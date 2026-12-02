@@ -22,7 +22,8 @@ import to.wim.clauder.MainActivity
 import to.wim.clauder.R
 
 /**
- * Follows claude.ai live while a session works or waits for you ([LiveFollow]): reads it every
+ * Follows claude.ai live while a session works or waits for you ([LiveFollow]): listens on its
+ * event streams and reads it as soon as something changes ([LiveStreams]), and at least every
  * [LiveFollow.POLL_MS] instead of every 15 minutes, and stops by itself once nothing is going on.
  * Android only lets an app keep reading in the background from a foreground service, which shows a
  * quiet notification on its own channel while it runs. Wim chose this on 2 December 2026.
@@ -45,12 +46,19 @@ class LiveSyncService : Service() {
         if (loop?.isActive != true) {
             loop = scope.launch {
                 while (isActive) {
-                    app.syncClaudeAi(minGapMillis = LiveFollow.POLL_MS - 1_000, followLive = false)
+                    app.syncClaudeAi(minGapMillis = LiveStreams.MIN_GAP_MS - 1_000, followLive = false)
                     val now = System.currentTimeMillis()
-                    val followed = if (app.claudeAiLogin.sessionKey() == null) emptyList() else LiveFollow.followed(app.board(), now)
-                    if (followed.isEmpty()) break
+                    val sessionKey = app.claudeAiLogin.sessionKey()
+                    val followed = if (sessionKey == null) emptyList() else LiveFollow.followed(app.board(), now)
+                    if (sessionKey == null || followed.isEmpty()) break
                     getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this@LiveSyncService, followed.size))
-                    delay(LiveFollow.POLL_MS)
+                    // Listen on claude.ai's event streams until something changes, at most the usual
+                    // 15 seconds; without a working stream, simply wait those 15 seconds.
+                    val calls = ClaudeAiClient(sessionKey).apply { organization = app.claudeAiLogin.organization() }
+                    val wait = LiveStreams.waitAny(calls, LiveStreams.paths(followed), LiveFollow.POLL_MS)
+                    val floor = if (wait == StreamWait.Changed) LiveStreams.MIN_GAP_MS else LiveFollow.POLL_MS
+                    val elapsed = System.currentTimeMillis() - now
+                    if (elapsed < floor) delay(floor - elapsed)
                 }
                 stopSelf()
             }

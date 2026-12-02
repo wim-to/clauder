@@ -96,3 +96,26 @@ strings; their exact queries are not known yet), and the Test in Settings now tr
 
 The report shows only HTTP codes, field names, event types, tool names and status values, plus
 claude.ai's own error text, which names a missing or wrong query field.
+
+## Every stable endpoint, and which Clauder uses (2 December 2026)
+
+Wim asked to use every stable claude.ai endpoint. The Claude app 1.261120.19 lists about 120 paths
+under `v1/code/`. "Stable" here means plain JSON or event-stream REST paths the app itself calls, not
+the protobuf `v1/code/rpc` service (which is where pinning lives). Wim picked:
+
+- **Pull requests:** `v1/code/channels/{id}/pull_requests` and `v1/code/github/pull-request`, for the
+  PR chip, CI and merge alerts.
+- **Live streams:** `v1/code/channels/{id}/messages/stream` and `v1/code/sessions/{id}/events/stream`
+  while following live, so a change shows within seconds.
+- **Outputs:** `v1/code/channels/{id}/threads/{id}/outputs`, for the links a thread delivered.
+- **Archive:** `POST v1/code/sessions/{id}/archive` with `{}` when a plain session (no thread) is
+  marked resolved; the body is guessed, and a refusal still hides it on the phone.
+- **Notifications:** `v1/code/notifications` (and `notifications/mark_seen`) only in the Test first,
+  since `notifications/summary` answered 404 in November.
+
+Already used before: channels, threads, timeline, thread PATCH (resolve), sessions, session,
+session events, `mark_read` for sessions and channels. Not used, by choice: answering decision cards
+(`decisions/{id}/choose`), project usage, sending messages or reactions, file writes, the password
+manager and vault, browser sign-ins, triggers, GitHub write actions (auto-merge, reviews, ready for
+review) and anything under `v1/code/rpc`. The pull request list's and the outputs' answer shapes are
+not confirmed yet; the Test reports their field names and what Clauder reads from them.
