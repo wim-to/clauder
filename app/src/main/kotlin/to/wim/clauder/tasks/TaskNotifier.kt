@@ -19,7 +19,8 @@ import to.wim.clauder.links.ClaudeApp
 object TaskNotifier {
     private const val CHANNEL_PROGRESS = "task_progress"
     private const val CHANNEL_WAITING = "waiting"
-    private const val CHANNEL_RUNS = "runs"
+    /** Alerts for workflow runs, which only the Worker sent. Deleted from phones that still have it. */
+    private const val OLD_CHANNEL_RUNS = "runs"
     private const val CHANNEL_REPLIES = "chat_replies"
 
     fun createChannels(context: Context) {
@@ -37,17 +38,13 @@ object TaskNotifier {
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ).apply { description = context.getString(R.string.channel_waiting_description) },
                 NotificationChannel(
-                    CHANNEL_RUNS,
-                    context.getString(R.string.channel_runs),
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply { description = context.getString(R.string.channel_runs_description) },
-                NotificationChannel(
                     CHANNEL_REPLIES,
                     context.getString(R.string.channel_replies),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ).apply { description = context.getString(R.string.channel_replies_description) },
             ),
         )
+        manager.deleteNotificationChannel(OLD_CHANNEL_RUNS)
     }
 
     /** Android 13 and later ask for the notification permission; Android 12 has a plain
@@ -265,28 +262,6 @@ object TaskNotifier {
         },
         run.name,
     )
-
-    /** An alert that a workflow run Claude started (such as a release) passed or failed. Tapping
-     * it opens the run on GitHub. One per session: a newer result replaces it. */
-    fun showRunFinished(context: Context, list: TaskList, run: WorkflowRun) {
-        if (!canNotify(context)) return
-        val id = idFor(list.key) * 31 + 5
-        val open = linkIntent(context, id, run.url)
-        val notification = NotificationCompat.Builder(context, CHANNEL_RUNS)
-            .setSmallIcon(R.drawable.ic_stat_clauder)
-            .setContentTitle(runText(context, run))
-            .setContentText(list.title)
-            .setSubText(list.group)
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .build()
-        try {
-            NotificationManagerCompat.from(context).notify(id, notification)
-        } catch (e: SecurityException) {
-            // The permission was taken away between the check and the call.
-        }
-    }
 
     private fun chatId(projectId: String): Int = "chat:$projectId".hashCode()
 

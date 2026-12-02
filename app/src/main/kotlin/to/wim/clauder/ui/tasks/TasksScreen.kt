@@ -1,6 +1,5 @@
 package to.wim.clauder.ui.tasks
 
-import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -37,22 +36,20 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,11 +73,6 @@ import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.links.ClaudeApp
-import to.wim.clauder.push.Push
-import to.wim.clauder.push.WorkerClient
-import to.wim.clauder.settings.HookSetup
-import to.wim.clauder.settings.Settings
-import to.wim.clauder.settings.WorkerUrl
 import to.wim.clauder.tasks.CiState
 import to.wim.clauder.tasks.LiveUpdate
 import to.wim.clauder.tasks.MuteList
@@ -97,47 +89,18 @@ import to.wim.clauder.tasks.TaskStatus
 import to.wim.clauder.tasks.Usage
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.readableWidth
-import to.wim.clauder.widget.Widgets
-
-private enum class Load { Loading, Ready, Failed }
-
-/** After Mark resolved, reload the list once the Worker has pushed the change. */
-private const val RESOLVE_REFRESH_MS = 1_500L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TasksScreen(app: ClauderApp, settings: Settings, resumes: Int, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
-    val hookSessions by Push.sessions.collectAsState()
+fun TasksScreen(app: ClauderApp, resumes: Int, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
     val remote by ClaudeAiSync.snapshot.collectAsState()
-    // claude.ai's own thread list, when signed in there: threads without hooks, and resolves by hand.
-    val sessions = remember(hookSessions, remote) {
-        RemoteThreads.overlay(hookSessions, remote)
-    }
+    val sessions = remember(remote) { RemoteThreads.rows(remote) }
     val muted by app.store.muted.collectAsState(emptySet())
-    // Signed in to claude.ai is enough: the Worker (and its hooks) is optional since December 2026.
     val claudeAiConnected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
-    val canShow = settings.isConnected || claudeAiConnected
-    var load by remember { mutableStateOf(Load.Loading) }
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    suspend fun fetch() {
-        app.refreshClaudeAi()
-        if (!settings.isConnected) {
-            load = Load.Ready
-            return
-        }
-        when (val result = WorkerClient(settings.workerUrl, settings.token).sessions()) {
-            is WorkerClient.Result.Ok -> {
-                Push.record(app.store, result.value)
-                Widgets.updateTasks(app)
-                load = Load.Ready
-            }
-            else -> load = if (Push.sessions.value.isEmpty()) Load.Failed else Load.Ready
-        }
-    }
-
-    LaunchedEffect(settings.workerUrl, settings.token, resumes) { fetch() }
+    LaunchedEffect(resumes) { app.refreshClaudeAi() }
 
     Scaffold(
         modifier = modifier,
@@ -154,7 +117,7 @@ fun TasksScreen(app: ClauderApp, settings: Settings, resumes: Int, onOpenSetting
     ) { padding ->
         val inner = Modifier.padding(padding)
         when {
-            !canShow -> EmptyState(
+            !claudeAiConnected -> EmptyState(
                 icon = R.drawable.ic_key,
                 title = stringResource(R.string.tasks_setup_title),
                 body = stringResource(R.string.tasks_setup_body),
@@ -167,7 +130,7 @@ fun TasksScreen(app: ClauderApp, settings: Settings, resumes: Int, onOpenSetting
                 onRefresh = {
                     scope.launch {
                         refreshing = true
-                        fetch()
+                        app.syncClaudeAi()
                         refreshing = false
                     }
                 },
@@ -177,7 +140,6 @@ fun TasksScreen(app: ClauderApp, settings: Settings, resumes: Int, onOpenSetting
                     sessions.isNotEmpty() -> SessionList(
                         sessions,
                         muted,
-                        hookFix = stringResource(R.string.old_hooks_message, HookSetup.update(WorkerUrl.host(settings.workerUrl))),
                         onUnmute = { list ->
                             scope.launch {
                                 val after = MuteList.unmute(muted, list.key)
@@ -187,29 +149,17 @@ fun TasksScreen(app: ClauderApp, settings: Settings, resumes: Int, onOpenSetting
                         },
                         onResolve = { list ->
                             scope.launch {
-                                if (app.resolveThread(list.key)) {
-                                    // The Worker pushes the change; this also catches it when the push is late.
-                                    delay(RESOLVE_REFRESH_MS)
-                                    fetch()
-                                } else {
+                                if (!app.resolveThread(list.key)) {
                                     Toast.makeText(app, R.string.resolve_failed, Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },
                     )
-                    load == Load.Failed -> EmptyState(
-                        icon = R.drawable.ic_cloud_off,
-                        title = stringResource(R.string.tasks_error_title),
-                        body = stringResource(R.string.tasks_error_body),
-                        actionLabel = stringResource(R.string.action_retry),
-                        onAction = { scope.launch { load = Load.Loading; fetch() } },
-                    )
-                    load == Load.Ready -> EmptyState(
+                    else -> EmptyState(
                         icon = R.drawable.ic_inbox,
                         title = stringResource(R.string.tasks_empty_title),
                         body = stringResource(R.string.tasks_empty_body),
                     )
-                    else -> Unit
                 }
             }
         }
@@ -220,7 +170,6 @@ fun TasksScreen(app: ClauderApp, settings: Settings, resumes: Int, onOpenSetting
 private fun SessionList(
     sessions: List<TaskList>,
     muted: Set<String>,
-    hookFix: String,
     onUnmute: (TaskList) -> Unit,
     onResolve: (TaskList) -> Unit,
 ) {
@@ -265,9 +214,9 @@ private fun SessionList(
                 is SessionBoard.Row.ProjectHeader -> ProjectHeader(row.group ?: stringResource(R.string.tasks_section_other))
                 is SessionBoard.Row.Session ->
                     if (row.status == SessionBoard.Status.Inactive) {
-                        InactiveRow(row.list, row.list.key in muted, hookFix)
+                        InactiveRow(row.list, row.list.key in muted)
                     } else {
-                        SessionCard(row.list, row.list.key in muted, hookFix, onUnmute, onResolve)
+                        SessionCard(row.list, row.list.key in muted, onUnmute, onResolve)
                     }
             }
         }
@@ -426,7 +375,7 @@ private fun ProjectHeader(text: String) {
 
 /** An idle or finished session: its title and state, without the steps (its project is the header above). */
 @Composable
-private fun InactiveRow(list: TaskList, muted: Boolean, hookFix: String) {
+private fun InactiveRow(list: TaskList, muted: Boolean) {
     val context = LocalContext.current
     val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
     val line = listOfNotNull(
@@ -442,12 +391,7 @@ private fun InactiveRow(list: TaskList, muted: Boolean, hookFix: String) {
                 Text(list.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
-        supportingContent = {
-            Column {
-                Text(line)
-                if (list.oldHooks && !list.isFinished) OldHooksNote(hookFix)
-            }
-        },
+        supportingContent = { Text(line) },
         trailingContent = {
             Icon(
                 painterResource(R.drawable.ic_open_in_new),
@@ -464,29 +408,6 @@ private fun InactiveRow(list: TaskList, muted: Boolean, hookFix: String) {
                 ClaudeApp.open(context, url)
             },
     )
-}
-
-/** A thread on old hook settings can't update them itself: says so, with a message to paste into
- * the thread that has Claude run the installer once. */
-@Composable
-private fun OldHooksNote(message: String) {
-    val context = LocalContext.current
-    val label = stringResource(R.string.app_name)
-    Column {
-        Text(
-            stringResource(R.string.old_hooks_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TextButton(onClick = {
-            context.getSystemService(ClipboardManager::class.java)
-                .setPrimaryClip(ClipData.newPlainText(label, message))
-        }) {
-            Icon(painterResource(R.drawable.ic_copy), contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.old_hooks_copy))
-        }
-    }
 }
 
 /** The pull request and its CI, a reminder, helpers, the tool Claude runs or what it changed,
@@ -586,7 +507,7 @@ private fun UnreadDot(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SessionCard(list: TaskList, muted: Boolean, hookFix: String, onUnmute: (TaskList) -> Unit, onResolve: (TaskList) -> Unit) {
+private fun SessionCard(list: TaskList, muted: Boolean, onUnmute: (TaskList) -> Unit, onResolve: (TaskList) -> Unit) {
     val context = LocalContext.current
     val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
     val openLabel = stringResource(R.string.session_open)
@@ -627,17 +548,7 @@ private fun SessionCard(list: TaskList, muted: Boolean, hookFix: String, onUnmut
             list.summary?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            // The day's free AI allowance ran out, so this turn has no summary line.
-            val now = System.currentTimeMillis()
-            if (list.aiPaused(now)) {
-                val resumes = DateFormat.getTimeFormat(LocalContext.current).format(java.util.Date(list.aiResumesMillis(now)))
-                Text(
-                    stringResource(R.string.ai_paused_note, resumes),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            // Resolves the thread on claude.ai (when signed in there) and on the Worker.
+            // Resolves the thread on claude.ai, as the Claude app's own Resolve does.
             if (list.state == SessionState.Waiting) {
                 FilledTonalButton(onClick = { onResolve(list) }) {
                     Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -645,7 +556,6 @@ private fun SessionCard(list: TaskList, muted: Boolean, hookFix: String, onUnmut
                     Text(stringResource(R.string.action_resolve))
                 }
             }
-            if (list.oldHooks) OldHooksNote(hookFix)
             SessionExtras(list)
             if (list.items.isNotEmpty()) SegmentedProgress(list)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

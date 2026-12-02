@@ -26,7 +26,7 @@ data class RemoteProject(
 
 /**
  * One project thread as claude.ai reports it: what the Claude app's own thread list shows.
- * [sessionIds] are the sessions bound to it, the same ids the hooks send as a session's key.
+ * [sessionIds] are the sessions bound to it.
  */
 data class RemoteThread(
     val id: String,
@@ -56,9 +56,9 @@ data class RemoteThread(
         }
 }
 
-/** Reads claude.ai's project and thread lists, and lays them over the hook sessions. */
+/** Reads claude.ai's project and thread lists, and turns them into rows for the Tasks screen. */
 object RemoteThreads {
-    /** Keys of threads that only claude.ai knows (no hooks), so they can't clash with session keys. */
+    /** The start of every row key that comes from claude.ai. */
     const val KEY_PREFIX = TaskList.CLAUDE_AI_KEY_PREFIX
 
     /** Projects active in the last [maxAgeMillis] before [nowMillis], newest first. */
@@ -150,42 +150,20 @@ object RemoteThreads {
     }
 
     /**
-     * [lists] with claude.ai's view laid over them, as fetched at [fetchedAtMillis]:
-     * - A hook session bound to a thread takes the thread's Done or Ended (a thread resolved or
-     *   archived by hand sends no hook), unless a hook reported after the fetch. The hooks know
-     *   more about the rest (CI waits, questions), so a working or waiting thread keeps the hook's
-     *   state; only a hook session that can't tell (Idle) takes claude.ai's.
-     * - When several hook sessions are bound to one thread, only the newest is kept, so a thread
-     *   never shows twice.
-     * - A thread no hook session knows is added when it waits for the person or is working, so
-     *   threads without hooks show up too. It has no steps.
+     * The rows claude.ai's view gives, as fetched at [fetchedAtMillis]: each project thread that
+     * waits for the person or is working, and each plain Code session (not bound to a project
+     * thread, not a project's own chat) that does, unless it was set aside on the phone
+     * ([dismissed]) and has no newer event since. Newest first.
      */
-    fun overlay(
-        lists: List<TaskList>,
+    fun rows(
         threads: List<RemoteThread>,
         fetchedAtMillis: Long,
         sessions: List<RemoteSession> = emptyList(),
         projects: List<RemoteProject> = emptyList(),
         dismissed: Map<String, String> = emptyMap(),
     ): List<TaskList> {
-        if (threads.isEmpty() && sessions.isEmpty()) return lists
         val sessionById = sessions.associateBy { id(it.id) }
-        val bySession = threads.flatMap { t -> t.sessionIds.map { id(it) to t } }.toMap()
-        // The newest hook session of each thread; older ones bound to the same thread are dropped.
-        val newest = lists.filter { bySession[id(it.key)] != null }
-            .groupBy { bySession.getValue(id(it.key)).id }
-            .mapValues { (_, sessions) -> sessions.maxBy { millis(it.updatedAt) ?: 0 }.key }
-        val matched = newest.keys
-        val updated = lists.mapNotNull { list ->
-            val thread = bySession[id(list.key)] ?: return@mapNotNull list
-            if (newest[thread.id] != list.key) return@mapNotNull null
-            val state = thread.state ?: return@mapNotNull list.withProject(thread)
-            val hookNewer = (millis(list.updatedAt) ?: 0) > fetchedAtMillis
-            val takes = state == SessionState.Done || state == SessionState.Ended || list.state == SessionState.Idle
-            if (hookNewer || !takes || state == list.state) list.withProject(thread) else list.withProject(thread).copy(state = state)
-        }
         val added = threads
-            .filter { it.id !in matched }
             .filter { it.state == SessionState.Waiting || it.state == SessionState.Running }
             .map { t ->
                 val session = t.sessionIds.firstNotNullOfOrNull { sessionById[id(it)] }
@@ -202,9 +180,8 @@ object RemoteThreads {
                     projectId = t.project.id,
                 ).withDetails(session, t, fetchedAtMillis)
             }
-        // Plain Code sessions: not bound to a project thread, not a project's own chat, not hooked.
-        val taken = (threads.flatMap { it.sessionIds } + projects.flatMap { it.ownSessionIds } + lists.map { it.key })
-            .map { id(it) }.toSet()
+        // Plain Code sessions: not bound to a project thread, not a project's own chat.
+        val taken = (threads.flatMap { it.sessionIds } + projects.flatMap { it.ownSessionIds }).map { id(it) }.toSet()
         val plain = sessions
             .filter { id(it.id) !in taken }
             .filter { dismissed[id(it.id)] == null || dismissed[id(it.id)] != (it.lastEventAt ?: "") }
@@ -221,15 +198,15 @@ object RemoteThreads {
                     steps = s.steps,
                 ).withDetails(s, null, fetchedAtMillis)
             }
-        return (updated + added + plain).sortedByDescending { millis(it.updatedAt) ?: 0 }
+        return (added + plain).sortedByDescending { millis(it.updatedAt) ?: 0 }
     }
 
     /** Marks a row key that holds a plain session's id instead of a thread's. */
     const val SESSION_KEY_PART = "session:"
 
-    /** [lists] with [snapshot] laid over them, or [lists] alone without one. */
-    fun overlay(lists: List<TaskList>, snapshot: RemoteSnapshot?): List<TaskList> =
-        snapshot?.let { overlay(lists, it.threads, it.fetchedAtMillis, it.sessions, it.projects, it.dismissed) } ?: lists
+    /** The rows [snapshot] gives (see the other [rows]); none without one. */
+    fun rows(snapshot: RemoteSnapshot?): List<TaskList> =
+        snapshot?.let { rows(it.threads, it.fetchedAtMillis, it.sessions, it.projects, it.dismissed) } ?: emptyList()
 
     /** What a new read changed for the notifications: each shown session that changed (with
      * the copy shown before, if any), and the keys no longer shown at all. */
@@ -322,16 +299,14 @@ object RemoteThreads {
         .put("own", JSONArray(p.ownSessionIds))
 
     /**
-     * The claude.ai thread behind the row [key], from [snapshot]: the thread itself for a row only
-     * claude.ai knows, else the thread a hook session with that key is bound to. Null when claude.ai
-     * didn't list it.
+     * The claude.ai thread behind the row [key], from [snapshot]: the thread itself for a thread's
+     * row, else the thread the plain session in the key is bound to. Null when claude.ai didn't
+     * list it.
      */
     fun threadFor(snapshot: RemoteSnapshot?, key: String): RemoteThread? {
         val threads = snapshot?.threads ?: return null
-        val session = sessionIdOf(key)
-        if (session == null && key.startsWith(KEY_PREFIX)) return threads.firstOrNull { it.id == key.removePrefix(KEY_PREFIX) }
-        val wanted = id(session ?: key)
-        return threads.firstOrNull { t -> t.sessionIds.any { id(it) == wanted } }
+        val session = sessionIdOf(key) ?: return threads.firstOrNull { KEY_PREFIX + it.id == key }
+        return threads.firstOrNull { t -> t.sessionIds.any { id(it) == id(session) } }
     }
 
     /** The session id in a plain session's row key (claudeai:session:<id>), else null. */
@@ -392,9 +367,6 @@ object RemoteThreads {
 
     /** True for a row only claude.ai knows about. */
     fun isRemoteOnly(list: TaskList): Boolean = list.key.startsWith(KEY_PREFIX)
-
-    private fun TaskList.withProject(thread: RemoteThread): TaskList =
-        if (project != null) this else copy(project = thread.project.name, projectId = projectId ?: thread.project.id)
 
     /** Session ids can carry a kind prefix (session_…, cse_…) for the same session. */
     private fun id(sessionId: String): String = sessionId.substringAfter('_')

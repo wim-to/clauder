@@ -575,3 +575,16 @@ battery hint to show Android's own popup instead of linking to the app's setting
 needs the REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission. Google Play only allows it for a few
 kinds of apps, but Clauder is Wim's own sideloaded app, and following claude.ai live does not work
 from the background without it. Phones without the popup still get the settings page.
+
+## 2026-12-02: The Cloudflare Worker is removed
+
+With claude.ai on the phone as the only source, nothing sent the Worker anything any more: the
+hooks were gone from every cloud environment and the GitHub App was deleted. Wim asked to remove
+everything Cloudflare. Removed: the Worker (`worker/`), its deploy workflow, the hook settings and
+installer (`hooks/`, `.claude/settings.json`), and in the app the Worker connection, the cloud
+environment setup, the setup check, the GitHub section, the test notification and Firebase Cloud
+Messaging (the `firebase-messaging` dependency, its service and the `FIREBASE_API_KEY` secret),
+which only carried the Worker's pushes. The app now builds its list from claude.ai alone and, once,
+deletes the Worker address, token, push token and cached sessions that earlier versions saved.
+Trade-off: no more workflow-run alerts, AI summary lines or CI and review states until claude.ai
+provides them (the pull request lookup is the candidate for CI).

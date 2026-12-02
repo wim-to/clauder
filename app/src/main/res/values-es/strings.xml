@@ -16,8 +16,6 @@
     <string name="channel_progress_description">Progreso en directo de cada sesión de Claude</string>
     <string name="channel_waiting">Te está esperando</string>
     <string name="channel_waiting_description">Cuando Claude se detiene y espera tu respuesta</string>
-    <string name="channel_runs">Ejecuciones que inició Claude</string>
-    <string name="channel_runs_description">Cuando un flujo de trabajo que inició Claude, como una versión, termina bien o falla</string>
     <string name="channel_replies">Respuestas de Claude en los chats de proyecto</string>
     <string name="channel_replies_description">Cuando Claude te responde en el chat de un proyecto</string>
     <string name="chat_reply_label">Chat del proyecto</string>
@@ -29,26 +27,8 @@
     <string name="action_open_settings">Abrir ajustes</string>
     <string name="tasks_empty_title">Aún no hay listas de tareas</string>
     <string name="tasks_empty_body">Cuando Claude crea una lista de tareas en una sesión, aparece aquí y como notificación.</string>
-    <string name="tasks_error_title">No se pudieron cargar las tareas</string>
-    <string name="tasks_error_body">Comprueba tu conexión a internet.</string>
-    <string name="action_retry">Reintentar</string>
     <string name="session_open">Abrir en Claude</string>
     <string name="settings_title">Ajustes</string>
-    <string name="section_connection">Worker (opcional)</string>
-    <string name="connect_intro">No hace falta: Clauder lee tus sesiones en claude.ai. Un Worker propio añade avisos al instante y, con hooks en un entorno en la nube, más detalles.</string>
-    <string name="worker_address">Dirección del Worker</string>
-    <string name="worker_token">Token</string>
-    <string name="worker_token_help">El valor de CLAUDER_HOOK_TOKEN</string>
-    <string name="action_connect">Conectar</string>
-    <string name="action_disconnect">Desconectar</string>
-    <string name="connect_connected">Conectado a %s</string>
-    <string name="connect_ok">Este teléfono ya recibe las actualizaciones de tareas.</string>
-    <string name="connect_ok_no_push">Conectado, pero el Worker aún no puede enviar notificaciones push: falta FCM_SERVICE_ACCOUNT.</string>
-    <string name="connect_invalid_address">Introduce una dirección https, como clauder.ejemplo.workers.dev.</string>
-    <string name="connect_missing_token">Introduce el token.</string>
-    <string name="connect_wrong_token">El Worker no acepta este token.</string>
-    <string name="connect_unreachable">No se pudo contactar con el Worker (%s).</string>
-    <string name="connect_push_unavailable">Esta versión de Clauder no puede recibir notificaciones push. Instala el APK de GitHub.</string>
     <string name="section_notifications">Notificaciones</string>
     <string name="notifications_on">Las notificaciones están activadas</string>
     <string name="notifications_off">Las notificaciones están desactivadas</string>
@@ -56,18 +36,6 @@
     <string name="action_allow">Permitir</string>
     <string name="live_updates_off">Las actualizaciones en directo están desactivadas</string>
     <string name="live_updates_off_body">El progreso aparece entonces como una notificación normal, no en la parte superior de la pantalla.</string>
-    <string name="action_send_test">Enviar prueba</string>
-    <string name="test_no_push">El Worker no puede enviar notificaciones push: falta FCM_SERVICE_ACCOUNT.</string>
-    <string name="test_no_phones">No hay ningún teléfono conectado al Worker.</string>
-    <string name="test_failed">La prueba ha fallado (%s).</string>
-    <string name="section_environments">Entornos en la nube</string>
-    <string name="env_steps_title">Configurar un entorno</string>
-    <string name="env_steps_summary">Una vez por cada entorno que uses</string>
-    <string name="env_step_open">En la app de Claude, abre los ajustes de un proyecto, luego Cloud environment y después el engranaje junto al entorno.</string>
-    <string name="env_step_script">Setup script: pega esto al final, antes de un exit 0 final si lo hay.</string>
-    <string name="env_step_variable">Environment variables: añade esta línea.</string>
-    <string name="env_step_domain">Network access: añade este dominio a los dominios permitidos.</string>
-    <string name="env_step_new">Los hooks funcionan en las sesiones e hilos iniciados después del cambio. La comprobación de arriba muestra cuándo llega el primer evento.</string>
     <string name="action_copy">Copiar</string>
     <string name="section_appearance">Apariencia</string>
     <string name="theme">Tema</string>
@@ -78,11 +46,6 @@
     <string name="dynamic_color_summary">Usar los colores del fondo de pantalla</string>
     <string name="section_expanded">Desplegado</string>
     <string name="section_collapsed">Contraído</string>
-    <plurals name="test_sent">
-        <item quantity="one">Enviada a %d teléfono.</item>
-        <item quantity="many">Enviada a %d teléfonos.</item>
-        <item quantity="other">Enviada a %d teléfonos.</item>
-    </plurals>
     <plurals name="notification_counts">
         <item quantity="one">%1$d/%2$d tarea</item>
         <item quantity="many">%1$d/%2$d tareas</item>
@@ -154,9 +117,6 @@
         <item quantity="other">%d ayudantes trabajando</item>
         <item quantity="many">%d ayudantes trabajando</item>
     </plurals>
-    <string name="old_hooks_note">Este hilo usa hooks antiguos, así que Clauder no siempre sabe si te espera. Pega una vez el mensaje de abajo en el hilo para actualizarlos.</string>
-    <string name="old_hooks_copy">Copiar la solución</string>
-    <string name="old_hooks_message">Ejecuta esto una vez para actualizar los hooks de Clauder en este contenedor y luego sigue: %1$s</string>
     <!-- Status bar chip; a watch shows it next to the app name. Keep it short. -->
     <string name="chip_waits_for_you">Espera</string>
     <plurals name="chip_waiting">
@@ -169,13 +129,6 @@
         <item quantity="other">%d activas</item>
         <item quantity="many">%d activas</item>
     </plurals>
-    <string name="ai_paused_note">Sin resumen: se ha agotado la cuota gratuita de IA de hoy. Los resúmenes vuelven a las %1$s.</string>
-    <string name="setup_check_running">Comprobando los hooks…</string>
-    <string name="setup_check_ok">Los hooks funcionan. Último evento: %1$s.</string>
-    <string name="setup_check_old">Llegan eventos (el último %1$s), pero esa sesión usa hooks antiguos. Las sesiones e hilos que inicies a partir de ahora recibirán los nuevos.</string>
-    <string name="setup_check_none">Aún no hay eventos de tus sesiones. Sigue los pasos de abajo y luego inicia un hilo nuevo.</string>
-    <string name="setup_check_failed">No se pudieron comprobar los hooks (%1$s).</string>
-    <string name="action_check_again">Comprobar de nuevo</string>
     <string name="activity_shell">Shell: %1$s</string>
     <string name="activity_edit">Editando %1$s</string>
     <string name="activity_read">Leyendo %1$s</string>
@@ -196,19 +149,11 @@
         <item quantity="many">%d min</item>
         <item quantity="other">%d min</item>
     </plurals>
-    <string name="section_github">GitHub</string>
-    <string name="github_checking">Comprobando GitHub…</string>
-    <string name="github_intro">Conecta GitHub para que Clauder muestre los resultados de la CI y el estado de las pull requests en cuanto GitHub los tenga. GitHub te pedirá crear una pequeña app que solo puede leer checks y pull requests, y después instalarla en tus repositorios.</string>
-    <string name="github_no_events">GitHub está conectado, pero todavía no ha llegado nada. Comprueba que la app esté instalada en tus repositorios.</string>
-    <string name="github_ok">GitHub está conectado. Última actualización %1$s.</string>
-    <string name="github_failed">No se puede contactar con el Worker. %1$s</string>
-    <string name="action_connect_github">Conectar GitHub</string>
-    <string name="action_github_repos">Elegir repositorios</string>
     <string name="pr_review_approved">Aprobada</string>
     <string name="pr_review_changes">Cambios solicitados</string>
 
     <!-- claude.ai sign-in (Settings) -->
-    <string name="claude_ai_intro">Inicia sesión en claude.ai para que Clauder vea el estado de cada hilo, también los hilos sin hooks y los que resuelves tú. Clauder guarda la sesión cifrada en este teléfono. Nunca se incluye en copias de seguridad ni se envía a tu Worker.</string>
+    <string name="claude_ai_intro">Inicia sesión en claude.ai para que Clauder vea el estado de cada hilo y cada sesión. Clauder guarda la sesión cifrada en este teléfono. Nunca se incluye en copias de seguridad y nunca sale del teléfono, salvo hacia claude.ai.</string>
     <string name="claude_ai_warning">La sesión da acceso completo a tu cuenta de claude.ai. Clauder usa endpoints privados de claude.ai, algo que las condiciones de Anthropic no permiten y que cualquier actualización puede romper.</string>
     <string name="action_connect_claude_ai">Conéctate a claude.ai</string>
     <string name="claude_ai_login_title">Iniciar sesión en claude.ai</string>

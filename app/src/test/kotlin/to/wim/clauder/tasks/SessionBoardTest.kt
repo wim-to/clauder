@@ -9,26 +9,17 @@ class SessionBoardTest {
     )
 
     @Test
-    fun `newest session first, a newer copy replaces an older one`() {
-        var board = SessionBoard.merge(emptyList(), list("a", 1, "2026-11-22T10:00:00Z"))
-        board = SessionBoard.merge(board, list("b", 1, "2026-11-22T10:05:00Z"))
-        assertEquals(listOf("b", "a"), board.map { it.key })
-        board = SessionBoard.merge(board, list("a", 2, "2026-11-22T10:10:00Z"))
-        assertEquals(listOf("a", "b"), board.map { it.key })
-        assertEquals(2L, board.first().seq)
-    }
-
-    @Test
-    fun `an older copy from the Worker doesn't overwrite a newer push`() {
-        val board = SessionBoard.merge(emptyList(), list("a", 5, "2026-11-22T10:10:00Z"))
-        val merged = SessionBoard.mergeAll(board, listOf(list("a", 4, "2026-11-22T10:00:00Z"), list("c", 1, "2026-11-22T09:00:00Z")))
-        assertEquals(listOf("a" to 5L, "c" to 1L), merged.map { it.key to it.seq })
-    }
-
-    @Test
-    fun `sessions without tasks and the test list are left out`() {
-        val board = SessionBoard.mergeAll(emptyList(), listOf(list("a", 1, "t", tasks = 0), list("demo", 1, "t")))
-        assertEquals(emptyList<TaskList>(), board)
+    fun `newest first, without sessions that have no tasks or the test list`() {
+        val sorted = SessionBoard.sort(
+            listOf(
+                list("a", 1, "2026-11-22T10:00:00Z"),
+                list("b", 1, "2026-11-22T10:05:00Z"),
+                list("c", 1, "2026-11-22T10:10:00Z", tasks = 0),
+                list("demo", 1, "2026-11-22T10:15:00Z"),
+                list("claudeai:t1", 1, "2026-11-22T09:00:00Z", tasks = 0),
+            ),
+        )
+        assertEquals(listOf("b", "a", "claudeai:t1"), sorted.map { it.key })
     }
 
     @Test
@@ -39,15 +30,6 @@ class SessionBoardTest {
         val (active, finished) = SessionBoard.split(SessionBoard.sort(listOf(running, done, ended)))
         assertEquals(listOf("a"), active.map { it.key })
         assertEquals(listOf("b", "c"), finished.map { it.key })
-    }
-
-    @Test
-    fun `keep holds only the newest sessions`() {
-        val lists = (1..25).map { list("s$it", 1, "2026-11-22T10:%02d:00Z".format(it)) }
-        val kept = SessionBoard.keep(lists)
-        assertEquals(SessionBoard.MAX_KEPT, kept.size)
-        assertEquals("s25", kept.first().key)
-        assertEquals("s6", kept.last().key)
     }
 
     @Test

@@ -1,9 +1,9 @@
 package to.wim.clauder.widget
 
 import android.content.Context
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -57,20 +57,17 @@ class TasksWidget : GlanceAppWidget() {
         val app = context.applicationContext as ClauderApp
         val store = app.store
         val firstSettings = store.current()
-        val firstSessions = store.cachedSessions()
         val firstMuted = store.muted.first()
         val firstRemote = app.claudeAiLogin.snapshot.first()
         val firstClaudeAi = app.claudeAiLogin.isConnected.first()
         provideContent {
             // Read inside the content, so a widget that is already showing follows every change.
             val settings by store.settings.collectAsState(firstSettings)
-            val hookSessions by store.sessions.collectAsState(firstSessions)
             val muted by store.muted.collectAsState(firstMuted)
-            // claude.ai's last read, when signed in there: threads without hooks, and resolves by hand.
+            // claude.ai's last read, when signed in there.
             val remote by app.claudeAiLogin.snapshot.collectAsState(firstRemote)
-            val sessions = RemoteThreads.overlay(hookSessions, remote)
-            val claudeAi by app.claudeAiLogin.isConnected.collectAsState(firstClaudeAi)
-            val connected = settings.isConnected || claudeAi
+            val sessions = RemoteThreads.rows(remote)
+            val connected by app.claudeAiLogin.isConnected.collectAsState(firstClaudeAi)
             val now = System.currentTimeMillis()
             val (finished, active) = SessionBoard.sort(sessions).map { it.shown(now) }.partition { SessionBoard.isInactive(it) }
             val colors = widgetColors(settings.dynamicColor)

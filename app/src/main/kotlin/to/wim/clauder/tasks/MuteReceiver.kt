@@ -21,7 +21,7 @@ class MuteReceiver : BroadcastReceiver() {
                 app.store.setMuted(muted)
                 // The summary leaves a muted session out.
                 val prefs = app.store.current().notify
-                if (prefs.summary) TaskNotifier.applyAll(app, app.store.cachedSessions(), muted, prefs)
+                if (prefs.summary) TaskNotifier.applyAll(app, app.board(), muted, prefs)
             } finally {
                 pending.finish()
             }

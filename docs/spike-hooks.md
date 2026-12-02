@@ -1,5 +1,7 @@
 # Spike: what Claude Code task hooks send (milestone 1)
 
+_History: Clauder no longer uses hooks or the Worker (removed 2 Dec 2026, see decisions.md). The `hooks/` folder this mentions is gone._
+
 Captured on 22 Nov 2026 with Claude Code 2.1.330, by running `claude -p` with the hooks from
 `hooks/settings.json` pointed at a local logger, in a cloud container. The run created three tasks,
 moved each to in progress and then to completed, and renamed one.

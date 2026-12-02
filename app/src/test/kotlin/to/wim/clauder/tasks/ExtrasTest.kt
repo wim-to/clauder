@@ -26,56 +26,6 @@ class ExtrasTest {
     private val pr = PullRequest(22, "https://github.com/wimvdon/clauder/pull/22", PrState.Open, CiState.Running)
 
     @Test
-    fun `the push carries the PR, the link, a reminder, helpers and the cost`() {
-        val list = TaskList.fromPushData(
-            mapOf(
-                "type" to "tasklist", "key" to "k", "title" to "T", "state" to "running", "seq" to "2", "updatedAt" to "t",
-                "tasks" to "[]", "steps" to """[{"i":"plan:1","s":"a","t":"pending"}]""",
-                "pr" to """{"n":22,"u":"https://github.com/wimvdon/clauder/pull/22","s":"open","c":"running"}""",
-                "link" to "https://claude.ai/artifact/x", "linkTitle" to "Mockup",
-                "wakeAt" to "2026-11-22T19:00:00.000Z", "helpers" to "2", "tokens" to "1200000", "cost" to "4.1",
-            ),
-        )!!
-        assertEquals(pr, list.pr)
-        assertEquals("https://claude.ai/artifact/x", list.link)
-        assertEquals("Mockup", list.linkTitle)
-        assertEquals(2, list.helpers)
-        assertEquals(1_200_000L, list.tokens)
-        assertEquals(4.1, list.cost, 0.001)
-        // The saved copy reads back the same.
-        assertEquals(list, TaskList.fromJson(list.toJson()))
-    }
-
-    @Test
-    fun `a review verdict from GitHub's webhooks comes with the PR and is saved`() {
-        val list = TaskList.fromPushData(
-            mapOf(
-                "type" to "tasklist", "key" to "k", "tasks" to "[]", "steps" to "[]",
-                "pr" to """{"n":22,"u":"https://github.com/wimvdon/clauder/pull/22","s":"open","c":"passed","r":"changes_requested"}""",
-            ),
-        )!!
-        assertEquals(Review.ChangesRequested, list.pr?.review)
-        assertEquals(list, TaskList.fromJson(list.toJson()))
-        val approved = """{"key":"k","tasks":[],"steps":[],"pr":{"number":22,"url":"https://github.com/wimvdon/clauder/pull/22","state":"open","ci":"passed","review":"approved"}}"""
-        assertEquals(Review.Approved, TaskList.fromJson(org.json.JSONObject(approved))?.pr?.review)
-        val none = TaskList.fromPushData(mapOf("type" to "tasklist", "key" to "k", "tasks" to "[]", "steps" to "[]", "pr" to """{"n":22,"u":"https://github.com/wimvdon/clauder/pull/22","s":"open","c":""}"""))!!
-        assertNull(none.pr?.review)
-    }
-
-    @Test
-    fun `links that aren't https and PRs that aren't on GitHub are dropped`() {
-        val list = TaskList.fromPushData(
-            mapOf(
-                "type" to "tasklist", "key" to "k", "tasks" to "[]", "steps" to "[]",
-                "pr" to """{"n":1,"u":"https://evil.example/pull/1","s":"open","c":""}""",
-                "link" to "javascript:alert(1)",
-            ),
-        )!!
-        assertNull(list.pr)
-        assertNull(list.link)
-    }
-
-    @Test
     fun `a working session says what it waits on`() {
         assertEquals(LiveUpdate.Holding.Ci, LiveUpdate.from(session(pr = pr), now)!!.holding)
         val reminder = LiveUpdate.from(session(wakeAt = "2026-11-22T19:00:00Z"), now)!!
@@ -224,23 +174,6 @@ class ExtrasTest {
     private val release = WorkflowRun("Release", "https://github.com/wimvdon/clauder/actions/runs/500", CiState.Running)
 
     @Test
-    fun `a run Claude started comes with the push and the cache`() {
-        val list = TaskList.fromPushData(
-            mapOf(
-                "type" to "tasklist", "key" to "k", "tasks" to "[]", "steps" to "[]",
-                "run" to """{"n":"Release","u":"https://github.com/wimvdon/clauder/actions/runs/500","s":"passed"}""",
-            ),
-        )!!
-        assertEquals(release.copy(state = CiState.Passed), list.run)
-        assertEquals(list.run, TaskList.fromJson(list.toJson())!!.run)
-        val bad = TaskList.fromPushData(
-            mapOf("type" to "tasklist", "key" to "k", "tasks" to "[]", "steps" to "[]", "run" to """{"n":"x","u":"https://evil.example/1","s":"passed"}"""),
-        )!!
-        assertNull(bad.run)
-        assertNull(TaskList.fromPushData(mapOf("type" to "tasklist", "key" to "k", "tasks" to "[]", "steps" to "[]", "run" to ""))!!.run)
-    }
-
-    @Test
     fun `a running release is what the session waits on`() {
         val running = session().copy(run = release)
         assertEquals(LiveUpdate.Holding.Run, LiveUpdate.from(running, now)!!.holding)
@@ -248,21 +181,5 @@ class ExtrasTest {
         // CI on its pull request comes first; a finished run is nothing to wait on.
         assertEquals(LiveUpdate.Holding.Ci, LiveUpdate.from(running.copy(pr = pr), now)!!.holding)
         assertNull(LiveUpdate.from(running.copy(run = release.copy(state = CiState.Passed)), now)!!.holding)
-    }
-
-    @Test
-    fun `a run that passes or fails alerts once`() {
-        val running = session().copy(run = release)
-        val passed = running.copy(seq = 2, run = release.copy(state = CiState.Passed))
-        assertNull(RunAlert.finished(session(), running))
-        assertEquals(passed.run, RunAlert.finished(running, passed))
-        // The same result again, such as the summary that follows, stays quiet.
-        assertNull(RunAlert.finished(passed, passed.copy(seq = 3)))
-        // A result the phone hadn't seen running still alerts, and so does a newer run.
-        assertEquals(passed.run, RunAlert.finished(null, passed))
-        assertEquals(passed.run, RunAlert.finished(session(), passed))
-        val failed = passed.copy(run = WorkflowRun("Release", "https://github.com/wimvdon/clauder/actions/runs/501", CiState.Failed))
-        assertEquals(failed.run, RunAlert.finished(passed, failed))
-        assertNull(RunAlert.finished(running, session()))
     }
 }

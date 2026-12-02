@@ -2,18 +2,22 @@ package to.wim.clauder.tasks
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** API errors, the model and the non-tool "now" lines the Worker sends since hooks level L4. */
-class HookEventsTest {
-    private fun push(extra: Map<String, String>) = TaskList.fromPushData(
-        mapOf(
-            "type" to "tasklist", "key" to "cse_1", "title" to "clauder", "state" to "waiting", "seq" to "5",
-            "updatedAt" to "2026-11-23T10:00:00.000Z", "tasks" to """[{"i":"1","s":"Build","t":"in_progress"}]""",
-        ) + extra,
-    )!!
+/** API errors, the model and the non-tool "now" lines. */
+class ErrorsAndModelTest {
+    private fun push(extra: Map<String, String>): TaskList {
+        val base = TaskList(
+            "claudeai:t1", "clauder", null, SessionState.Waiting, 5, "2026-11-23T10:00:00.000Z",
+            listOf(TaskItem("1", "Build", TaskStatus.InProgress)),
+        )
+        return base.copy(
+            state = if (extra["state"] == "running") SessionState.Running else base.state,
+            error = extra["error"],
+            need = extra["need"],
+        )
+    }
 
     @Test
     fun `an API error is read from the push and marks the session stopped by an error`() {
@@ -33,19 +37,6 @@ class HookEventsTest {
     }
 
     @Test
-    fun `model, effort and mode survive the cache`() {
-        val list = push(mapOf("model" to "claude-opus-5-5[1m]", "effort" to "high", "mode" to "plan", "error" to "server_error"))
-        val back = TaskList.listFromJson(TaskList.listToJson(listOf(list))).single()
-        assertEquals("claude-opus-5-5[1m]", back.model)
-        assertEquals("high", back.effort)
-        assertEquals("plan", back.mode)
-        assertEquals("server_error", back.error)
-        val plain = TaskList.listFromJson(TaskList.listToJson(listOf(push(emptyMap())))).single()
-        assertNull(plain.model)
-        assertNull(plain.error)
-    }
-
-    @Test
     fun `model ids read as words`() {
         assertEquals("Opus 5.5", ModelName.readable("claude-opus-5-5[1m]"))
         assertEquals("Sonnet 5.5", ModelName.readable("claude-sonnet-5-5"))
@@ -58,7 +49,7 @@ class HookEventsTest {
     }
 
     @Test
-    fun `the Worker's non-tool lines have their own kinds`() {
+    fun `the non-tool lines have their own kinds`() {
         assertEquals(Doing.Kind.Blocked, Doing(Doing.BLOCKED, "Irreversible Local Destruction").kind)
         assertEquals("Irreversible Local Destruction", Doing(Doing.BLOCKED, "Irreversible Local Destruction").subject)
         assertEquals(Doing.Kind.Blocked, Doing(Doing.BLOCKED, null).kind)
