@@ -106,7 +106,7 @@ fun TasksScreen(
     val actions = rememberRowActions(app, snackbar)
     val closing = actions.closing
     val onAction = actions.onAction
-    val sessions = remember(remote, closing) { RowActions.hidden(RemoteThreads.rows(remote), closing) }
+    val sessions = remember(remote, closing) { RowActions.hidden(RemoteThreads.rows(remote, includeIdle = true), closing) }
     val muted by app.store.muted.collectAsState(emptySet())
     val claudeAiConnected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
     val scope = rememberCoroutineScope()
@@ -383,19 +383,10 @@ internal fun OpenInClaudeButton(list: TaskList) {
     }
 }
 
-/** The serif title, bolder while claude.ai says it is unread, with the unread dot after it. */
+/** The serif title. */
 @Composable
 private fun TitleLine(list: TaskList) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            list.title,
-            style = if (list.unread) rowTitleStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) else rowTitleStyle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        if (list.unread) UnreadDot(Modifier.padding(start = 8.dp))
-    }
+    Text(list.title, style = rowTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Small parts joined by dots; in the error colour when the pull request's checks failed. */

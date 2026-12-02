@@ -16,7 +16,6 @@ object ProjectOverview {
         val working: Int,
         /** Threads that are not resolved, archived or failed. */
         val open: Int,
-        val unread: Boolean,
         val lastActivityAt: String?,
     )
 
@@ -24,7 +23,6 @@ object ProjectOverview {
         val id: String,
         val title: String,
         val state: SessionState,
-        val unread: Boolean,
         val url: String?,
         val updatedAt: String?,
     ) {
@@ -38,7 +36,6 @@ object ProjectOverview {
                 seq = 0,
                 updatedAt = updatedAt ?: "",
                 tasks = emptyList(),
-                unread = unread,
             )
     }
 
@@ -54,7 +51,6 @@ object ProjectOverview {
                 waiting = states.count { it == SessionState.Waiting },
                 working = states.count { it == SessionState.Running },
                 open = states.count { it != SessionState.Done && it != SessionState.Ended },
-                unread = p.hasUnread || snapshot.threads.any { it.project.id == p.id && unread(snapshot, it) },
                 lastActivityAt = p.lastActivityAt,
             )
         }.sortedWith(
@@ -77,17 +73,11 @@ object ProjectOverview {
                 id = t.id,
                 title = bound.firstNotNullOfOrNull { it.stepsTitle } ?: t.title ?: t.project.name,
                 state = stateOf(t, sessions),
-                // The thread's flag only (see RemoteThreads.withDetails), unless marked read here.
-                unread = unread(snapshot, t),
                 url = t.sessionIds.firstOrNull()?.let { RemoteThreads.sessionUrl(it) },
                 updatedAt = t.updatedAt,
             )
         }.sortedWith(compareBy<Thread> { ORDER.indexOf(it.state) }.thenByDescending { millis(it.updatedAt) ?: 0L })
     }
-
-    /** claude.ai's unread flag of [thread], unless it was marked read on this phone since. */
-    private fun unread(snapshot: RemoteSnapshot, thread: RemoteThread): Boolean =
-        thread.hasUnread && !RemoteThreads.seenHere(snapshot, RemoteThreads.KEY_PREFIX + thread.id, thread.updatedAt)
 
     private val ORDER = listOf(SessionState.Waiting, SessionState.Running, SessionState.Idle, SessionState.Done, SessionState.Ended)
 

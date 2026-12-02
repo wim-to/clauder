@@ -162,7 +162,6 @@
     <string name="activity_push_failed">git push failed</string>
     <string name="activity_rate_limited">Paused by a rate limit until %1$s</string>
     <string name="activity_rate_limited_plain">Paused by a rate limit</string>
-    <string name="unread_marker">Not read yet</string>
     <string name="model_effort">%1$s effort</string>
     <string name="model_plan_mode">Plan mode</string>
     <string name="channel_live">Live connection</string>
@@ -191,11 +190,9 @@
     <string name="tasks_error_title">Couldn’t reach claude.ai</string>
     <string name="tasks_error_body">Check your internet connection. If it keeps failing, sign in again in Settings.</string>
     <string name="action_retry">Retry</string>
-    <string name="action_mark_read">Mark as read</string>
     <string name="resolved_done">Resolved</string>
     <string name="action_undo">Undo</string>
     <string name="row_more_actions">More actions</string>
-    <string name="mark_read_local_only">Marked as read here only. claude.ai didn’t respond.</string>
     <string name="tasks_section_your_turn">Your turn</string>
     <string name="tasks_section_working">Working</string>
     <string name="tasks_section_earlier">Earlier today</string>

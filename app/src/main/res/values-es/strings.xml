@@ -165,7 +165,6 @@
     <string name="activity_push_failed">git push falló</string>
     <string name="activity_rate_limited">En pausa por un límite de uso hasta las %1$s</string>
     <string name="activity_rate_limited_plain">En pausa por un límite de uso</string>
-    <string name="unread_marker">Aún sin leer</string>
     <string name="model_effort">esfuerzo %1$s</string>
     <string name="model_plan_mode">Modo plan</string>
     <string name="channel_live">Conexión en directo</string>
@@ -196,11 +195,9 @@
     <string name="tasks_error_title">No se puede conectar con claude.ai</string>
     <string name="tasks_error_body">Comprueba tu conexión a internet. Si sigue fallando, vuelve a iniciar sesión en Ajustes.</string>
     <string name="action_retry">Reintentar</string>
-    <string name="action_mark_read">Marcar como leído</string>
     <string name="resolved_done">Resuelto</string>
     <string name="action_undo">Deshacer</string>
     <string name="row_more_actions">Más acciones</string>
-    <string name="mark_read_local_only">Marcado como leído solo aquí. claude.ai no respondió.</string>
     <string name="tasks_section_your_turn">Tu turno</string>
     <string name="tasks_section_working">Trabajando</string>
     <string name="tasks_section_earlier">Hoy</string>

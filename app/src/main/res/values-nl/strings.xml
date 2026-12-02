@@ -155,7 +155,6 @@
     <string name="activity_push_failed">git push mislukt</string>
     <string name="activity_rate_limited">Gepauzeerd door een limiet tot %1$s</string>
     <string name="activity_rate_limited_plain">Gepauzeerd door een limiet</string>
-    <string name="unread_marker">Nog niet gelezen</string>
     <string name="model_effort">inspanning %1$s</string>
     <string name="model_plan_mode">Planmodus</string>
     <string name="channel_live">Live verbinding</string>
@@ -184,11 +183,9 @@
     <string name="tasks_error_title">Kan claude.ai niet bereiken</string>
     <string name="tasks_error_body">Controleer je internetverbinding. Lukt het nog steeds niet, log dan opnieuw in via Instellingen.</string>
     <string name="action_retry">Opnieuw proberen</string>
-    <string name="action_mark_read">Markeer gelezen</string>
     <string name="resolved_done">Opgelost</string>
     <string name="action_undo">Ongedaan maken</string>
     <string name="row_more_actions">Meer acties</string>
-    <string name="mark_read_local_only">Alleen hier als gelezen gemarkeerd. claude.ai reageerde niet.</string>
     <string name="tasks_section_your_turn">Jouw beurt</string>
     <string name="tasks_section_working">Bezig</string>
     <string name="tasks_section_earlier">Eerder vandaag</string>

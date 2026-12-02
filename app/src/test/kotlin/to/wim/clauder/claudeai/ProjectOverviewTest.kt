@@ -1,7 +1,6 @@
 package to.wim.clauder.claudeai
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,28 +43,9 @@ class ProjectOverviewTest {
         assertEquals(1, busyRow.waiting)
         assertEquals(1, busyRow.working)
         assertEquals(2, busyRow.open)
-        assertTrue(busyRow.unread)
         val quietRow = ProjectOverview.project(snapshot, "chan_q")!!
         assertEquals(0, quietRow.waiting)
         assertEquals(1, quietRow.open)
-        assertEquals(false, quietRow.unread)
-    }
-
-    @Test
-    fun `a project is unread when one of its threads is`() {
-        assertTrue(ProjectOverview.project(snapshot, "chan_a")!!.unread)
-    }
-
-    @Test
-    fun `a read thread has no dot, even when its session's own flag still says unread`() {
-        val read = snapshot.copy(
-            threads = listOf(thread("r1", quiet, "resolved", listOf("session_seen"))),
-            sessions = listOf(RemoteSession("session_seen", "Seen", "idle", "completed", null, null, null, null, unread = true)),
-        )
-        assertEquals(false, ProjectOverview.threads(read, "chan_q").single().unread)
-        assertEquals(false, ProjectOverview.project(read, "chan_q")!!.unread)
-        val unread = read.copy(threads = read.threads.map { it.copy(hasUnread = true) })
-        assertTrue(ProjectOverview.threads(unread, "chan_q").single().unread)
     }
 
     @Test
@@ -85,24 +65,9 @@ class ProjectOverviewTest {
     }
 
     @Test
-    fun `a thread marked read on the phone loses its dot on the project page until it changes`() {
+    fun `a thread row carries the thread's key and state for the row actions`() {
         val row = ProjectOverview.threads(snapshot, "chan_a").single().row
         assertEquals("claudeai:a1", row.key)
-        assertTrue(row.unread)
-        val marked = RemoteThreads.markSeen(snapshot, row)
-        assertFalse(ProjectOverview.threads(marked, "chan_a").single().unread)
-        assertFalse(ProjectOverview.project(marked, "chan_a")!!.unread)
-        // The mark lasts while claude.ai still says unread, also for a thread the Sessions screen doesn't show.
-        assertEquals(marked.seen, RemoteThreads.stillSeen(marked.seen, RemoteThreads.unreadMarks(marked)))
-        val newer = marked.copy(threads = marked.threads.map { if (it.id == "a1") it.copy(updatedAt = "2026-12-02T12:00:00Z") else it })
-        assertTrue(ProjectOverview.threads(newer, "chan_a").single().unread)
-    }
-
-    @Test
-    fun `an idle thread marked read is kept marked after a sync`() {
-        val idle = snapshot.copy(threads = snapshot.threads + thread("q3", quiet, "idle", at = "2026-12-02T10:00:00Z", unread = true))
-        val row = ProjectOverview.threads(idle, "chan_q").first { it.id == "q3" }.row
-        val marked = RemoteThreads.markSeen(idle, row)
-        assertEquals(mapOf("claudeai:q3" to "2026-12-02T10:00:00Z"), RemoteThreads.stillSeen(marked.seen, RemoteThreads.unreadMarks(marked)))
+        assertEquals(SessionState.Waiting, row.state)
     }
 }

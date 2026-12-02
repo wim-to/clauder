@@ -49,19 +49,17 @@ import to.wim.clauder.tasks.TaskList
 
 @StringRes
 internal fun rowActionLabel(action: RowAction): Int = when (action) {
-    RowAction.MarkRead -> R.string.action_mark_read
     RowAction.Close -> R.string.action_resolve
 }
 
 @DrawableRes
 private fun rowActionIcon(action: RowAction): Int = when (action) {
-    RowAction.MarkRead -> R.drawable.ic_done_all
     RowAction.Close -> R.drawable.ic_check_circle
 }
 
 /**
- * A session row that a swipe to the right marks as read and a swipe to the left resolves (see
- * [RowActions]). While it moves, the action shows behind it on its own colour. [shape] is the row's.
+ * A session row that a swipe to the left resolves (see [RowActions]). While it moves, the action
+ * shows behind it on its own colour. [shape] is the row's.
  */
 @Composable
 internal fun SwipeActions(
@@ -71,9 +69,8 @@ internal fun SwipeActions(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val right = RowActions.swipeRight(list)
     val left = RowActions.swipeLeft(list)
-    if (right == null && left == null) {
+    if (left == null) {
         Box(modifier) { content() }
         return
     }
@@ -82,29 +79,22 @@ internal fun SwipeActions(
     SwipeToDismissBox(
         state = state,
         modifier = modifier,
-        enableDismissFromStartToEnd = right != null,
-        enableDismissFromEndToStart = left != null,
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = true,
         onDismiss = { value ->
-            val action = if (value == SwipeToDismissBoxValue.StartToEnd) right else left
-            action?.let { onAction(list, it) }
-            // The row stays where it is: marking read only drops its dot, and a resolved row hides
-            // while its Undo shows. Slide it back for when it returns.
+            if (value == SwipeToDismissBoxValue.EndToStart) onAction(list, left)
+            // A resolved row hides while its Undo shows. Slide it back for when it returns.
             scope.launch { state.reset() }
         },
         backgroundContent = {
             val direction = state.dismissDirection
-            val action = when (direction) {
-                SwipeToDismissBoxValue.StartToEnd -> right
-                SwipeToDismissBoxValue.EndToStart -> left
-                SwipeToDismissBoxValue.Settled -> null
-            } ?: return@SwipeToDismissBox
-            val (container, onContainer) = when (action) {
-                RowAction.MarkRead -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-                RowAction.Close -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-            }
+            if (direction != SwipeToDismissBoxValue.EndToStart) return@SwipeToDismissBox
+            val action = left
+            val container = MaterialTheme.colorScheme.primaryContainer
+            val onContainer = MaterialTheme.colorScheme.onPrimaryContainer
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = if (direction == SwipeToDismissBoxValue.StartToEnd) Arrangement.Start else Arrangement.End,
+                horizontalArrangement = Arrangement.End,
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(shape)
@@ -181,8 +171,7 @@ internal class RowActionHandler(val closing: Set<String>, val onAction: (TaskLis
 
 /**
  * The row actions of a screen that shows its messages in [snackbar], the same on every screen with
- * session or thread rows. Mark as read goes to claude.ai at once (and says so when only Clauder
- * knows); Resolve waits until its Undo times out.
+ * session or thread rows. Resolve waits until its Undo times out.
  */
 @Composable
 internal fun rememberRowActions(app: ClauderApp, snackbar: SnackbarHostState): RowActionHandler {
@@ -191,10 +180,8 @@ internal fun rememberRowActions(app: ClauderApp, snackbar: SnackbarHostState): R
     val resolveFailed = stringResource(R.string.resolve_failed)
     val resolvedText = stringResource(R.string.resolved_done)
     val undoText = stringResource(R.string.action_undo)
-    val markReadLocal = stringResource(R.string.mark_read_local_only)
     val onAction: (TaskList, RowAction) -> Unit = { list, action ->
         when (action) {
-            RowAction.MarkRead -> scope.launch { if (!app.markRead(list)) snackbar.showSnackbar(markReadLocal) }
             RowAction.Close -> scope.launch {
                 closing = closing + list.key
                 // A new Undo replaces the one showing, which then goes ahead.

@@ -2,6 +2,14 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-02: Unread dots and Mark as read removed; open threads stay on Sessions
+
+The unread dots still stuck after 0.4.1, and Wim asked to remove them: they served nothing. Mark as
+read went with them (it only existed to clear a dot), including its guessed claude.ai calls and the
+local read marks. Open threads between turns (claude.ai "idle", not resolved) now show on the Sessions
+screen under Earlier today or Older, so a thread that isn't closed never disappears; notifications and
+widgets still only cover threads that wait or work.
+
 ## 2026-12-02: Re-read thread lists while something is unread
 
 Unread dots on project threads didn't go away after Wim read the thread in the Claude app. Clauder
