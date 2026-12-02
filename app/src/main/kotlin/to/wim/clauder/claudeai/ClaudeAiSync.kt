@@ -15,6 +15,11 @@ data class RemoteSnapshot(
     val organization: String,
     val projects: List<RemoteProject> = emptyList(),
     val sessions: List<RemoteSession> = emptyList(),
+    /**
+     * Sessions marked resolved on this phone: session id (without its kind prefix) to its
+     * `last_event_at` then. Such a session shows no row until claude.ai reports a newer event.
+     */
+    val dismissed: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -70,11 +75,22 @@ object ClaudeAiSync {
      */
     suspend fun resolve(calls: ClaudeAiCalls, organization: String?, key: String): RemoteSnapshot? {
         val current = snapshotFlow.value ?: return null
-        val thread = RemoteThreads.threadFor(current, key) ?: return null
         calls.organization = organization ?: current.organization
-        val answer = calls.patch(ClaudeAi.Paths.thread(thread.project.id, thread.id), RemoteThreads.RESOLVE_BODY)
-        if (!answer.ok) return null
-        return snapshotFlow.updateAndGet { now -> now?.let { RemoteThreads.resolved(it, thread.id) } }
+        val sessionId = RemoteThreads.sessionIdOf(key)
+        val thread = RemoteThreads.threadFor(current, key)
+        val target = thread?.let { it.project.id to it.id }
+            ?: sessionId?.let { id -> calls.get(ClaudeAi.Paths.session(id)).takeIf { it.ok }?.let { RemoteThreads.bindingOf(it.body) } }
+        if (target != null) {
+            val answer = calls.patch(ClaudeAi.Paths.thread(target.first, target.second), RemoteThreads.RESOLVE_BODY)
+            if (!answer.ok) return null
+        } else if (sessionId == null || current.sessions.none { RemoteThreads.sameSession(it.id, sessionId) }) {
+            return null
+        }
+        // A plain session (no thread to resolve on claude.ai) is only set aside on this phone.
+        val sessions = thread?.sessionIds.orEmpty() + listOfNotNull(sessionId)
+        return snapshotFlow.updateAndGet { now ->
+            now?.let { s -> RemoteThreads.dismiss(target?.let { RemoteThreads.resolved(s, it.second) } ?: s, sessions) }
+        }
     }
 
     /**
@@ -95,7 +111,8 @@ object ClaudeAiSync {
             if (answer.ok) RemoteThreads.threads(answer.body, project) else emptyList()
         }
         val sessions = sessions(calls, reuse ?: previous?.takeIf { it.organization == organization }, nowMillis)
-        return RemoteSnapshot(threads, nowMillis, organization, projects, sessions)
+        val dismissed = RemoteThreads.stillDismissed(previous?.dismissed.orEmpty(), sessions)
+        return RemoteSnapshot(threads, nowMillis, organization, projects, sessions, dismissed)
     }
 
     /**
