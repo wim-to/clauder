@@ -214,6 +214,9 @@
     <string name="activity_blocked_plain">Der Automodus hat einen Schritt blockiert</string>
     <string name="activity_compacting">Unterhaltung wird komprimiert</string>
     <string name="activity_push_failed">git push fehlgeschlagen</string>
+    <string name="activity_rate_limited">Pausiert durch ein Nutzungslimit bis %1$s</string>
+    <string name="activity_rate_limited_plain">Pausiert durch ein Nutzungslimit</string>
+    <string name="unread_marker">Noch nicht gelesen</string>
     <string name="model_effort">Aufwand %1$s</string>
     <string name="model_plan_mode">Planmodus</string>
     <string name="channel_live">Live-Verbindung</string>

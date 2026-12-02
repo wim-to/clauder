@@ -133,8 +133,7 @@ object ClaudeAiSync {
             reads++
             val events = calls.get(ClaudeAi.Paths.sessionEvents(session.id, limit = EVENTS_LIMIT))
             if (!events.ok) return@map session
-            val progress = RemoteSessions.progress(events.body)
-            session.copy(steps = progress.steps, stepsTitle = progress.title, todos = progress.todos, progressMark = session.lastEventAt)
+            session.withProgress(RemoteSessions.progress(events.body))
         }
     }
 

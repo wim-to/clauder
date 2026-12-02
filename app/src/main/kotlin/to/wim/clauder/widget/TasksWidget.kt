@@ -234,7 +234,7 @@ class TasksWidget : GlanceAppWidget() {
                     .clickable(startIntent(ClaudeApp.openIntent(context, url))),
             ) {
                 Text(
-                    list.title,
+                    if (list.unread) "● " + list.title else list.title,
                     style = TextStyle(color = onContainer, fontSize = 15.sp, fontWeight = FontWeight.Medium),
                     maxLines = 1,
                 )

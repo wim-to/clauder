@@ -137,4 +137,96 @@ class RemoteSessionsTest {
         // The project chat's session, the done and the archived one get no row.
         assertEquals(setOf("claudeai:t1", "claudeai:session:session_plain"), rows.map { it.key }.toSet())
     }
+
+    private fun decisionCall(question: String) =
+        """{"type":"tool_use","name":"mcp__hearthbot__request_decision","input":{"question":"$question","options":[{"label":"A","consequence":"a"}],"recommended":0}}"""
+
+    private fun replyCall(text: String, outputs: String = "[]") =
+        """{"type":"tool_use","name":"mcp__hearthbot__post_message","input":{"text":${org.json.JSONObject.quote(text)},"attached_outputs":$outputs}}"""
+
+    private fun rateLimitEvent(seq: Int, status: String, resets: String) =
+        """{"event_id":"r$seq","event_type":"rate_limit_event","sequence_num":$seq,"payload":{"type":"rate_limit_event","rate_limit_info":{"status":"$status","resetsAt":$resets}}}"""
+
+    @Test
+    fun `events give the question, the reply, its page, the model and a rate limit`() {
+        val reset = now / 1000 + 3600
+        val body = """{"data":[
+            {"event_id":"m","event_type":"assistant","sequence_num":1,"payload":{"type":"assistant","message":{"model":"claude-opus-5-5","content":[]}}},
+            {"event_id":"d","event_type":"message","sequence_num":2,"payload":{"type":"assistant","message":{"content":[${decisionCall("Merge now or wait?")}]}}},
+            {"event_id":"p","event_type":"message","sequence_num":3,"payload":{"type":"assistant","message":{"content":[${replyCall(
+                "**PR is open:** [#70](https://github.com/x/y/pull/70).\n\nMore text.",
+                """[{"kind":"file","ref":"/mnt/project-files/a.md"},{"kind":"link","ref":"https://github.com/x/y/pull/70","title":"PR #70"}]""",
+            )}]}}},
+            ${rateLimitEvent(4, "rejected", reset.toString())}
+        ]}"""
+        val progress = RemoteSessions.progress(body)
+        assertEquals("Merge now or wait?", progress.question)
+        assertEquals("PR is open: #70. More text.", progress.reply)
+        assertEquals("https://github.com/x/y/pull/70", progress.link)
+        assertEquals("PR #70", progress.linkTitle)
+        assertEquals("claude-opus-5-5", progress.model)
+        assertEquals(reset * 1000, progress.rateLimitUntil)
+    }
+
+    @Test
+    fun `a later allowed rate limit event lifts the pause, and resets read in any unit`() {
+        val iso = "\"2026-12-02T11:00:00Z\""
+        assertEquals(now + 3_600_000, RemoteSessions.progress("""{"data":[${rateLimitEvent(1, "rejected", iso)}]}""").rateLimitUntil)
+        assertEquals(now, RemoteSessions.progress("""{"data":[${rateLimitEvent(1, "rejected", now.toString())}]}""").rateLimitUntil)
+        val lifted = """{"data":[${rateLimitEvent(1, "rejected", iso)},${rateLimitEvent(2, "allowed", iso)}]}"""
+        assertNull(RemoteSessions.progress(lifted).rateLimitUntil)
+        val session = RemoteSessions.sessions(list).first().copy(rateLimitUntil = now + 1)
+        assertTrue(session.rateLimited(now))
+        assertTrue(!session.rateLimited(now + 1))
+    }
+
+    @Test
+    fun `only links and published pages are opened from a reply`() {
+        assertNull(RemoteSessions.outputLink(org.json.JSONArray("""[{"kind":"file","ref":"https://x"},{"kind":"link","ref":"http://x"}]""")))
+        assertEquals("https://a" to null, RemoteSessions.outputLink(org.json.JSONArray("""[{"kind":"frame","ref":"https://a"}]""")))
+    }
+
+    @Test
+    fun `rows show the open decision, else the reply, and carry unread, page, model and pause`() = runBlocking {
+        val decisionThreads = """{"sections":[{"status":"needs_input","count":1,"data":[{"id":"t1","thread_status":"needs_input",
+            "has_unread":true,"open_decisions":[{"id":"cmsg_d"}],
+            "created_at":"2026-12-02T09:00:00Z","bound_sessions":[{"id":"session_bound","title":"Thread title"}]}]}]}"""
+        val replyEvents = """{"data":[
+            {"event_id":"d","event_type":"message","sequence_num":1,"payload":{"content":[${decisionCall("Which colour?")}]}},
+            {"event_id":"p","event_type":"message","sequence_num":2,"payload":{"content":[${replyCall("Pick a colour on the card.", """[{"kind":"link","ref":"https://p"}]""")}]}},
+            {"event_id":"m","event_type":"assistant","sequence_num":3,"payload":{"message":{"model":"claude-sonnet-5-5"}}},
+            ${rateLimitEvent(4, "rejected", (now / 1000 + 600).toString())}
+        ]}"""
+        val listUnread = list.replace(""""id":"session_plain",""", """"id":"session_plain","unread":true,""")
+        val calls = object : ClaudeAiCalls {
+            override var organization: String? = "org"
+            override suspend fun get(path: String): CallResult = when {
+                path.startsWith("v1/code/channels?") -> CallResult(200, project)
+                path.contains("/threads") -> CallResult(200, decisionThreads)
+                path.startsWith("v1/code/sessions?") -> CallResult(200, listUnread)
+                path.contains("/events") -> CallResult(200, replyEvents)
+                else -> CallResult(404, "")
+            }
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        }
+        val snapshot = ClaudeAiSync.read(calls, "org", now)!!
+        val rows = RemoteThreads.overlay(emptyList(), snapshot)
+        val thread = rows.single { it.key == "claudeai:t1" }
+        assertEquals(SessionState.Waiting, thread.state)
+        assertEquals("Which colour?", thread.need)
+        assertTrue(thread.unread)
+        assertEquals("https://p", thread.link)
+        assertEquals("claude-sonnet-5-5", thread.model)
+        assertEquals(to.wim.clauder.tasks.Doing.Kind.RateLimited, thread.doing?.kind)
+        assertEquals("Line session_bound", thread.summary)
+        // A plain session has no decision cards: it shows the reply, and its own unread flag.
+        val plain = rows.single { it.key == "claudeai:session:session_plain" }
+        assertEquals("Pick a colour on the card.", plain.need)
+        assertTrue(plain.unread)
+        // With the decision answered, the thread shows the reply instead.
+        val answered = snapshot.copy(threads = snapshot.threads.map { it.copy(openDecisions = 0) })
+        assertEquals("Pick a colour on the card.", RemoteThreads.overlay(emptyList(), answered).single { it.key == "claudeai:t1" }.need)
+        // All of it survives a restart.
+        assertEquals(snapshot.copy(dismissed = snapshot.dismissed), RemoteThreads.snapshotFromJson(RemoteThreads.snapshotToJson(snapshot)))
+    }
 }
