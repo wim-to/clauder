@@ -210,7 +210,7 @@ class RemoteSessionsTest {
             override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
         }
         val snapshot = ClaudeAiSync.read(calls, "org", now)!!
-        val rows = RemoteThreads.overlay(emptyList(), snapshot)
+        val rows = RemoteThreads.rows(snapshot)
         val thread = rows.single { it.key == "claudeai:t1" }
         assertEquals(SessionState.Waiting, thread.state)
         assertEquals("Which colour?", thread.need)
@@ -225,7 +225,7 @@ class RemoteSessionsTest {
         assertTrue(plain.unread)
         // With the decision answered, the thread shows the reply instead.
         val answered = snapshot.copy(threads = snapshot.threads.map { it.copy(openDecisions = 0) })
-        assertEquals("Pick a colour on the card.", RemoteThreads.overlay(emptyList(), answered).single { it.key == "claudeai:t1" }.need)
+        assertEquals("Pick a colour on the card.", RemoteThreads.rows(answered).single { it.key == "claudeai:t1" }.need)
         // All of it survives a restart.
         assertEquals(snapshot.copy(dismissed = snapshot.dismissed), RemoteThreads.snapshotFromJson(RemoteThreads.snapshotToJson(snapshot)))
     }
