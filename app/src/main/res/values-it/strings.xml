@@ -75,6 +75,7 @@
     <string name="tasks_section_inactive">Inattive</string>
     <string name="tasks_section_needs_input">Serve una risposta</string>
     <string name="tasks_section_running">In corso</string>
+    <string name="tasks_waiting_long">In attesa da più di un giorno</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d sessione inattiva</item>
         <item quantity="other">%d sessioni inattive</item>

@@ -110,7 +110,8 @@ data class TaskList(
         return if (next == state) this else copy(state = next)
     }
 
-    private fun updatedMillis(): Long? = parseMillis(updatedAt)
+    /** When the session last did something, if [updatedAt] can be read. */
+    fun updatedMillis(): Long? = parseMillis(updatedAt)
 
     /** When the reminder fires, if it is still ahead at [nowMillis]. */
     fun wakeAtMillis(nowMillis: Long): Long? = wakeAt?.let(::parseMillis)?.takeIf { it > nowMillis }

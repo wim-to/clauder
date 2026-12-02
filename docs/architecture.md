@@ -109,6 +109,10 @@ push service.
   (`SegmentBar`, one segment per step). Running is one compact bar at the top instead
   (`Row.RunningBar`, `compactRunning`): a sideways-scrolling row with each session's title, current
   step (else its summary or state), progress bar and step count; a tap opens it in the Claude app.
+  The widget keeps Running as a section. Sessions that have waited for you more than 24 hours since
+  their last activity (`updatedAt`: claude.ai's last reply or event) move to a fold at the end of
+  Needs input, "Waiting over a day" (`Board.waitingLong`, `Row.WaitingLongHeader`), which starts
+  folded on the Tasks screen; the section count includes them. The widget doesn't fold them.
   Only Inactive folds: it starts folded and opens to one-line rows (`SessionBoard.rows`). Because rows are only sessions that wait or work, it holds a session only after it went silent for 12 hours. claude.ai
   doesn't give the project's icon or colour to the session.
 - **Quick Settings tile** (`tile/ClauderTileService`): shows the same summary line when Quick

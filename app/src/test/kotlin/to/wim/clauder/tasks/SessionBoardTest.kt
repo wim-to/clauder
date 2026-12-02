@@ -174,4 +174,64 @@ class SessionBoardTest {
         )
         assertEquals(rows.size, rows.map { SessionBoard.key(it) }.toSet().size)
     }
+
+    @Test
+    fun `sessions waiting for you over a day fold apart at the end of needs input`() {
+        val now = java.time.Instant.parse("2026-12-02T12:00:00Z").toEpochMilli()
+        val fresh = list("a", 1, "2026-12-02T09:00:00Z").copy(project = "Clauder", state = SessionState.Waiting)
+        val old = list("b", 1, "2026-11-30T09:00:00Z").copy(project = "Clauder", state = SessionState.Waiting)
+        val older = list("c", 1, "2026-11-29T09:00:00Z").copy(project = "Noter", state = SessionState.Waiting)
+        val board = SessionBoard.board(listOf(fresh, old, older), now)
+        assertEquals(listOf(SessionBoard.Section("Clauder", listOf(fresh))), board.needsInput)
+        assertEquals(
+            listOf(SessionBoard.Section("Clauder", listOf(old)), SessionBoard.Section("Noter", listOf(older))),
+            board.waitingLong,
+        )
+        val needs = SessionBoard.Status.NeedsInput
+        val folded = listOf(
+            SessionBoard.Row.StatusHeader(needs, 3, open = true),
+            SessionBoard.Row.ProjectHeader(needs, "Clauder"),
+            SessionBoard.Row.Session(needs, fresh),
+            SessionBoard.Row.WaitingLongHeader(2, open = false),
+        )
+        assertEquals(folded, SessionBoard.rows(board, inactiveOpen = false, foldWaitingLong = true))
+        val open = SessionBoard.rows(board, inactiveOpen = false, foldWaitingLong = true, waitingLongOpen = true)
+        assertEquals(
+            folded.dropLast(1) + listOf(
+                SessionBoard.Row.WaitingLongHeader(2, open = true),
+                SessionBoard.Row.ProjectHeader(needs, "Clauder", waitingLong = true),
+                SessionBoard.Row.Session(needs, old),
+                SessionBoard.Row.ProjectHeader(needs, "Noter", waitingLong = true),
+                SessionBoard.Row.Session(needs, older),
+            ),
+            open,
+        )
+        assertEquals(open.size, open.map { SessionBoard.key(it) }.toSet().size)
+        // The widget doesn't fold: the long waits follow the fresh ones, grouped together.
+        assertEquals(
+            listOf(
+                SessionBoard.Row.StatusHeader(needs, 3, open = true),
+                SessionBoard.Row.ProjectHeader(needs, "Clauder"),
+                SessionBoard.Row.Session(needs, fresh),
+                SessionBoard.Row.Session(needs, old),
+                SessionBoard.Row.ProjectHeader(needs, "Noter"),
+                SessionBoard.Row.Session(needs, older),
+            ),
+            SessionBoard.rows(board, inactiveOpen = false, withInactive = false),
+        )
+    }
+
+    @Test
+    fun `only waiting sessions over a day still show the needs input title, and an unreadable time counts as recent`() {
+        val now = java.time.Instant.parse("2026-12-02T12:00:00Z").toEpochMilli()
+        val old = list("b", 1, "2026-11-30T09:00:00Z").copy(state = SessionState.Waiting)
+        val rows = SessionBoard.rows(SessionBoard.board(listOf(old), now), inactiveOpen = false, foldWaitingLong = true)
+        assertEquals(
+            listOf(SessionBoard.Row.StatusHeader(SessionBoard.Status.NeedsInput, 1, open = true), SessionBoard.Row.WaitingLongHeader(1, open = false)),
+            rows,
+        )
+        assertEquals(false, SessionBoard.waitingLong(list("x", 1, "?").copy(state = SessionState.Waiting), now))
+        // Just under a day is still fresh.
+        assertEquals(false, SessionBoard.waitingLong(list("y", 1, "2026-12-01T12:30:00Z"), now))
+    }
 }
