@@ -196,7 +196,9 @@ Clauder shows the task list of every running Claude Code session on the phone.
   shows full cards with their steps and a segmented progress bar (`SegmentBar`, one segment per
   step). On the Tasks screen Running is one compact bar at the top instead (`Row.RunningBar`,
   `compactRunning`): a sideways-scrolling row with each session's title, current step (else its
-  summary or state), progress bar and step count; a tap opens it in the Claude app. The widget keeps
+  summary or state), progress bar and step count; a tap opens it in the Claude app. A soft glow in
+  the primary colour drifts slowly behind each card (`RunningGlow`, `GlowMotion`); it stands still
+  when animations are turned off. The widget keeps
   Running as a section. Sessions that have waited for you more than 24 hours since their last
   activity (`updatedAt`: claude.ai's last reply or event) move to a fold at the end of Needs input,
   "Waiting over a day" (`Board.waitingLong`, `Row.WaitingLongHeader`), which starts folded on the
