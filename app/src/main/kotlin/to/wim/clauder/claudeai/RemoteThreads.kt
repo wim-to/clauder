@@ -145,7 +145,10 @@ object RemoteThreads {
             linkTitle = session?.linkTitle,
             model = session?.model,
             doing = session?.takeIf { it.rateLimited(nowMillis) }?.rateLimitUntil?.let { Doing.rateLimited(it) },
-            unread = (session?.unread ?: false) || (thread?.hasUnread ?: false),
+            // A project thread uses the thread's flag, which is what the Claude app's thread list
+            // shows and what reading the thread clears. Its session's own flag only clears when the
+            // session is opened on its own in Code, so it would keep the dot after the thread was read.
+            unread = if (thread != null) thread.hasUnread else session?.unread ?: false,
         )
     }
 

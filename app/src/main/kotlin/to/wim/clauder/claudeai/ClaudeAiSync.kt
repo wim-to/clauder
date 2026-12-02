@@ -95,8 +95,9 @@ object ClaudeAiSync {
 
     /**
      * One read, or null when claude.ai didn't answer the projects call for any organization. A
-     * project whose activity mark is the same as in [previous] keeps the threads read then, unless
-     * that read is older than [FULL_READ_MS].
+     * project whose activity mark and unread flag are the same as in [previous] keeps the threads
+     * read then, unless that read is older than [FULL_READ_MS]. Reading a thread changes no activity
+     * mark, so the unread flag is what makes a read thread lose its dot without waiting for that.
      */
     suspend fun read(calls: ClaudeAiCalls, savedOrganization: String?, nowMillis: Long, previous: RemoteSnapshot? = null): RemoteSnapshot? {
         val (organization, projectsBody) = projectList(calls, savedOrganization) ?: return null
@@ -104,7 +105,9 @@ object ClaudeAiSync {
         val projects = RemoteThreads.projects(projectsBody, nowMillis).take(MAX_PROJECTS)
         val threads = projects.flatMap { project ->
             val before = reuse?.projects?.firstOrNull { it.id == project.id }
-            if (before != null && project.threadsMark != null && before.threadsMark == project.threadsMark) {
+            if (before != null && project.threadsMark != null && before.threadsMark == project.threadsMark &&
+                before.hasUnread == project.hasUnread
+            ) {
                 return@flatMap reuse.threads.filter { it.project.id == project.id }.map { it.copy(project = project) }
             }
             val answer = calls.get(ClaudeAi.Paths.threads(project.id, limit = THREADS_PER_STATUS))

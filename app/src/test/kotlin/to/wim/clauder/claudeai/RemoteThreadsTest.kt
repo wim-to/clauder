@@ -269,6 +269,28 @@ class RemoteThreadsTest {
     }
 
     @Test
+    fun `a project whose unread flag changed reads its threads again`() = runBlocking {
+        var unread = true
+        val asked = mutableListOf<String>()
+        val calls = object : ClaudeAiCalls {
+            override var organization: String? = null
+            override suspend fun get(path: String): CallResult {
+                asked += path
+                val body = """{"data":[{"id":"chan_1","name":"Clauder","last_activity_at":"2026-11-23T11:00:00Z","archived_at":null,
+                    "last_message_seq":7,"has_unread":$unread}]}"""
+                return if (path.startsWith("v1/code/channels?")) CallResult(200, body) else CallResult(200, threads)
+            }
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        }
+        val first = ClaudeAiSync.read(calls, GOOD, now)!!
+        // Reading a thread in the Claude app changes no activity mark, only the unread flag.
+        unread = false
+        asked.clear()
+        ClaudeAiSync.read(calls, GOOD, now + 60_000, first)
+        assertTrue(asked.any { it.contains("/threads") })
+    }
+
+    @Test
     fun `sync tries the kept organization, then the list, and keeps the one that answers`() = runBlocking {
         val asked = mutableListOf<String>()
         val calls = object : ClaudeAiCalls {

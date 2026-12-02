@@ -63,7 +63,8 @@ object ProjectOverview {
                 id = t.id,
                 title = bound.firstNotNullOfOrNull { it.stepsTitle } ?: t.title ?: t.project.name,
                 state = stateOf(t, sessions),
-                unread = t.hasUnread || bound.any { it.unread },
+                // The thread's flag only: see RemoteThreads.withDetails.
+                unread = t.hasUnread,
                 url = t.sessionIds.firstOrNull()?.let { RemoteThreads.sessionUrl(it) },
                 updatedAt = t.updatedAt,
             )
