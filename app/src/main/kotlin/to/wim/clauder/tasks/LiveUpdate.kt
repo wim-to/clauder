@@ -115,7 +115,7 @@ data class LiveUpdate(
                 ongoing = live,
                 requestPromotion = live,
                 timeoutMs = if (finished) DONE_TIMEOUT_MS else null,
-                openUrl = list.url?.takeIf { isClaudeUrl(it) } ?: CODE_URL,
+                openUrl = openUrl(list),
                 holding = holding(list, wakeAt).takeIf { status == Status.Tasks },
                 runName = list.run?.name,
                 wakeAtMillis = wakeAt,
@@ -140,6 +140,10 @@ data class LiveUpdate(
             list.helpers > 0 -> Holding.Helpers
             else -> null
         }
+
+        /** Where opening [list] goes: its thread's claude.ai page, or Claude Code when it has none.
+         * Every row has one, also a thread with nothing to show in the shade (idle, no steps). */
+        fun openUrl(list: TaskList): String = list.url?.takeIf { isClaudeUrl(it) } ?: CODE_URL
 
         private fun isClaudeUrl(url: String): Boolean = url.startsWith("https://claude.ai/")
     }

@@ -201,7 +201,7 @@ class TasksWidget : GlanceAppWidget() {
     }
 
     private fun openAction(context: Context, list: TaskList) =
-        startIntent(ClaudeApp.openIntent(context, LiveUpdate.from(list)?.openUrl ?: ClaudeApp.safeUrl(list.url) ?: LiveUpdate.CODE_URL))
+        startIntent(ClaudeApp.openIntent(context, LiveUpdate.openUrl(list)))
 
     /** The thread's status ring, drawn in the widget's own colours. */
     @Composable
