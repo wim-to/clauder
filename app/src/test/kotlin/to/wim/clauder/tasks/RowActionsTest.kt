@@ -5,30 +5,24 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RowActionsTest {
-    private fun row(key: String = "k", state: SessionState = SessionState.Waiting, unread: Boolean = false) = TaskList(
+    private fun row(key: String = "k", state: SessionState = SessionState.Waiting) = TaskList(
         key = key, title = "Row", url = null, state = state, seq = 0, updatedAt = "2026-11-23T11:30:00Z",
-        tasks = emptyList(), unread = unread,
+        tasks = emptyList(),
     )
 
     @Test
-    fun `an unread open row offers mark as read and resolve`() {
-        val list = row(unread = true)
-        assertEquals(listOf(RowAction.MarkRead, RowAction.Close), RowActions.menu(list))
-        assertEquals(RowAction.MarkRead, RowActions.swipeRight(list))
-        assertEquals(RowAction.Close, RowActions.swipeLeft(list))
-    }
-
-    @Test
-    fun `a read row offers only resolve`() {
+    fun `an open row offers resolve`() {
         val list = row(state = SessionState.Running)
         assertEquals(listOf(RowAction.Close), RowActions.menu(list))
-        assertNull(RowActions.swipeRight(list))
+        assertEquals(RowAction.Close, RowActions.swipeLeft(list))
+        assertEquals(listOf(RowAction.Close), RowActions.menu(row(state = SessionState.Idle)))
     }
 
     @Test
     fun `a finished row can't be resolved again`() {
         assertEquals(emptyList<RowAction>(), RowActions.menu(row(state = SessionState.Done)))
-        assertEquals(listOf(RowAction.MarkRead), RowActions.menu(row(state = SessionState.Ended, unread = true)))
+        assertEquals(emptyList<RowAction>(), RowActions.menu(row(state = SessionState.Ended)))
+        assertNull(RowActions.swipeLeft(row(state = SessionState.Done)))
     }
 
     @Test

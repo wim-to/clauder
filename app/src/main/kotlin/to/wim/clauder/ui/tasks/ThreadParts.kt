@@ -119,18 +119,6 @@ internal fun activityLine(list: TaskList, nowMillis: Long): String? {
     ).joinToString(" · ").ifEmpty { null }
 }
 
-/** claude.ai's "not read yet": a small dot in the primary colour after the title. */
-@Composable
-internal fun UnreadDot(modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.unread_marker)
-    Box(
-        modifier
-            .size(8.dp)
-            .background(MaterialTheme.colorScheme.primary, CircleShape)
-            .semantics { contentDescription = label },
-    )
-}
-
 /** Claude Code's own tasks under a project thread's steps, folded away by default. */
 @Composable
 internal fun TaskDetails(tasks: List<TaskItem>) {

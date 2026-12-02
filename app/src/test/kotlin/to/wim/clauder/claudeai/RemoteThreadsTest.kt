@@ -158,6 +158,18 @@ class RemoteThreadsTest {
     }
 
     @Test
+    fun `an open thread between turns shows on the Sessions screen, not in notifications`() {
+        val idle = listOf(thread("idle", "session_9"))
+        val sessions = listOf(session("session_9", "completed"))
+        assertEquals(emptyList<TaskList>(), RemoteThreads.rows(idle, now, sessions))
+        val shown = RemoteThreads.rows(idle, now, sessions, includeIdle = true)
+        assertEquals(listOf("claudeai:t9"), shown.map { it.key })
+        assertEquals(SessionState.Idle, shown.single().state)
+        // Resolved stays out either way.
+        assertEquals(emptyList<TaskList>(), RemoteThreads.rows(listOf(thread("resolved", "session_9")), now, sessions, includeIdle = true))
+    }
+
+    @Test
     fun `a resolved thread stays hidden whatever its session says`() {
         val rows = RemoteThreads.rows(listOf(thread("resolved", "session_9")), now, listOf(session("session_9", "review_ready")))
         assertEquals(emptyList<TaskList>(), rows)
@@ -294,38 +306,6 @@ class RemoteThreadsTest {
         asked.clear()
         ClaudeAiSync.read(calls, GOOD, now + 60_000, first)
         assertTrue(asked.any { it.contains("/threads") })
-    }
-
-    @Test
-    fun `a project keeps checking its threads while one is unread, even with no other change`() = runBlocking {
-        // The project flag stays true (the project chat is unread), so only the thread's own flag
-        // can show that the thread was read in the Claude app.
-        val marked = """{"data":[{"id":"chan_1","name":"Clauder","last_activity_at":"2026-11-23T11:00:00Z","archived_at":null,
-            "last_message_seq":7,"has_unread":true}]}"""
-        var threadUnread = true
-        val asked = mutableListOf<String>()
-        val calls = object : ClaudeAiCalls {
-            override var organization: String? = null
-            override suspend fun get(path: String): CallResult {
-                asked += path
-                val list = """{"sections":[{"status":"idle","data":[{"id":"t1","thread_status":"idle","has_unread":$threadUnread,
-                    "last_reply_at":"2026-11-23T10:00:00Z","bound_sessions":[]}]}]}"""
-                return if (path.startsWith("v1/code/channels?")) CallResult(200, marked) else CallResult(200, list)
-            }
-            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
-        }
-        val first = ClaudeAiSync.read(calls, GOOD, now)!!
-        assertTrue(first.threads.single().hasUnread)
-        threadUnread = false
-        asked.clear()
-        val second = ClaudeAiSync.read(calls, GOOD, now + 60_000, first)!!
-        assertTrue(asked.any { it.startsWith("v1/code/channels/chan_1/threads?") })
-        assertFalse(second.threads.single().hasUnread)
-        // Nothing unread any more: the list is kept until it is FULL_READ_MS old.
-        asked.clear()
-        val third = ClaudeAiSync.read(calls, GOOD, now + 120_000, second)!!
-        assertFalse(asked.any { it.startsWith("v1/code/channels/chan_1/threads?") })
-        assertEquals(now + 60_000, third.readAt[RemoteThreads.THREADS_READ_MARK + "chan_1"])
     }
 
     @Test

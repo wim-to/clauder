@@ -21,11 +21,6 @@ data class RemoteSnapshot(
      * `last_event_at` then. Such a session shows no row until claude.ai reports a newer event.
      */
     val dismissed: Map<String, String> = emptyMap(),
-    /**
-     * Rows marked as read on this phone: row key to the row's `updatedAt` then. Such a row shows
-     * no unread dot until it changes again.
-     */
-    val seen: Map<String, String> = emptyMap(),
     /** The pull requests rows link to, by [PrRef.key], as claude.ai last reported them. */
     val pullRequests: Map<String, to.wim.clauder.tasks.PullRequest> = emptyMap(),
     /** When a pull request ("pr:" + key) or a project's pull request list ("list:" + project id)
@@ -108,19 +103,6 @@ object ClaudeAiSync {
     }
 
     /**
-     * Marks the row [list] as read: on claude.ai with its own mark-read calls (each session behind
-     * the row, and the thread in its project), as the Claude app does, and on this phone right away
-     * (see [RemoteSnapshot.seen]). Returns the snapshot to save (null without one) and whether
-     * claude.ai accepted at least one call.
-     */
-    suspend fun markRead(calls: ClaudeAiCalls, organization: String?, list: TaskList): Pair<RemoteSnapshot?, Boolean> {
-        val current = snapshotFlow.value ?: return null to false
-        calls.organization = organization ?: current.organization
-        val accepted = MarkRead.calls(current, list.key).map { (path, body) -> calls.post(path, body).ok }.any { it }
-        return snapshotFlow.updateAndGet { now -> now?.let { RemoteThreads.markSeen(it, list) } } to accepted
-    }
-
-    /**
      * One read, or null when claude.ai didn't answer the projects call for any organization. A
      * project keeps the threads read before when [RemoteThreads.keepsThreads] says nothing in it can
      * have changed; otherwise its thread list is read again.
@@ -139,7 +121,7 @@ object ClaudeAiSync {
             val before = same?.projects?.firstOrNull { it.id == project.id }
             val kept = same?.threads.orEmpty().filter { it.project.id == project.id }
             val readAt = same?.readAt?.get(mark)
-            if (newcomers.isEmpty() && RemoteThreads.keepsThreads(before, project, kept, readAt, nowMillis)) {
+            if (newcomers.isEmpty() && RemoteThreads.keepsThreads(before, project, readAt, nowMillis)) {
                 threadReads[mark] = readAt!!
                 return@flatMap kept.map { it.copy(project = project) }
             }
@@ -158,10 +140,7 @@ object ClaudeAiSync {
             pullRequests = same?.pullRequests.orEmpty(), readAt = same?.readAt.orEmpty(),
         )
         val fresh = ClaudeAiExtras.read(calls, listed, nowMillis)
-        return fresh.copy(
-            seen = RemoteThreads.stillSeen(previous?.seen.orEmpty(), RemoteThreads.unreadMarks(fresh)),
-            readAt = fresh.readAt + threadReads,
-        )
+        return fresh.copy(readAt = fresh.readAt + threadReads)
     }
 
     /**

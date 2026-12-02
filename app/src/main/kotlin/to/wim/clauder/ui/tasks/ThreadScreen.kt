@@ -74,12 +74,11 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
             value = System.currentTimeMillis()
         }
     }
-    val sessions = remember(remote) { RemoteThreads.rows(remote) }
+    val sessions = remember(remote) { RemoteThreads.rows(remote, includeIdle = true) }
     val list = sessions.firstOrNull { it.key == key }?.shown(now)
     val muted by app.store.muted.collectAsState(emptySet())
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    val markReadLocal = stringResource(R.string.mark_read_local_only)
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -123,7 +122,6 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
                     AskCard(
                         list,
                         onAnswer = { ClaudeApp.open(context, openUrl(list)) },
-                        onMarkRead = { scope.launch { if (!app.markRead(list)) snackbar.showSnackbar(markReadLocal) } },
                     )
                 } else {
                     val about = listOfNotNull(list.current?.subject?.takeIf { list.state == SessionState.Running }, list.summary, activityLine(list, now))
@@ -164,17 +162,14 @@ private fun Hero(list: TaskList, now: Long) {
                 },
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(list.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
-            if (list.unread) UnreadDot(Modifier.padding(start = 12.dp))
-        }
+        Text(list.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         list.group?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
-/** What Claude asks, with the way to answer it (in the Claude app) and Mark as read while unread. */
+/** What Claude asks, with the way to answer it (in the Claude app). */
 @Composable
-private fun AskCard(list: TaskList, onAnswer: () -> Unit, onMarkRead: () -> Unit) {
+private fun AskCard(list: TaskList, onAnswer: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier
@@ -187,10 +182,7 @@ private fun AskCard(list: TaskList, onAnswer: () -> Unit, onMarkRead: () -> Unit
         Text(stringResource(R.string.thread_claude_asks), style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
         val ask = list.need ?: list.summary ?: stringResource(stateLabelRes(list))
         Text(ask, style = MaterialTheme.typography.bodyLarge, color = colors.onPrimaryContainer)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onAnswer) { Text(stringResource(R.string.action_answer)) }
-            if (list.unread) OutlinedButton(onClick = onMarkRead) { Text(stringResource(R.string.action_mark_read)) }
-        }
+        Button(onClick = onAnswer) { Text(stringResource(R.string.action_answer)) }
     }
 }
 

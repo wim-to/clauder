@@ -187,7 +187,7 @@ class RemoteSessionsTest {
     }
 
     @Test
-    fun `rows show the open decision, else the reply, and carry unread, page, model and pause`() = runBlocking {
+    fun `rows show the open decision, else the reply, and carry page, model and pause`() = runBlocking {
         val decisionThreads = """{"sections":[{"status":"needs_input","count":1,"data":[{"id":"t1","thread_status":"needs_input",
             "has_unread":true,"open_decisions":[{"id":"cmsg_d"}],
             "created_at":"2026-12-02T09:00:00Z","bound_sessions":[{"id":"session_bound","title":"Thread title"}]}]}]}"""
@@ -214,21 +214,13 @@ class RemoteSessionsTest {
         val thread = rows.single { it.key == "claudeai:t1" }
         assertEquals(SessionState.Waiting, thread.state)
         assertEquals("Which colour?", thread.need)
-        assertTrue(thread.unread)
         assertEquals("https://p", thread.link)
         assertEquals("claude-sonnet-5-5", thread.model)
         assertEquals(to.wim.clauder.tasks.Doing.Kind.RateLimited, thread.doing?.kind)
         assertEquals("Line session_bound", thread.summary)
-        // A plain session has no decision cards: it shows the reply, and its own unread flag.
+        // A plain session has no decision cards: it shows the reply.
         val plain = rows.single { it.key == "claudeai:session:session_plain" }
         assertEquals("Pick a colour on the card.", plain.need)
-        assertTrue(plain.unread)
-        // A thread that was read has no dot, even when its session's own flag still says unread.
-        val read = snapshot.copy(
-            threads = snapshot.threads.map { it.copy(hasUnread = false) },
-            sessions = snapshot.sessions.map { it.copy(unread = true) },
-        )
-        assertEquals(false, RemoteThreads.rows(read).single { it.key == "claudeai:t1" }.unread)
         // With the decision answered, the thread shows the reply instead.
         val answered = snapshot.copy(threads = snapshot.threads.map { it.copy(openDecisions = 0) })
         assertEquals("Pick a colour on the card.", RemoteThreads.rows(answered).single { it.key == "claudeai:t1" }.need)

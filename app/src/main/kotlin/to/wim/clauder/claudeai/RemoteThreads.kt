@@ -160,18 +160,15 @@ object RemoteThreads {
             pr = (thread?.prKey ?: session?.prRef)?.let { pullRequests[it] },
             outputs = thread?.outputs.orEmpty().filter { it.url != session?.link },
             doing = session?.takeIf { it.rateLimited(nowMillis) }?.rateLimitUntil?.let { Doing.rateLimited(it) },
-            // A project thread uses the thread's flag, which is what the Claude app's thread list
-            // shows and what reading the thread clears. Its session's own flag only clears when the
-            // session is opened on its own in Code, so it would keep the dot after the thread was read.
-            unread = if (thread != null) thread.hasUnread else session?.unread ?: false,
         )
     }
 
     /**
      * The rows claude.ai's view gives, as fetched at [fetchedAtMillis]: each project thread that
-     * waits for the person or is working, and each plain Code session (not bound to a project
-     * thread, not a project's own chat) that does, unless it was set aside on the phone
-     * ([dismissed]) and has no newer event since. Newest first.
+     * waits for the person or is working (with [includeIdle] also each open thread between turns,
+     * for the Sessions screen), and each plain Code session (not bound to a project thread, not a
+     * project's own chat) that does, unless it was set aside on the phone ([dismissed]) and has no
+     * newer event since. Newest first. Notifications and widgets leave idle threads out.
      */
     fun rows(
         threads: List<RemoteThread>,
@@ -180,12 +177,13 @@ object RemoteThreads {
         projects: List<RemoteProject> = emptyList(),
         dismissed: Map<String, String> = emptyMap(),
         pullRequests: Map<String, PullRequest> = emptyMap(),
+        includeIdle: Boolean = false,
     ): List<TaskList> {
         val sessionById = sessions.associateBy { id(it.id) }
         val added = threads
             .map { t -> t to t.sessionIds.mapNotNull { sessionById[id(it)] } }
             .map { (t, bound) -> Triple(t, bound, threadState(t, bound)) }
-            .filter { (_, _, state) -> state == SessionState.Waiting || state == SessionState.Running }
+            .filter { (_, _, state) -> state == SessionState.Waiting || state == SessionState.Running || (includeIdle && state == SessionState.Idle) }
             .map { (t, bound, state) ->
                 val session = bound.firstOrNull()
                 TaskList(
@@ -243,35 +241,9 @@ object RemoteThreads {
     const val SESSION_KEY_PART = "session:"
 
     /** The rows [snapshot] gives (see the other [rows]); none without one. */
-    fun rows(snapshot: RemoteSnapshot?): List<TaskList> = snapshot?.let { s ->
-        rows(s.threads, s.fetchedAtMillis, s.sessions, s.projects, s.dismissed, s.pullRequests).map { row ->
-            if (row.unread && s.seen[row.key] == row.updatedAt) row.copy(unread = false) else row
-        }
+    fun rows(snapshot: RemoteSnapshot?, includeIdle: Boolean = false): List<TaskList> = snapshot?.let { s ->
+        rows(s.threads, s.fetchedAtMillis, s.sessions, s.projects, s.dismissed, s.pullRequests, includeIdle)
     } ?: emptyList()
-
-    /** [snapshot] with the row [list] marked as read at its current update (see [RemoteSnapshot.seen]). */
-    fun markSeen(snapshot: RemoteSnapshot, list: TaskList): RemoteSnapshot =
-        snapshot.copy(seen = snapshot.seen + (list.key to list.updatedAt))
-
-    /**
-     * Everything claude.ai still says is unread in [snapshot], as row key to the update it was
-     * unread at: every listed project thread (shown on the Sessions screen or only on its project's
-     * page) and every plain session row. Local read marks ([RemoteSnapshot.seen]) are not applied.
-     */
-    fun unreadMarks(snapshot: RemoteSnapshot): Map<String, String> {
-        val raw = snapshot.copy(seen = emptyMap())
-        val threads = snapshot.threads.filter { it.hasUnread }.associate { (KEY_PREFIX + it.id) to (it.updatedAt ?: "") }
-        return rows(raw).filter { it.unread }.associate { it.key to it.updatedAt } + threads
-    }
-
-    /** Whether the thread or row [key], unread at [updatedAt], was marked read on this phone since. */
-    fun seenHere(snapshot: RemoteSnapshot, key: String, updatedAt: String?): Boolean =
-        snapshot.seen[key] == (updatedAt ?: "")
-
-    /** The read marks whose row or thread is still unread on claude.ai and unchanged since
-     * ([unread] as [unreadMarks] gives it). */
-    fun stillSeen(seen: Map<String, String>, unread: Map<String, String>): Map<String, String> =
-        seen.filter { (key, mark) -> unread[key] == mark }
 
     /** The [RemoteSnapshot.readAt] mark of a working or waiting session that no known thread had,
      * set when the thread lists were read to look for it: this plus the session id. */
@@ -299,25 +271,20 @@ object RemoteThreads {
     const val THREADS_READ_MARK = "threads:"
 
     /**
-     * Whether a sync can keep the threads [kept] that [before] (the project as the last sync saw it)
+     * Whether a sync can keep the threads that [before] (the project as the last sync saw it)
      * had, instead of reading [project]'s thread list again. Only when nothing in it can have
-     * changed: the same activity mark and unread flag, none of its threads unread, and the list
-     * read at [readAt] less than [maxAgeMillis] before [nowMillis].
-     *
-     * An unread thread is always read again: opening it in the Claude app clears its flag without
-     * changing any activity mark, and the project's own flag can stay as it was (another thread or
-     * the project chat still unread), so nothing else would show that the dot should go.
+     * changed: the same activity mark and unread flag, and the list read at [readAt] less than
+     * [maxAgeMillis] before [nowMillis].
      */
     fun keepsThreads(
         before: RemoteProject?,
         project: RemoteProject,
-        kept: List<RemoteThread>,
         readAt: Long?,
         nowMillis: Long,
         maxAgeMillis: Long = ClaudeAiSync.FULL_READ_MS,
     ): Boolean = before != null && readAt != null && nowMillis - readAt < maxAgeMillis &&
         project.threadsMark != null && before.threadsMark == project.threadsMark &&
-        before.hasUnread == project.hasUnread && kept.none { it.hasUnread }
+        before.hasUnread == project.hasUnread
 
     /** What a new read changed for the notifications: each shown session that changed (with
      * the copy shown before, if any), and the keys no longer shown at all. */
@@ -340,7 +307,6 @@ object RemoteThreads {
         .put("projects", JSONArray(snapshot.projects.map { projectJson(it) }))
         .put("sessions", JSONArray(snapshot.sessions.map { RemoteSessions.toJson(it) }))
         .put("dismissed", JSONObject(snapshot.dismissed))
-        .put("seen", JSONObject(snapshot.seen))
         .put("pullRequests", JSONObject().apply { snapshot.pullRequests.forEach { (k, v) -> put(k, PullRequests.toJson(v)) } })
         .put("readAt", JSONObject(snapshot.readAt))
         .put(
@@ -404,13 +370,11 @@ object RemoteThreads {
         val sessions = (0 until sessionsArray.length()).mapNotNull { sessionsArray.optJSONObject(it) }.mapNotNull { RemoteSessions.fromJson(it) }
         val dismissedObject = o.optJSONObject("dismissed") ?: JSONObject()
         val dismissed = dismissedObject.keys().asSequence().associateWith { dismissedObject.optString(it) }
-        val seenObject = o.optJSONObject("seen") ?: JSONObject()
-        val seen = seenObject.keys().asSequence().associateWith { seenObject.optString(it) }
         val prsObject = o.optJSONObject("pullRequests") ?: JSONObject()
         val prs = prsObject.keys().asSequence().toList().mapNotNull { k -> prsObject.optJSONObject(k)?.let(PullRequests::fromJson)?.let { k to it } }.toMap()
         val readAtObject = o.optJSONObject("readAt") ?: JSONObject()
         val readAt = readAtObject.keys().asSequence().associateWith { readAtObject.optLong(it) }
-        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions, dismissed, seen, prs, readAt)
+        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions, dismissed, prs, readAt)
     } catch (e: JSONException) {
         null
     }

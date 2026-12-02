@@ -155,7 +155,6 @@
     <string name="activity_push_failed">git push fehlgeschlagen</string>
     <string name="activity_rate_limited">Pausiert durch ein Nutzungslimit bis %1$s</string>
     <string name="activity_rate_limited_plain">Pausiert durch ein Nutzungslimit</string>
-    <string name="unread_marker">Noch nicht gelesen</string>
     <string name="model_effort">Aufwand %1$s</string>
     <string name="model_plan_mode">Planmodus</string>
     <string name="channel_live">Live-Verbindung</string>
@@ -184,11 +183,9 @@
     <string name="tasks_error_title">claude.ai nicht erreichbar</string>
     <string name="tasks_error_body">Prüfe deine Internetverbindung. Wenn es weiter fehlschlägt, melde dich in den Einstellungen neu an.</string>
     <string name="action_retry">Wiederholen</string>
-    <string name="action_mark_read">Als gelesen markieren</string>
     <string name="resolved_done">Erledigt</string>
     <string name="action_undo">Rückgängig</string>
     <string name="row_more_actions">Weitere Aktionen</string>
-    <string name="mark_read_local_only">Nur hier als gelesen markiert. claude.ai hat nicht reagiert.</string>
     <string name="tasks_section_your_turn">Du bist dran</string>
     <string name="tasks_section_working">In Arbeit</string>
     <string name="tasks_section_earlier">Heute</string>
