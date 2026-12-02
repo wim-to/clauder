@@ -7,22 +7,19 @@ notification says so; when every task is done it shows "Done" and goes away a fe
 Tap it to open the session on claude.ai.
 
 - Built on Android 12+, Kotlin, Jetpack Compose and Material 3, in Claude-like warm colours.
-- The task lists come from Claude Code hooks, through your own Cloudflare Worker (`worker/`),
-  pushed to the phone with Firebase Cloud Messaging.
+- The phone reads everything from claude.ai itself, after you sign in there in the app. There is
+  no server of its own and nothing to install in your cloud environments.
 - CI on every pull request, one-click signed releases on GitHub. Rules for Claude Code sessions
   are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Setting up on your phone
 
 1. Install the APK (see below) and open Clauder.
-2. **Settings → Connection:** the Worker address is filled in. Enter the token (the value of the
-   GitHub secret `CLAUDER_HOOK_TOKEN`) and tap **Connect**.
-3. **Notifications:** tap **Allow**, then **Send test**. A test task list appears as a notification.
-4. **Cloud environments → Set up an environment:** follow the steps once for each cloud environment
-   you use. The app shows the setup block, the variable and the domain to paste, each with a
-   **Copy** button.
+2. **Settings → claude.ai:** tap **Connect to claude.ai** and sign in on claude.ai's own page.
+3. **Notifications:** tap **Allow**.
 
-New sessions and project threads in those environments then report their task lists.
+Your project threads and Code sessions that are working or waiting for you then show up on the
+Tasks screen, in the widget and as notifications.
 
 ---
 
@@ -212,26 +209,6 @@ gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - <<'JSON'
 }
 JSON
 ```
-
----
-
-## Live task list: Worker and hooks
-
-Claude Code sessions report their task list to a small Cloudflare Worker (`worker/`) through
-hooks (`hooks/`). Setup steps for the hooks, including the step for each cloud environment, are in [`hooks/README.md`](hooks/README.md); what the
-hooks send is in [`docs/spike-hooks.md`](docs/spike-hooks.md).
-
-The `Worker` workflow deploys `worker/` on every push to `main` once these repository secrets
-exist (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` (a token with the
-"Edit Cloudflare Workers" template), `CLOUDFLARE_ACCOUNT_ID`, and `CLAUDER_HOOK_TOKEN` (a long
-random string; the workflow stores it as the Worker secret `HOOK_TOKEN`, and the cloud environment
-needs the same value in its `CLAUDER_HOOK_TOKEN` variable). For phone pushes, also add
-`FCM_SERVICE_ACCOUNT`: the JSON key of the Firebase project's service account (Firebase console →
-Project settings → Service accounts → Generate new private key; paste the whole file).
-
-The Worker keeps each session's task list in a Durable Object and pushes every change, at most a
-few times a second, to the phones registered with it. Its routes are listed at the top of
-[`worker/src/index.ts`](worker/src/index.ts).
 
 ---
 

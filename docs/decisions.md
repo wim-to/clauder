@@ -560,3 +560,16 @@ read already covers every project and session, and polling is easier to stop cle
 it shows its own quiet notification while it runs, Android only lets it start from the background
 when the app's battery use is Unrestricted, and Android 15 limits this service type to about
 6 hours a day.
+
+## 2026-12-02: The Cloudflare Worker is removed
+
+With claude.ai on the phone as the only source, nothing sent the Worker anything any more: the
+hooks were gone from every cloud environment and the GitHub App was deleted. Wim asked to remove
+everything Cloudflare. Removed: the Worker (`worker/`), its deploy workflow, the hook settings and
+installer (`hooks/`, `.claude/settings.json`), and in the app the Worker connection, the cloud
+environment setup, the setup check, the GitHub section, the test notification and Firebase Cloud
+Messaging (the `firebase-messaging` dependency, its service and the `FIREBASE_API_KEY` secret),
+which only carried the Worker's pushes. The app now builds its list from claude.ai alone and, once,
+deletes the Worker address, token, push token and cached sessions that earlier versions saved.
+Trade-off: no more workflow-run alerts, AI summary lines or CI and review states until claude.ai
+provides them (the pull request lookup is the candidate for CI).

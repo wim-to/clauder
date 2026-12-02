@@ -1,11 +1,11 @@
 package to.wim.clauder.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.settings.Settings
 import to.wim.clauder.ui.claudeai.ClaudeAiLoginScreen
@@ -28,6 +28,6 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
             onBack = { showSettings = false },
             onConnectClaudeAi = { showClaudeAiLogin = true },
         )
-        else -> TasksScreen(app, settings, resumes, onOpenSettings = { showSettings = true })
+        else -> TasksScreen(app, resumes, onOpenSettings = { showSettings = true })
     }
 }

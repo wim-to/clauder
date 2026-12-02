@@ -125,7 +125,7 @@ class RemoteSessionsTest {
     @Test
     fun `rows for threads get their steps, plain sessions get rows, project chats don't`() = runBlocking {
         val snapshot = ClaudeAiSync.read(calls(), "org", now)!!
-        val rows = RemoteThreads.overlay(emptyList(), snapshot)
+        val rows = RemoteThreads.rows(snapshot)
         val thread = rows.single { it.key == "claudeai:t1" }
         assertEquals("Fix it", thread.title)
         assertEquals("Clauder", thread.project)

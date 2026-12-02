@@ -22,38 +22,32 @@ import to.wim.clauder.claudeai.LiveSyncService
 import to.wim.clauder.claudeai.ProjectChat
 import to.wim.clauder.claudeai.RemoteSnapshot
 import to.wim.clauder.claudeai.RemoteThreads
-import to.wim.clauder.push.Push
-import to.wim.clauder.push.WorkerClient
 import to.wim.clauder.settings.SettingsStore
 import to.wim.clauder.tasks.NotificationPlan
-import to.wim.clauder.tasks.SeqGate
-import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tile.ClauderTileService
 import to.wim.clauder.widget.Widgets
 
 class ClauderApp : Application() {
     val store: SettingsStore by lazy { SettingsStore(this) }
-    val seqGate = SeqGate()
     val claudeAiLogin: ClaudeAiLogin by lazy { ClaudeAiLogin(this) }
 
-    /** For work that outlives a screen, such as registering a new FCM token. */
+    /** For work that outlives a screen, such as reading claude.ai in the background. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
-        Push.init(this)
         TaskNotifier.createChannels(this)
         LiveSyncService.createChannel(this)
-        scope.launch { Push.restore(store) }
+        // Clauder no longer has a Worker: forget its address, token and the sessions it sent.
+        scope.launch { store.forgetWorker() }
         scope.launch {
             ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
             if (claudeAiLogin.isConnected.first()) ClaudeAiJob.schedule(this@ClauderApp)
         }
-        scope.launch { Push.refreshRegistration(store) }
         // Redraw the widgets when something they show changes in the app.
         scope.launch {
-            combine(store.settings.map { it.dynamicColor to it.isConnected }, store.muted) { a, b -> a to b }
+            combine(store.settings.map { it.dynamicColor }, store.muted) { a, b -> a to b }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { Widgets.updateTasks(this@ClauderApp) }
@@ -70,25 +64,19 @@ class ClauderApp : Application() {
         }
     }
 
-    /** Every session the phone knows, with claude.ai's last read laid over the hook sessions. */
-    suspend fun board(): List<TaskList> =
-        RemoteThreads.overlay(store.cachedSessions(), ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first())
+    /** Every session the phone knows: claude.ai's last read. */
+    suspend fun board(): List<to.wim.clauder.tasks.TaskList> =
+        RemoteThreads.rows(ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first())
 
     /**
-     * Mark resolved: resolves the thread behind [key] on claude.ai when signed in there (as the
-     * Claude app's own Resolve does), and tells the Worker for a hook session. True when either
-     * worked; the row then shows Done right away.
+     * Mark resolved: resolves the thread behind [key] on claude.ai (as the Claude app's own Resolve
+     * does). True when it worked; the row then shows Done right away.
      */
     suspend fun resolveThread(key: String): Boolean {
-        val onClaudeAi = claudeAiLogin.sessionKey()?.let { sessionKey ->
-            ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
-            ClaudeAiSync.resolve(ClaudeAiClient(sessionKey), claudeAiLogin.organization(), key)
-        }
-        onClaudeAi?.let { claudeAiLogin.saveSnapshot(it) }
-        val settings = store.current()
-        val onWorker = !key.startsWith(TaskList.CLAUDE_AI_KEY_PREFIX) && settings.isConnected &&
-            WorkerClient(settings.workerUrl, settings.token).resolve(key) is WorkerClient.Result.Ok
-        if (onClaudeAi == null && !onWorker) return false
+        val sessionKey = claudeAiLogin.sessionKey() ?: return false
+        ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
+        val snapshot = ClaudeAiSync.resolve(ClaudeAiClient(sessionKey), claudeAiLogin.organization(), key) ?: return false
+        claudeAiLogin.saveSnapshot(snapshot)
         TaskNotifier.cancel(this, key)
         Widgets.updateTasks(this)
         ClauderTileService.refresh(this)
@@ -143,9 +131,8 @@ class ClauderApp : Application() {
     /** Updates the notifications of sessions whose shown state the new read changed. The first read
      * after signing in shows what is there without a sound. */
     private suspend fun showRemoteChanges(before: RemoteSnapshot?, after: RemoteSnapshot) {
-        val cached = store.cachedSessions()
-        val board = RemoteThreads.overlay(cached, after)
-        val changes = RemoteThreads.changes(RemoteThreads.overlay(cached, before), board)
+        val board = RemoteThreads.rows(after)
+        val changes = RemoteThreads.changes(RemoteThreads.rows(before), board)
         if (changes.shown.isEmpty() && changes.gone.isEmpty()) return
         val muted = store.muted.first()
         val prefs = store.current().notify

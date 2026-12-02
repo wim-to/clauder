@@ -1,6 +1,5 @@
 package to.wim.clauder.tasks
 
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -46,24 +45,5 @@ class ActivityTest {
         assertNull(LiveUpdate.from(list(SessionState.Waiting, doing, work))!!.receipt)
         assertEquals(work, LiveUpdate.from(list(SessionState.Done, doing, work))!!.receipt)
         assertNull(LiveUpdate.from(list(SessionState.Done, doing, work))!!.doing)
-    }
-
-    @Test
-    fun `the tool and the receipt come from a push and survive the cache`() {
-        val pushed = TaskList.fromPushData(
-            mapOf(
-                "type" to "tasklist", "key" to "cse_1", "state" to "done", "seq" to "5", "tasks" to "[]", "steps" to "[]",
-                "doing" to """{"t":"Edit","d":"Push.kt"}""",
-                "work" to """{"s":"2026-11-23T09:00:00.000Z","e":"2026-11-23T09:30:00.000Z","f":4,"a":50,"r":7}""",
-            ),
-        )!!
-        assertEquals(Doing("Edit", "Push.kt"), pushed.doing)
-        assertEquals(WorkReceipt("2026-11-23T09:00:00.000Z", "2026-11-23T09:30:00.000Z", 4, 50, 7), pushed.work)
-        val cached = TaskList.fromJson(JSONObject(pushed.toJson().toString()))!!
-        assertEquals(pushed.doing, cached.doing)
-        assertEquals(pushed.work, cached.work)
-        val empty = TaskList.fromPushData(mapOf("type" to "tasklist", "key" to "cse_1", "doing" to "", "work" to "{bad"))!!
-        assertNull(empty.doing)
-        assertNull(empty.work)
     }
 }

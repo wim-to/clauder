@@ -2,7 +2,6 @@ package to.wim.clauder.claudeai
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,11 +31,6 @@ class RemoteThreadsTest {
         {"status":"idle","count":1,"data":[${root("t4", "idle", "session_D")}]}
     ],"items":[],"rows_by_id":{},"truncated":false}"""
 
-    private fun hook(key: String, state: SessionState, updatedAt: String = "2026-11-23T11:30:00Z") = TaskList(
-        key = key, title = "Hook $key", url = null, state = state, seq = 1, updatedAt = updatedAt,
-        tasks = listOf(TaskItem("1", "a", TaskStatus.Pending)),
-    )
-
     @Test
     fun `recent projects that aren't archived are read`() {
         assertEquals(listOf("chan_1"), RemoteThreads.projects(projects, now).map { it.id })
@@ -64,26 +58,8 @@ class RemoteThreadsTest {
     }
 
     @Test
-    fun `hook sessions take the thread's state, a thread resolved by hand included`() {
-        val fetchedAt = java.time.Instant.parse("2026-11-23T11:45:00Z").toEpochMilli()
-        val lists = listOf(hook("session_B", SessionState.Waiting), hook("cse_A", SessionState.Idle), hook("other", SessionState.Running))
-        val out = RemoteThreads.overlay(lists, RemoteThreads.threads(threads, project), fetchedAt).associateBy { it.key }
-        assertEquals(SessionState.Done, out.getValue("session_B").state)
-        assertEquals(SessionState.Waiting, out.getValue("cse_A").state)
-        assertEquals("Clauder", out.getValue("cse_A").project)
-        assertEquals(SessionState.Running, out.getValue("other").state)
-    }
-
-    @Test
-    fun `a hook that reported after the fetch keeps its own state`() {
-        val fetchedAt = java.time.Instant.parse("2026-11-23T11:00:00Z").toEpochMilli()
-        val out = RemoteThreads.overlay(listOf(hook("session_B", SessionState.Running)), RemoteThreads.threads(threads, project), fetchedAt)
-        assertEquals(SessionState.Running, out.first { it.key == "session_B" }.state)
-    }
-
-    @Test
-    fun `threads without hooks are added only while they wait or work`() {
-        val out = RemoteThreads.overlay(emptyList(), RemoteThreads.threads(threads, project), now)
+    fun `project threads become rows only while they wait or work`() {
+        val out = RemoteThreads.rows(RemoteThreads.threads(threads, project), now)
         assertEquals(setOf("claudeai:t1", "claudeai:t3"), out.map { it.key }.toSet())
         val t1 = out.first { it.key == "claudeai:t1" }
         assertEquals(SessionState.Waiting, t1.state)
@@ -92,29 +68,6 @@ class RemoteThreadsTest {
         assertTrue(t1.items.isEmpty())
         assertTrue(RemoteThreads.isRemoteOnly(t1))
         assertNull(out.first { it.key == "claudeai:t3" }.url)
-        assertFalse(RemoteThreads.isRemoteOnly(hook("session_B", SessionState.Idle)))
-    }
-
-    @Test
-    fun `a working or waiting thread keeps the hook's own state`() {
-        val fetchedAt = java.time.Instant.parse("2026-11-23T11:45:00Z").toEpochMilli()
-        val out = RemoteThreads.overlay(listOf(hook("session_A", SessionState.Running)), RemoteThreads.threads(threads, project), fetchedAt)
-        assertEquals(SessionState.Running, out.first { it.key == "session_A" }.state)
-    }
-
-    @Test
-    fun `two hook sessions bound to one thread show once, the newest`() {
-        val fetchedAt = java.time.Instant.parse("2026-11-23T11:45:00Z").toEpochMilli()
-        val twice = """{"sections":[{"status":"working","count":1,"data":[${root("t9", "working", "session_X", "").replace(
-            """{"id":"session_X","status":"idle","status_bucket":"completed","title":"Title t9"}""",
-            """{"id":"session_X","title":"Title t9"},{"id":"cse_Y","title":"Title t9"}""",
-        )}]}]}"""
-        val lists = listOf(
-            hook("cse_X", SessionState.Waiting, updatedAt = "2026-11-23T10:00:00Z"),
-            hook("session_Y", SessionState.Running, updatedAt = "2026-11-23T11:00:00Z"),
-        )
-        val out = RemoteThreads.overlay(lists, RemoteThreads.threads(twice, project), fetchedAt)
-        assertEquals(listOf("session_Y"), out.map { it.key })
     }
 
     @Test
@@ -128,12 +81,13 @@ class RemoteThreadsTest {
     }
 
     @Test
-    fun `a row finds its claude_ai thread, by thread id or by a bound hook session`() {
+    fun `a row finds its claude_ai thread, by thread id or by a bound session`() {
         val snapshot = RemoteSnapshot(RemoteThreads.threads(threads, project), now, GOOD, listOf(project))
         assertEquals("t1", RemoteThreads.threadFor(snapshot, "claudeai:t1")?.id)
-        assertEquals("t1", RemoteThreads.threadFor(snapshot, "cse_A")?.id)
-        assertEquals("t4", RemoteThreads.threadFor(snapshot, "session_D")?.id)
-        assertNull(RemoteThreads.threadFor(snapshot, "cse_unknown"))
+        assertEquals("t1", RemoteThreads.threadFor(snapshot, "claudeai:session:cse_A")?.id)
+        assertEquals("t4", RemoteThreads.threadFor(snapshot, "claudeai:session:session_D")?.id)
+        assertNull(RemoteThreads.threadFor(snapshot, "claudeai:session:cse_unknown"))
+        assertNull(RemoteThreads.threadFor(snapshot, "claudeai:t404"))
         assertNull(RemoteThreads.threadFor(null, "claudeai:t1"))
     }
 
@@ -152,14 +106,14 @@ class RemoteThreadsTest {
         }
         ClaudeAiSync.clear()
         ClaudeAiSync.restore(RemoteSnapshot(RemoteThreads.threads(threads, project), now, GOOD, listOf(project)))
-        // A hook session's row resolves the thread it is bound to.
-        val after = ClaudeAiSync.resolve(calls, null, "cse_A")!!
+        // A thread's row resolves that thread.
+        val after = ClaudeAiSync.resolve(calls, null, "claudeai:t1")!!
         assertEquals(listOf("v1/code/channels/chan_1/threads/t1" to "{\"resolved\":true}"), sent)
         assertEquals(GOOD, calls.organization)
         assertEquals(SessionState.Done, after.threads.first { it.id == "t1" }.state)
         assertEquals(after, ClaudeAiSync.snapshot.value)
         // Resolved, a row only claude.ai knows is no longer shown.
-        assertEquals(listOf("claudeai:t3"), RemoteThreads.overlay(emptyList(), after).map { it.key })
+        assertEquals(listOf("claudeai:t3"), RemoteThreads.rows(after).map { it.key })
         // claude.ai refusing, or a thread it doesn't list, changes nothing.
         answer = CallResult(403, "{}")
         assertNull(ClaudeAiSync.resolve(calls, GOOD, "claudeai:t3"))
@@ -191,10 +145,10 @@ class RemoteThreadsTest {
             "hearth_binding":{"channel_id":"chan_9","thread":{"root_message_id":"cmsg_42"}}}}"""
         ClaudeAiSync.clear()
         ClaudeAiSync.restore(RemoteSnapshot(emptyList(), now, GOOD, sessions = listOf(plain("session_X", "2026-11-23T11:00:00Z"))))
-        assertEquals(listOf("claudeai:session:session_X"), RemoteThreads.overlay(emptyList(), ClaudeAiSync.snapshot.value).map { it.key })
+        assertEquals(listOf("claudeai:session:session_X"), RemoteThreads.rows(ClaudeAiSync.snapshot.value).map { it.key })
         val after = ClaudeAiSync.resolve(resolveCalls(body, sent), GOOD, "claudeai:session:session_X")!!
         assertEquals(listOf("v1/code/channels/chan_9/threads/cmsg_42" to "{\"resolved\":true}"), sent)
-        assertEquals(emptyList<String>(), RemoteThreads.overlay(emptyList(), after).map { it.key })
+        assertEquals(emptyList<String>(), RemoteThreads.rows(after).map { it.key })
         ClaudeAiSync.clear()
     }
 
@@ -205,7 +159,7 @@ class RemoteThreadsTest {
         ClaudeAiSync.restore(RemoteSnapshot(emptyList(), now, GOOD, sessions = listOf(plain("session_P", "2026-11-23T11:00:00Z"))))
         val after = ClaudeAiSync.resolve(resolveCalls("""{"response_shape":{"id":"session_P"}}""", sent), GOOD, "claudeai:session:session_P")!!
         assertEquals(emptyList<Pair<String, String>>(), sent)
-        assertEquals(emptyList<String>(), RemoteThreads.overlay(emptyList(), after).map { it.key })
+        assertEquals(emptyList<String>(), RemoteThreads.rows(after).map { it.key })
         // Kept across reads while nothing new happens, and saved with the snapshot.
         val same = RemoteThreads.stillDismissed(after.dismissed, after.sessions)
         assertEquals(mapOf("P" to "2026-11-23T11:00:00Z"), same)
@@ -213,7 +167,7 @@ class RemoteThreadsTest {
         // A newer event brings the row back.
         val newer = listOf(plain("session_P", "2026-11-23T11:05:00Z"))
         val later = after.copy(sessions = newer, dismissed = RemoteThreads.stillDismissed(after.dismissed, newer))
-        assertEquals(listOf("claudeai:session:session_P"), RemoteThreads.overlay(emptyList(), later).map { it.key })
+        assertEquals(listOf("claudeai:session:session_P"), RemoteThreads.rows(later).map { it.key })
         // A session claude.ai doesn't list can't be resolved.
         assertNull(ClaudeAiSync.resolve(resolveCalls(null, sent), GOOD, "claudeai:session:session_Z"))
         ClaudeAiSync.clear()
@@ -227,11 +181,16 @@ class RemoteThreadsTest {
         assertNull(RemoteThreads.snapshotFromJson("nope"))
     }
 
+    private fun row(key: String, state: SessionState) = TaskList(
+        key = key, title = "Row $key", url = null, state = state, seq = 0, updatedAt = "2026-11-23T11:30:00Z",
+        tasks = listOf(TaskItem("1", "a", TaskStatus.Pending)),
+    )
+
     @Test
     fun `changes name new states and rows that are gone`() {
-        val a = hook("a", SessionState.Running)
-        val b = hook("b", SessionState.Waiting)
-        val c = hook("claudeai:c", SessionState.Waiting)
+        val a = row("claudeai:a", SessionState.Running)
+        val b = row("claudeai:b", SessionState.Waiting)
+        val c = row("claudeai:c", SessionState.Waiting)
         val changes = RemoteThreads.changes(listOf(a, b, c), listOf(a, b.copy(state = SessionState.Done)))
         assertEquals(listOf(b to b.copy(state = SessionState.Done)), changes.shown)
         assertEquals(listOf("claudeai:c"), changes.gone)

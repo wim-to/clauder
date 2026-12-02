@@ -16,8 +16,6 @@
     <string name="channel_progress_description">De voortgang van elke Claude-sessie, live</string>
     <string name="channel_waiting">Wacht op jou</string>
     <string name="channel_waiting_description">Als Claude stopt en op je antwoord wacht</string>
-    <string name="channel_runs">Runs die Claude startte</string>
-    <string name="channel_runs_description">Als een workflow die Claude startte, zoals een release, slaagt of mislukt</string>
     <string name="channel_replies">Antwoorden van Claude in projectchats</string>
     <string name="channel_replies_description">Als Claude je antwoordt in een projectchat</string>
     <string name="chat_reply_label">Projectchat</string>
@@ -29,26 +27,8 @@
     <string name="action_open_settings">Naar instellingen</string>
     <string name="tasks_empty_title">Nog geen takenlijsten</string>
     <string name="tasks_empty_body">Zodra Claude in een sessie een takenlijst maakt, verschijnt die hier en als melding.</string>
-    <string name="tasks_error_title">Taken laden mislukt</string>
-    <string name="tasks_error_body">Controleer je internetverbinding.</string>
-    <string name="action_retry">Opnieuw proberen</string>
     <string name="session_open">Openen in Claude</string>
     <string name="settings_title">Instellingen</string>
-    <string name="section_connection">Worker (optioneel)</string>
-    <string name="connect_intro">Niet nodig: Clauder leest je sessies bij claude.ai. Een eigen Worker voegt directe meldingen toe en, met hooks in een cloudomgeving, meer details.</string>
-    <string name="worker_address">Adres van de Worker</string>
-    <string name="worker_token">Token</string>
-    <string name="worker_token_help">De waarde van CLAUDER_HOOK_TOKEN</string>
-    <string name="action_connect">Verbinden</string>
-    <string name="action_disconnect">Verbreken</string>
-    <string name="connect_connected">Verbonden met %s</string>
-    <string name="connect_ok">Deze telefoon krijgt nu updates van taken.</string>
-    <string name="connect_ok_no_push">Verbonden, maar de Worker kan nog geen pushberichten sturen: FCM_SERVICE_ACCOUNT ontbreekt.</string>
-    <string name="connect_invalid_address">Vul een https-adres in, zoals clauder.voorbeeld.workers.dev.</string>
-    <string name="connect_missing_token">Vul het token in.</string>
-    <string name="connect_wrong_token">De Worker aanvaardt dit token niet.</string>
-    <string name="connect_unreachable">De Worker is niet bereikbaar (%s).</string>
-    <string name="connect_push_unavailable">Deze versie van Clauder kan geen pushberichten ontvangen. Installeer de APK van GitHub.</string>
     <string name="section_notifications">Meldingen</string>
     <string name="notifications_on">Meldingen staan aan</string>
     <string name="notifications_off">Meldingen staan uit</string>
@@ -56,18 +36,6 @@
     <string name="action_allow">Toestaan</string>
     <string name="live_updates_off">Live-updates staan uit</string>
     <string name="live_updates_off_body">De voortgang verschijnt dan als gewone melding, niet bovenaan het scherm.</string>
-    <string name="action_send_test">Test sturen</string>
-    <string name="test_no_push">De Worker kan geen pushberichten sturen: FCM_SERVICE_ACCOUNT ontbreekt.</string>
-    <string name="test_no_phones">Er is geen telefoon met de Worker verbonden.</string>
-    <string name="test_failed">Test mislukt (%s).</string>
-    <string name="section_environments">Cloudomgevingen</string>
-    <string name="env_steps_title">Een omgeving instellen</string>
-    <string name="env_steps_summary">Eén keer per omgeving die je gebruikt</string>
-    <string name="env_step_open">Open in de Claude-app de instellingen van een project, dan Cloud environment, dan het tandwiel naast de omgeving.</string>
-    <string name="env_step_script">Setup script: plak dit onderaan, vóór een eventuele exit 0 op het einde.</string>
-    <string name="env_step_variable">Environment variables: voeg deze regel toe.</string>
-    <string name="env_step_domain">Network access: voeg dit domein toe aan de toegestane domeinen.</string>
-    <string name="env_step_new">De hooks werken in sessies en threads die na de wijziging starten. De controle hierboven toont wanneer de eerste gebeurtenis binnenkomt.</string>
     <string name="action_copy">Kopiëren</string>
     <string name="section_appearance">Weergave</string>
     <string name="theme">Thema</string>
@@ -78,10 +46,6 @@
     <string name="dynamic_color_summary">Kleuren van je achtergrond gebruiken</string>
     <string name="section_expanded">Uitgevouwen</string>
     <string name="section_collapsed">Ingevouwen</string>
-    <plurals name="test_sent">
-        <item quantity="one">Naar %d telefoon gestuurd.</item>
-        <item quantity="other">Naar %d telefoons gestuurd.</item>
-    </plurals>
     <plurals name="notification_counts">
         <item quantity="one">%1$d/%2$d taak</item>
         <item quantity="other">%1$d/%2$d taken</item>
@@ -146,9 +110,6 @@
         <item quantity="one">%d helper bezig</item>
         <item quantity="other">%d helpers bezig</item>
     </plurals>
-    <string name="old_hooks_note">Deze thread draait oude hooks, dus Clauder ziet niet altijd of hij op je wacht. Plak het bericht hieronder één keer in de thread om ze bij te werken.</string>
-    <string name="old_hooks_copy">Kopieer de oplossing</string>
-    <string name="old_hooks_message">Voer dit één keer uit om de Clauder-hooks in deze container bij te werken en ga daarna verder: %1$s</string>
     <!-- Status bar chip; a watch shows it next to the app name. Keep it short. -->
     <string name="chip_waits_for_you">Wacht</string>
     <plurals name="chip_waiting">
@@ -159,13 +120,6 @@
         <item quantity="one">%d bezig</item>
         <item quantity="other">%d bezig</item>
     </plurals>
-    <string name="ai_paused_note">Geen samenvatting: de gratis AI-ruimte van vandaag is op. Om %1$s komen de samenvattingen terug.</string>
-    <string name="setup_check_running">Hooks controleren…</string>
-    <string name="setup_check_ok">De hooks werken. Laatste gebeurtenis: %1$s.</string>
-    <string name="setup_check_old">Er komen gebeurtenissen binnen (de laatste %1$s), maar die sessie gebruikt oude hooks. Sessies en threads die je vanaf nu start, krijgen de nieuwe.</string>
-    <string name="setup_check_none">Nog geen gebeurtenissen van je sessies. Volg de stappen hieronder en start dan een nieuwe thread.</string>
-    <string name="setup_check_failed">Kon de hooks niet controleren (%1$s).</string>
-    <string name="action_check_again">Opnieuw controleren</string>
     <string name="activity_shell">Shell: %1$s</string>
     <string name="activity_edit">Bewerkt %1$s</string>
     <string name="activity_read">Leest %1$s</string>
@@ -184,19 +138,11 @@
         <item quantity="one">%d min</item>
         <item quantity="other">%d min</item>
     </plurals>
-    <string name="section_github">GitHub</string>
-    <string name="github_checking">GitHub controleren…</string>
-    <string name="github_intro">Koppel GitHub, dan toont Clauder CI-resultaten en de status van pull requests zodra GitHub ze heeft. GitHub vraagt je een kleine app te maken die alleen checks en pull requests kan lezen, en die daarna op je repositories te installeren.</string>
-    <string name="github_no_events">GitHub is gekoppeld, maar er is nog niets binnengekomen. Controleer of de app op je repositories is geïnstalleerd.</string>
-    <string name="github_ok">GitHub is gekoppeld. Laatste update %1$s.</string>
-    <string name="github_failed">De Worker is niet bereikbaar. %1$s</string>
-    <string name="action_connect_github">GitHub koppelen</string>
-    <string name="action_github_repos">Repositories kiezen</string>
     <string name="pr_review_approved">Goedgekeurd</string>
     <string name="pr_review_changes">Wijzigingen gevraagd</string>
 
     <!-- claude.ai sign-in (Settings) -->
-    <string name="claude_ai_intro">Log in bij claude.ai zodat Clauder de status van elke thread ziet, ook threads zonder hooks en threads die je zelf afrondt. Clauder bewaart de login versleuteld op deze telefoon. Hij komt nooit in een back-up en gaat nooit naar je Worker.</string>
+    <string name="claude_ai_intro">Log in bij claude.ai zodat Clauder de status van elke thread en sessie ziet. Clauder bewaart de login versleuteld op deze telefoon. Hij komt nooit in een back-up en verlaat de telefoon nooit, behalve naar claude.ai zelf.</string>
     <string name="claude_ai_warning">De login geeft volledige toegang tot je claude.ai-account. Clauder gebruikt private claude.ai-endpoints. De voorwaarden van Anthropic staan dat niet toe en elke update kan het breken.</string>
     <string name="action_connect_claude_ai">Verbind met claude.ai</string>
     <string name="claude_ai_login_title">Inloggen bij claude.ai</string>

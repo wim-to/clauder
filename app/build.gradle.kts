@@ -77,15 +77,6 @@ android {
         versionCode = appVersion.code
         versionName = appVersion.name
 
-        // Firebase Cloud Messaging. The API key comes from the FIREBASE_API_KEY environment
-        // variable (a GitHub secret in CI) or the clauderFirebaseApiKey Gradle property, never from
-        // the repository. Without it the app builds and runs, but can't receive pushes.
-        val firebaseApiKey = providers.environmentVariable("FIREBASE_API_KEY")
-            .orElse(providers.gradleProperty("clauderFirebaseApiKey"))
-            .getOrElse("")
-        buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
-        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"clauder-wim\"")
-        buildConfigField("String", "FIREBASE_SENDER_ID", "\"345596061675\"")
     }
 
     signingConfigs {
@@ -103,14 +94,12 @@ android {
         debug {
             // Lets a pull request's debug APK be installed next to the released app.
             applicationIdSuffix = ".debug"
-            buildConfigField("String", "FIREBASE_APP_ID", "\"1:345596061675:android:99e2d912796181a2679bae\"")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
-            buildConfigField("String", "FIREBASE_APP_ID", "\"1:345596061675:android:7681e83c93b5a4b2679bae\"")
         }
     }
 
@@ -151,8 +140,6 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.messaging)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
