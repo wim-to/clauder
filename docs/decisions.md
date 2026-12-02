@@ -588,3 +588,14 @@ which only carried the Worker's pushes. The app now builds its list from claude.
 deletes the Worker address, token, push token and cached sessions that earlier versions saved.
 Trade-off: no more workflow-run alerts, AI summary lines or CI and review states until claude.ai
 provides them (the pull request lookup is the candidate for CI).
+
+## 2026-12-02: UI clean-up, Projects tab and refresh buttons
+
+Wim asked for an audit of the whole UI against the antislop and Material 3 guidelines. The app now
+has two destinations in a bottom navigation bar, Sessions and Projects, instead of tabs: Material
+keeps tabs for peer views of the same content, and a list of projects is a different destination.
+Session cards are flat (no shadow), Settings uses list rows, a failed action shows a snackbar,
+loading shows placeholder rows, and pages slide with the shared-axis transition. The widget now
+uses the app's card colour (`surfaceContainerLow`), since the terracotta state text failed WCAG AA
+on `surfaceVariant`. The app bars and the widget have a refresh button that reads claude.ai at once.
+

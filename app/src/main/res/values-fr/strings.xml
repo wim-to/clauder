@@ -25,12 +25,11 @@
     <string name="tasks_setup_title">Connectez-vous à claude.ai</string>
     <string name="tasks_setup_body">Connectez-vous à claude.ai dans les paramètres pour voir ici vos sessions Claude, leurs étapes et ce qui vous attend.</string>
     <string name="action_open_settings">Ouvrir les paramètres</string>
-    <string name="tasks_empty_title">Aucune liste de tâches</string>
-    <string name="tasks_empty_body">Dès que Claude crée une liste de tâches dans une session, elle apparaît ici et en notification.</string>
+    <string name="tasks_empty_title">Aucune session en ce moment</string>
+    <string name="tasks_empty_body">Les sessions en cours ou qui vous attendent sur claude.ai apparaissent ici.</string>
     <string name="session_open">Ouvrir dans Claude</string>
     <string name="settings_title">Paramètres</string>
     <string name="section_notifications">Notifications</string>
-    <string name="notifications_on">Les notifications sont activées</string>
     <string name="notifications_off">Les notifications sont désactivées</string>
     <string name="notifications_off_body">Sans elles, Clauder ne peut pas afficher la progression d’une session.</string>
     <string name="action_allow">Autoriser</string>
@@ -59,8 +58,6 @@
     <string name="tasks_toggle">Tâches (%1$d/%2$d)</string>
     <string name="widget_tasks_title">Sessions Claude</string>
     <string name="widget_tasks_description">Vos sessions actives et leur avancement</string>
-    <string name="widget_connect">Ouvrez Clauder pour vous connecter</string>
-    <string name="widget_no_sessions">Aucune session pour l’instant</string>
     <string name="session_muted">Son coupé</string>
     <string name="action_mute">Couper le son</string>
     <string name="action_resolve">Marquer résolu</string>
@@ -94,7 +91,6 @@
     <string name="summary_setting_summary">Les sessions qui vous attendent ont toujours leur propre notification</string>
     <string name="tile_setting">Bloc des Réglages rapides</string>
     <string name="tile_setting_body">Montre ce que fait Claude quand vous balayez l’écran vers le bas depuis le haut.</string>
-    <string name="action_add_tile">Ajouter le bloc</string>
     <string name="pr_ci_running">PR #%d · CI en cours</string>
     <string name="pr_ci_passed">PR #%d · CI réussie</string>
     <string name="pr_ci_failed">PR #%d · CI en échec</string>
@@ -155,7 +151,6 @@
     <!-- claude.ai sign-in (Settings) -->
     <string name="claude_ai_intro">Connectez-vous à claude.ai pour que Clauder voie l’état de chaque fil et de chaque session. Clauder garde la connexion chiffrée sur ce téléphone. Elle n’est jamais sauvegardée et ne quitte jamais le téléphone, sauf vers claude.ai lui-même.</string>
     <string name="claude_ai_warning">La connexion donne un accès complet à votre compte claude.ai. Clauder utilise des points d’accès privés de claude.ai, ce que les conditions d’Anthropic n’autorisent pas et qu’une mise à jour peut casser.</string>
-    <string name="action_connect_claude_ai">Connexion à claude.ai</string>
     <string name="claude_ai_login_title">Se connecter à claude.ai</string>
     <string name="claude_ai_login_help">Connectez-vous avec le code reçu par e-mail. La connexion Google risque de ne pas fonctionner ici.</string>
     <string name="claude_ai_connected">Connecté à claude.ai</string>
@@ -181,8 +176,27 @@
     <string name="live_title">Suivi de Claude en direct</string>
     <plurals name="live_sessions">
         <item quantity="one">%d session</item>
+        <item quantity="many">%d sessions</item>
         <item quantity="other">%d sessions</item>
     </plurals>
     <string name="battery_title">Autoriser Clauder en arrière-plan</string>
-    <string name="battery_body">Sans cela, Android ne laisse Clauder passer en direct que lorsque l’app est ouverte. Touchez Autoriser et confirmez.</string>
+    <string name="nav_sessions">Sessions</string>
+    <string name="nav_projects">Projets</string>
+    <string name="action_refresh">Actualiser</string>
+    <string name="action_sign_in">Se connecter</string>
+    <string name="loading">Chargement…</string>
+    <string name="projects_empty_title">Aucun projet pour l’instant</string>
+    <string name="projects_empty_body">Vos projets claude.ai de la semaine passée apparaissent ici.</string>
+    <string name="project_threads_empty">Aucun fil à afficher</string>
+    <string name="diagnostics_title">Test de connexion</string>
+    <string name="diagnostics_summary">Un rapport pour Claude quand claude.ai ne fonctionne plus</string>
+    <string name="battery_row_summary">Permet à Clauder de suivre les sessions en direct, application fermée</string>
+    <plurals name="project_open_threads">
+        <item quantity="one">%d fil ouvert</item>
+        <item quantity="other">%d fils ouverts</item>
+        <item quantity="many">%d fils ouverts</item>
+    </plurals>
+    <string name="tasks_error_title">Impossible de joindre claude.ai</string>
+    <string name="tasks_error_body">Vérifiez votre connexion Internet. Si cela continue, reconnectez-vous dans les paramètres.</string>
+    <string name="action_retry">Réessayer</string>
 </resources>

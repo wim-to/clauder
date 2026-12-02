@@ -259,3 +259,9 @@ app apart from their package (and `R` import) lines. Copy a change to the other 
   titles, app bar titles), Material's sans serif for everything else (`ui/theme/Type.kt`).
 - **Signature element:** each session as a card with its serif title, a progress bar and the task
   list with check, active and open markers, matching the segmented Live Update notification.
+- **Navigation:** a bottom navigation bar with Sessions and Projects. Settings, sign-in and a
+  project's threads are child pages. Sessions that wait for you are flat cards
+  (`surfaceContainerLow`, no shadow) with their actions in a wrapping row at the bottom; Settings
+  uses list rows. The widget follows the app: the same card colour, the waiting state in the
+  primary colour (on `surfaceContainerLow`, because terracotta text on `surfaceVariant` misses
+  WCAG AA), serif headers and a refresh button in its header.
