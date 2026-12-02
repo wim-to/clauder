@@ -1,15 +1,21 @@
 package to.wim.clauder
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import to.wim.clauder.settings.Settings
+import to.wim.clauder.tasks.NotificationAsk
+import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.ui.ClauderRoot
 import to.wim.clauder.ui.theme.AppTheme
 import to.wim.clauder.ui.theme.isDarkTheme
@@ -22,7 +28,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as ClauderApp
+        val askForNotifications =
+            NotificationAsk.onStart(Build.VERSION.SDK_INT, TaskNotifier.canNotify(this), savedInstanceState == null)
         setContent {
+            // Android's own notification popup; the answer shows up through the next resume.
+            val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+            LaunchedEffect(Unit) {
+                if (askForNotifications) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
             val settings by app.store.settings.collectAsState(initial = null)
             val current = settings ?: Settings()
             val dark = isDarkTheme(current.themeMode)

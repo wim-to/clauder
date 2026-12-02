@@ -560,3 +560,11 @@ read already covers every project and session, and polling is easier to stop cle
 it shows its own quiet notification while it runs, Android only lets it start from the background
 when the app's battery use is Unrestricted, and Android 15 limits this service type to about
 6 hours a day.
+
+## 2026-12-02: Ask for permissions up front
+
+Wim asked for the notification permission to be asked as soon as the app opens, and for the
+battery hint to show Android's own popup instead of linking to the app's settings page. The popup
+needs the REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission. Google Play only allows it for a few
+kinds of apps, but Clauder is Wim's own sideloaded app, and following claude.ai live does not work
+from the background without it. Phones without the popup still get the settings page.
