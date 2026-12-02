@@ -370,6 +370,41 @@ class RemoteThreadsTest {
     }
 
     @Test
+    fun `a working session no known thread has makes every thread list be read once`() = runBlocking {
+        val marked = """{"data":[{"id":"chan_1","name":"Clauder","last_activity_at":"2026-11-23T11:00:00Z","archived_at":null,"last_message_seq":7}]}"""
+        var newSession = false
+        val asked = mutableListOf<String>()
+        val calls = object : ClaudeAiCalls {
+            override var organization: String? = null
+            override suspend fun get(path: String): CallResult {
+                asked += path
+                val sessions = if (newSession) {
+                    """{"data":[{"id":"session_NEW","status":"active","status_bucket":"working","worker_status":"running",
+                        "last_event_at":"2026-11-23T11:59:00Z"}]}"""
+                } else {
+                    """{"data":[]}"""
+                }
+                return when {
+                    path.startsWith("v1/code/channels?") -> CallResult(200, marked)
+                    path.startsWith("v1/code/sessions?") -> CallResult(200, sessions)
+                    else -> CallResult(200, """{"sections":[]}""")
+                }
+            }
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        }
+        val first = ClaudeAiSync.read(calls, GOOD, now)!!
+        // A new thread starts: the project's marks don't move, but a session no thread has works.
+        newSession = true
+        asked.clear()
+        val second = ClaudeAiSync.read(calls, GOOD, now + 60_000, first)!!
+        assertTrue(asked.any { it.startsWith("v1/code/channels/chan_1/threads?") })
+        // Still unbound after that look: a plain session, not looked for again.
+        asked.clear()
+        ClaudeAiSync.read(calls, GOOD, now + 120_000, second)
+        assertFalse(asked.any { it.startsWith("v1/code/channels/chan_1/threads?") })
+    }
+
+    @Test
     fun `sync tries the kept organization, then the list, and keeps the one that answers`() = runBlocking {
         val asked = mutableListOf<String>()
         val calls = object : ClaudeAiCalls {
@@ -394,8 +429,8 @@ class RemoteThreadsTest {
                 "$OLD v1/code/channels?scope=joined&limit=20",
                 "$OLD api/organizations",
                 "$GOOD v1/code/channels?scope=joined&limit=20",
-                "$GOOD v1/code/channels/chan_1/threads?limit=20",
                 "$GOOD v1/code/sessions?limit=30",
+                "$GOOD v1/code/channels/chan_1/threads?limit=20",
                 // What the shown threads delivered, and the project's pull requests.
                 "$GOOD v1/code/channels/chan_1/threads/t1/outputs",
                 "$GOOD v1/code/channels/chan_1/threads/t3/outputs",

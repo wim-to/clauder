@@ -273,6 +273,28 @@ object RemoteThreads {
     fun stillSeen(seen: Map<String, String>, unread: Map<String, String>): Map<String, String> =
         seen.filter { (key, mark) -> unread[key] == mark }
 
+    /** The [RemoteSnapshot.readAt] mark of a working or waiting session that no known thread had,
+     * set when the thread lists were read to look for it: this plus the session id. */
+    const val UNBOUND_MARK = "unbound:"
+
+    /**
+     * The ids of [sessions] that work or wait, belong to none of [threads] nor to a project's own
+     * chat, and weren't looked for yet ([readAt] has no [UNBOUND_MARK] for them). A new project
+     * thread shows up like this before its project's thread list is read again.
+     */
+    fun newcomers(
+        sessions: List<RemoteSession>,
+        threads: List<RemoteThread>,
+        projects: List<RemoteProject>,
+        readAt: Map<String, Long>,
+    ): List<String> {
+        val known = (threads.flatMap { it.sessionIds } + projects.flatMap { it.ownSessionIds }).map { id(it) }.toSet()
+        return sessions
+            .filter { it.state == SessionState.Running || it.state == SessionState.Waiting }
+            .filter { id(it.id) !in known && readAt[UNBOUND_MARK + it.id] == null }
+            .map { it.id }
+    }
+
     /** The [RemoteSnapshot.readAt] mark of when a project's thread list was last read: this plus its id. */
     const val THREADS_READ_MARK = "threads:"
 

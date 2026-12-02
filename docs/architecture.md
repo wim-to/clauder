@@ -46,7 +46,10 @@ push service.
   when the session is opened by itself in Code, so it stayed after the thread was read), and
   `unread` on the session for a plain Code session. Reading a thread in the Claude app moves no
   activity mark, so a project whose `has_unread` changed, or that has an unread thread, has its
-  thread list read again on every sync until nothing in it is unread (`RemoteThreads.keepsThreads`). A row counts as changed for its
+  thread list read again on every sync until nothing in it is unread (`RemoteThreads.keepsThreads`).
+  A new thread doesn't move them either: when the session list has a working or waiting session that
+  no known thread has, every thread list is read once to find it (`RemoteThreads.newcomers`; the
+  `unbound:` mark in `readAt` stops a plain Code session from causing that again). A row counts as changed for its
   notification when anything in it changed, not only its state, so a new question updates the
   alert (and sounds again, as before, when the question is new).
 - **Pull requests and outputs** (`claudeai/ClaudeAiExtras`, `claudeai/PullRequests`,

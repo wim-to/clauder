@@ -129,13 +129,17 @@ object ClaudeAiSync {
         val (organization, projectsBody) = projectList(calls, savedOrganization) ?: return null
         val same = previous?.takeIf { it.organization == organization }
         val projects = RemoteThreads.projects(projectsBody, nowMillis).take(MAX_PROJECTS)
+        val sessions = sessions(calls, same, nowMillis)
+        // A session that works or waits but belongs to no thread Clauder knows may be a new thread,
+        // which moves no project's activity mark: read every thread list once to find it.
+        val newcomers = RemoteThreads.newcomers(sessions, same?.threads.orEmpty(), projects, same?.readAt.orEmpty())
         val threadReads = mutableMapOf<String, Long>()
         val threads = projects.flatMap { project ->
             val mark = RemoteThreads.THREADS_READ_MARK + project.id
             val before = same?.projects?.firstOrNull { it.id == project.id }
             val kept = same?.threads.orEmpty().filter { it.project.id == project.id }
             val readAt = same?.readAt?.get(mark)
-            if (RemoteThreads.keepsThreads(before, project, kept, readAt, nowMillis)) {
+            if (newcomers.isEmpty() && RemoteThreads.keepsThreads(before, project, kept, readAt, nowMillis)) {
                 threadReads[mark] = readAt!!
                 return@flatMap kept.map { it.copy(project = project) }
             }
@@ -144,7 +148,10 @@ object ClaudeAiSync {
             threadReads[mark] = nowMillis
             RemoteThreads.threads(answer.body, project)
         }
-        val sessions = sessions(calls, same, nowMillis)
+        // Looked for once: a session still unbound after this is a plain Code session.
+        val listedIds = sessions.map { RemoteThreads.UNBOUND_MARK + it.id }.toSet()
+        same?.readAt.orEmpty().filterKeys { it.startsWith(RemoteThreads.UNBOUND_MARK) && it in listedIds }.forEach { (k, v) -> threadReads[k] = v }
+        newcomers.forEach { threadReads[RemoteThreads.UNBOUND_MARK + it] = nowMillis }
         val dismissed = RemoteThreads.stillDismissed(previous?.dismissed.orEmpty(), sessions)
         val listed = RemoteSnapshot(
             ClaudeAiExtras.carry(threads, same), nowMillis, organization, projects, sessions, dismissed,
