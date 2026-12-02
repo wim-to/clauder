@@ -54,8 +54,11 @@ object Probe {
             if (channels.ok) break
         }
         val channelId = if (channels.ok) firstChannelId(channels.body) else null
+        var threadSessionId: String? = null
         if (channelId != null) {
-            lines += line("threads", calls.get(ClaudeAi.Paths.threads(channelId, limit = 20))) { describeThreads(it) }
+            val threads = calls.get(ClaudeAi.Paths.threads(channelId, limit = 20))
+            if (threads.ok) threadSessionId = firstBoundSessionId(threads.body)
+            lines += line("threads", threads) { describeThreads(it) }
             lines += line("project chat", calls.get(ClaudeAi.Paths.timeline(channelId, limit = 10))) { describeTimeline(it) }
             lines += line("channel stream", calls.stream(ClaudeAi.Paths.channelStream(channelId), STREAM_MILLIS)) { describeStream(it) }
         } else {
@@ -63,7 +66,34 @@ object Probe {
         }
         lines += line("notifications summary", calls.get(ClaudeAi.Paths.NOTIFICATIONS_SUMMARY)) { keysOf(JSONObject(it)) }
         lines += line("sessions watch", calls.stream(ClaudeAi.Paths.SESSIONS_WATCH, STREAM_MILLIS)) { describeStream(it) }
+        lines += sessionLines(calls, threadSessionId)
+        lines += line("pull request", calls.get(ClaudeAi.Paths.pullRequest(PROBE_OWNER, PROBE_REPO, PROBE_PR))) { describeObject(it) }
         return lines.joinToString("\n")
+    }
+
+    /** A public pull request of Clauder's own repository, so the lookup has something real to find. */
+    const val PROBE_OWNER = "wimvdon"
+    const val PROBE_REPO = "clauder"
+    const val PROBE_PR = 63
+
+    /**
+     * The calls that could replace the hooks: the session list, one session, and its events. Uses a
+     * session bound to a project thread, or else the first one the list gives.
+     */
+    private suspend fun sessionLines(calls: ClaudeAiCalls, threadSessionId: String?): List<String> {
+        val lines = mutableListOf<String>()
+        val list = calls.get(ClaudeAi.Paths.sessions(limit = 20))
+        lines += line("sessions", list) { describeSessions(it) }
+        val sessionId = threadSessionId ?: if (list.ok) firstSessionId(list.body) else null
+        if (sessionId == null) {
+            lines += "session events: skipped (no session)"
+            return lines
+        }
+        lines += line("session", calls.get(ClaudeAi.Paths.session(sessionId))) { describeObject(it) }
+        lines += line("session events", calls.get(ClaudeAi.Paths.sessionEvents(sessionId, limit = 50))) { describeEvents(it) }
+        lines += line("session events (v1/sessions)", calls.get(ClaudeAi.Paths.legacySessionEvents(sessionId, limit = 50))) { describeEvents(it) }
+        lines += line("session event stream", calls.stream(ClaudeAi.Paths.sessionEventStream(sessionId), STREAM_MILLIS)) { describeStream(it) }
+        return lines
     }
 
     fun line(name: String, result: CallResult, describe: (String) -> String): String {
@@ -184,6 +214,86 @@ object Probe {
             }
         }
         return "events=${events.joinToString(",", "[", "]")}, data lines=$dataLines, data keys=${dataKeys.joinToString(",", "[", "]")}"
+    }
+
+    /** The first session bound to any thread in the threads answer. */
+    fun firstBoundSessionId(body: String): String? = try {
+        val sections = JSONObject(body).optJSONArray("sections") ?: JSONArray()
+        (0 until sections.length()).asSequence()
+            .mapNotNull { sections.optJSONObject(it)?.optJSONArray("data") }
+            .flatMap { data -> (0 until data.length()).asSequence().mapNotNull { data.optJSONObject(it) } }
+            .mapNotNull { it.optJSONArray("bound_sessions")?.optJSONObject(0)?.optString("id")?.takeIf { id -> id.isNotBlank() } }
+            .firstOrNull()
+    } catch (e: JSONException) {
+        null
+    }
+
+    /** The list's items, whether claude.ai wraps them in data, sessions or sends a bare array. */
+    private fun items(body: String): Pair<JSONObject?, List<JSONObject>> {
+        val trimmed = body.trimStart()
+        if (trimmed.startsWith("[")) {
+            val list = JSONArray(trimmed)
+            return null to (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+        }
+        val o = JSONObject(body)
+        val list = o.optJSONArray("data") ?: o.optJSONArray("sessions") ?: o.optJSONArray("events") ?: JSONArray()
+        return o to (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+    }
+
+    fun firstSessionId(body: String): String? = try {
+        items(body).second.firstOrNull()?.optString("id")?.takeIf { it.isNotBlank() }
+    } catch (e: JSONException) {
+        null
+    }
+
+    /** Session count, field names and the status values seen: no titles. */
+    fun describeSessions(body: String): String {
+        val (o, sessions) = items(body)
+        val statuses = sessions.flatMap { s -> STATUS_KEYS.mapNotNull { k -> s.optString(k).takeIf { it.isNotBlank() && it != "null" }?.let { v -> "$k=$v" } } }
+            .toSortedSet()
+        return "sessions=${sessions.size}" + (o?.let { ", keys=${keysOf(it)}" }.orEmpty()) +
+            (sessions.firstOrNull()?.let { ", session keys=${keysOf(it)}" }.orEmpty()) +
+            ", statuses=${statuses.joinToString(",", "[", "]")}"
+    }
+
+    private val STATUS_KEYS = listOf("status", "session_status", "status_bucket", "connection_status", "worker_status")
+
+    /** Field names of an object and of the objects inside it, one level down. */
+    fun describeObject(body: String): String {
+        val o = JSONObject(body)
+        val nested = o.keys().asSequence().toSortedSet()
+            .mapNotNull { k -> o.optJSONObject(k)?.let { "$k=${keysOf(it)}" } }
+        return "keys=${keysOf(o)}" + if (nested.isEmpty()) "" else ", inside: " + nested.joinToString(" ")
+    }
+
+    /**
+     * Event count, the event types and the tool names called: enough to tell whether the checklist,
+     * tasks and questions can be read from here. No message text or tool input.
+     */
+    fun describeEvents(body: String): String {
+        val (o, events) = items(body)
+        val types = sortedSetOf<String>()
+        val tools = sortedSetOf<String>()
+        events.forEach { collectTypes(it, types, tools, depth = 0) }
+        return "events=${events.size}" + (o?.let { ", keys=${keysOf(it)}" }.orEmpty()) +
+            (events.firstOrNull()?.let { ", event keys=${keysOf(it)}" }.orEmpty()) +
+            ", types=${types.take(MAX_NAMES).joinToString(",", "[", "]")}" +
+            ", tools=${tools.take(MAX_NAMES).joinToString(",", "[", "]")}"
+    }
+
+    private const val MAX_NAMES = 40
+
+    private fun collectTypes(value: Any?, types: MutableSet<String>, tools: MutableSet<String>, depth: Int) {
+        if (depth > 6) return
+        when (value) {
+            is JSONObject -> {
+                val type = value.optString("type").takeIf { it.isNotBlank() && it.length <= 60 }
+                type?.let { types += it }
+                if (type == "tool_use") value.optString("name").takeIf { it.isNotBlank() && it.length <= 80 }?.let { tools += it }
+                value.keys().forEach { k -> if (k != "input" && k != "text") collectTypes(value.opt(k), types, tools, depth + 1) }
+            }
+            is JSONArray -> (0 until value.length()).forEach { collectTypes(value.opt(it), types, tools, depth + 1) }
+        }
     }
 
     fun keysOf(o: JSONObject): String = o.keys().asSequence().toSortedSet().joinToString(",", "[", "]")

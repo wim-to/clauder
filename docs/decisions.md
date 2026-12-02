@@ -522,3 +522,14 @@ widget, the tile and the notifications, not only the Tasks screen. For hook sess
 decides Done and Ended (a thread resolved or archived by hand): the hooks know CI waits and
 questions better, so a working or waiting thread keeps the hook's state. Two hook sessions bound to
 the same thread show once, the newest.
+
+## 2026-12-02: claude.ai on the phone becomes the only source
+
+Wim removed the Clauder hooks from all his cloud environments (26 Nov) and deleted the GitHub App,
+and wants Clauder to work with every project without a setup script. Hooks can't be loaded for a
+whole account, so each environment would need the script again. claude.ai's own API, read on the
+phone with Wim's sign-in, already gives thread state and project chat replies with no setup. The
+Claude app also uses a session list, each session's event feed and a pull request lookup; if those
+answer, they replace the hooks (steps, tasks, questions) and the GitHub App (CI, reviews). First
+step: the Test in Settings tries them, so Wim's report shows which ones work before anything is
+built on them. Trade-off: the API is unofficial and can change with any Claude app update.

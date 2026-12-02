@@ -52,6 +52,43 @@ class ClaudeAiTest {
         ]}
     """.trimIndent()
 
+    private val events = """
+        {"data":[
+          {"id":"e1","type":"user","message":{"content":[{"type":"text","text":"Step one secret"}]}},
+          {"id":"e2","type":"assistant","message":{"content":[
+            {"type":"tool_use","name":"mcp__hearthbot__update_progress_checklist","input":{"text":"Step one"}},
+            {"type":"tool_use","name":"TaskCreate","input":{"subject":"Step one"}}]}}
+        ],"has_more":false}
+    """.trimIndent()
+
+    @Test
+    fun `events are described by types and tool names, never their text or input`() {
+        val text = Probe.describeEvents(events)
+        assertEquals(
+            "events=2, keys=[data,has_more], event keys=[id,message,type], types=[assistant,text,tool_use,user], " +
+                "tools=[TaskCreate,mcp__hearthbot__update_progress_checklist]",
+            text,
+        )
+        assertEquals("events=0, types=[], tools=[]", Probe.describeEvents("[]"))
+    }
+
+    @Test
+    fun `the session to probe comes from a thread, else from the list`() {
+        assertEquals("session_1", Probe.firstBoundSessionId(threads))
+        assertNull(Probe.firstBoundSessionId("""{"sections":[{"data":[{"id":"cmsg_2"}]}]}"""))
+        assertEquals("s2", Probe.firstSessionId("""{"sessions":[{"id":"s2"}]}"""))
+        assertEquals("s3", Probe.firstSessionId("""[{"id":"s3"}]"""))
+        assertNull(Probe.firstSessionId("not json"))
+    }
+
+    @Test
+    fun `a pull request answer shows field names only`() {
+        assertEquals(
+            "keys=[checks,number,title], inside: checks=[conclusion,state]",
+            Probe.describeObject("""{"number":63,"title":"Secret","checks":{"state":"done","conclusion":"success"}}"""),
+        )
+    }
+
     @Test
     fun `threads are described by status, counts and field names only`() {
         val text = Probe.describeThreads(threads)
@@ -113,6 +150,8 @@ class ClaudeAiTest {
                     path.startsWith("v1/code/channels?") -> CallResult(200, channels)
                     path.contains("/threads") -> CallResult(200, threads)
                     path.contains("/timeline") -> CallResult(200, timeline)
+                    path.contains("/events") -> CallResult(200, events)
+                    path.startsWith("v1/code/sessions") -> CallResult(200, """{"data":[{"id":"session_9","title":"Secret title","status":"running"}]}""")
                     else -> CallResult(200, """{"unseen_count":3,"newest_cursor":"n"}""")
                 }
             }
@@ -133,9 +172,19 @@ class ClaudeAiTest {
                 "v1/code/channels/chan_1/messages/stream?scope=channel",
                 "v1/code/notifications/summary",
                 "v1/code/sessions/watch",
+                "v1/code/sessions?limit=20",
+                "v1/code/sessions/session_1",
+                "v1/code/sessions/session_1/events?limit=50",
+                "v1/sessions/session_1/events?limit=50",
+                "v1/code/sessions/session_1/events/stream",
+                "v1/code/github/pull-request?owner=wimvdon&repo=clauder&number=63",
             ),
             asked,
         )
+        assertTrue(report.contains("sessions: HTTP 200, sessions=1, keys=[data], session keys=[id,status,title], statuses=[status=running]"))
+        assertTrue(report.contains("tools=[TaskCreate,mcp__hearthbot__update_progress_checklist]"))
+        assertFalse(report.contains("Secret title"))
+        assertFalse(report.contains("Step one"))
         assertEquals("organizations: HTTP 200, 1 in list, capabilities=[]", report.lines().first())
         assertTrue(report.lines()[1].startsWith("channels (org 1 of 1): HTTP 200, projects=1"))
         assertTrue(report.contains("notifications summary: HTTP 200, [newest_cursor,unseen_count]"))

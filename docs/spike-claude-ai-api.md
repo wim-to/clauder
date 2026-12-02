@@ -78,3 +78,21 @@ A project chat reply from Claude: a timeline message with `author_session_id` or
 - How `status` is written on the threads call; the `sessions/watch` event names.
 - Whether `bound_sessions[].id` is the session id the hooks send (the key to merge both sources).
 - How long a `sessionKey` lives; whether Google sign-in works in the WebView.
+
+## Sessions, events and pull requests (December 2026)
+
+Wim removed the hooks from his cloud environments and deleted the GitHub App, and chose claude.ai
+on the phone as Clauder's only source. The Claude app 1.261120.19 also lists these paths (found as
+strings; their exact queries are not known yet), and the Test in Settings now tries them:
+
+- `v1/code/sessions?limit=` and `v1/code/sessions/{id}`: every Code session, project threads and
+  plain sessions alike.
+- `v1/code/sessions/{id}/events?limit=`, `v1/code/sessions/{id}/events/stream` and the older
+  `v1/sessions/{id}/events`: a session's transcript. If it carries tool calls, the progress
+  checklist (`update_progress_checklist`) and tasks (`TaskCreate`, `TaskUpdate`) can be read from it,
+  which is what the hooks gave.
+- `v1/code/github/pull-request`: claude.ai's own GitHub lookup for one pull request, which could
+  replace the GitHub App for CI and review results. The Test asks for Clauder's own public PR #63.
+
+The report shows only HTTP codes, field names, event types, tool names and status values, plus
+claude.ai's own error text, which names a missing or wrong query field.
