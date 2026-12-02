@@ -86,13 +86,13 @@ class MarkReadTest {
         val row = RemoteThreads.rows(snapshot).first { it.key == "claudeai:session:session_P" }
         val marked = RemoteThreads.markSeen(snapshot, row)
         // Same row, still unread on claude.ai: the mark stays.
-        assertEquals(marked.seen, RemoteThreads.stillSeen(marked.seen, RemoteThreads.rows(marked.copy(seen = emptyMap()))))
+        assertEquals(marked.seen, RemoteThreads.stillSeen(marked.seen, RemoteThreads.unreadMarks(marked)))
         // A newer event: the dot comes back.
         val newer = marked.copy(sessions = listOf(plain("session_A", "2026-11-23T11:00:00Z", unread = false), plain("session_P", "2026-11-23T11:20:00Z")))
         assertTrue(RemoteThreads.rows(newer).first { it.key == row.key }.unread)
-        assertEquals(emptyMap<String, String>(), RemoteThreads.stillSeen(marked.seen, RemoteThreads.rows(newer.copy(seen = emptyMap()))))
+        assertEquals(emptyMap<String, String>(), RemoteThreads.stillSeen(marked.seen, RemoteThreads.unreadMarks(newer)))
         // claude.ai reads it as read too: the mark is no longer needed.
         val agreed = marked.copy(sessions = listOf(plain("session_P", "2026-11-23T11:10:00Z", unread = false)))
-        assertEquals(emptyMap<String, String>(), RemoteThreads.stillSeen(marked.seen, RemoteThreads.rows(agreed.copy(seen = emptyMap()))))
+        assertEquals(emptyMap<String, String>(), RemoteThreads.stillSeen(marked.seen, RemoteThreads.unreadMarks(agreed)))
     }
 }

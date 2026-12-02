@@ -122,33 +122,39 @@ object ClaudeAiSync {
 
     /**
      * One read, or null when claude.ai didn't answer the projects call for any organization. A
-     * project whose activity mark and unread flag are the same as in [previous] keeps the threads
-     * read then, unless that read is older than [FULL_READ_MS]. Reading a thread changes no activity
-     * mark, so the unread flag is what makes a read thread lose its dot without waiting for that.
+     * project keeps the threads read before when [RemoteThreads.keepsThreads] says nothing in it can
+     * have changed; otherwise its thread list is read again.
      */
     suspend fun read(calls: ClaudeAiCalls, savedOrganization: String?, nowMillis: Long, previous: RemoteSnapshot? = null): RemoteSnapshot? {
         val (organization, projectsBody) = projectList(calls, savedOrganization) ?: return null
-        val reuse = previous?.takeIf { it.organization == organization && nowMillis - it.fetchedAtMillis < FULL_READ_MS }
+        val same = previous?.takeIf { it.organization == organization }
         val projects = RemoteThreads.projects(projectsBody, nowMillis).take(MAX_PROJECTS)
+        val threadReads = mutableMapOf<String, Long>()
         val threads = projects.flatMap { project ->
-            val before = reuse?.projects?.firstOrNull { it.id == project.id }
-            if (before != null && project.threadsMark != null && before.threadsMark == project.threadsMark &&
-                before.hasUnread == project.hasUnread
-            ) {
-                return@flatMap reuse.threads.filter { it.project.id == project.id }.map { it.copy(project = project) }
+            val mark = RemoteThreads.THREADS_READ_MARK + project.id
+            val before = same?.projects?.firstOrNull { it.id == project.id }
+            val kept = same?.threads.orEmpty().filter { it.project.id == project.id }
+            val readAt = same?.readAt?.get(mark)
+            if (RemoteThreads.keepsThreads(before, project, kept, readAt, nowMillis)) {
+                threadReads[mark] = readAt!!
+                return@flatMap kept.map { it.copy(project = project) }
             }
             val answer = calls.get(ClaudeAi.Paths.threads(project.id, limit = THREADS_PER_STATUS))
-            if (answer.ok) RemoteThreads.threads(answer.body, project) else emptyList()
+            if (!answer.ok) return@flatMap kept.map { it.copy(project = project) }
+            threadReads[mark] = nowMillis
+            RemoteThreads.threads(answer.body, project)
         }
-        val sessions = sessions(calls, reuse ?: previous?.takeIf { it.organization == organization }, nowMillis)
+        val sessions = sessions(calls, same, nowMillis)
         val dismissed = RemoteThreads.stillDismissed(previous?.dismissed.orEmpty(), sessions)
-        val same = previous?.takeIf { it.organization == organization }
         val listed = RemoteSnapshot(
             ClaudeAiExtras.carry(threads, same), nowMillis, organization, projects, sessions, dismissed,
             pullRequests = same?.pullRequests.orEmpty(), readAt = same?.readAt.orEmpty(),
         )
         val fresh = ClaudeAiExtras.read(calls, listed, nowMillis)
-        return fresh.copy(seen = RemoteThreads.stillSeen(previous?.seen.orEmpty(), RemoteThreads.rows(fresh)))
+        return fresh.copy(
+            seen = RemoteThreads.stillSeen(previous?.seen.orEmpty(), RemoteThreads.unreadMarks(fresh)),
+            readAt = fresh.readAt + threadReads,
+        )
     }
 
     /**

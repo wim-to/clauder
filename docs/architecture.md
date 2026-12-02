@@ -44,9 +44,9 @@ push service.
   kind `RateLimited`) until the reset; and claude.ai's own unread flag puts a dot before the
   title: `has_unread` on the thread for a project thread (the session's own `unread` only clears
   when the session is opened by itself in Code, so it stayed after the thread was read), and
-  `unread` on the session for a plain Code session. A project whose `has_unread` changed has its
-  threads read again even when its activity marks didn't move, because reading a thread doesn't
-  move them. A row counts as changed for its
+  `unread` on the session for a plain Code session. Reading a thread in the Claude app moves no
+  activity mark, so a project whose `has_unread` changed, or that has an unread thread, has its
+  thread list read again on every sync until nothing in it is unread (`RemoteThreads.keepsThreads`). A row counts as changed for its
   notification when anything in it changed, not only its state, so a new question updates the
   alert (and sounds again, as before, when the question is new).
 - **Pull requests and outputs** (`claudeai/ClaudeAiExtras`, `claudeai/PullRequests`,
@@ -72,8 +72,9 @@ push service.
   7 days (at most 20), reads each project's thread list and the 30 newest Code sessions, at most once
   a minute. It runs when the Tasks screen opens or refreshes, from `claudeai/ClaudeAiJob` and from
   `claudeai/LiveSyncService`. A project whose activity mark (`last_activity_at` and
-  `last_message_seq`) did not change keeps the threads read before, for up to 10 minutes. A failed
-  read keeps the last good one. The read is kept in the `claude_ai_login` DataStore (not backed up,
+  `last_message_seq`) did not change and that has nothing unread keeps the threads read before, for
+  up to 10 minutes after its list was last read (`RemoteSnapshot.readAt`, key `threads:` + project
+  id). A failed read keeps the last good one. The read is kept in the `claude_ai_login` DataStore (not backed up,
   forgotten on sign-out), so the widget and the notifications have it after a restart.
 - **Background reads** (`claudeai/ClaudeAiJob`): a JobScheduler job reads about every 15 minutes
   (the shortest period Android allows), and again about a minute later while a project chat waits for
@@ -215,12 +216,14 @@ push service.
   session with no thread is set aside on the phone only (`RemoteSnapshot.dismissed`: session id and
   its `last_event_at`), and the resolved thread's sessions are set aside the same way, so neither
   comes back as a waiting row until claude.ai reports a newer event.
-- **Swipe and long press (Sessions screen):** a swipe to the right on a row marks it
+- **Swipe and long press (Sessions screen and a project's thread list):** a swipe to the right on a row marks it
   as read (only while it is unread), a swipe to the left resolves it (only while it isn't
   finished), and a long press opens a menu with the same actions (`tasks/RowActions`,
   `ui/tasks/RowActionsUi`). Screen readers get the actions as custom actions. Resolve hides the row and shows a
   snackbar with Undo; the resolve call (above) goes out only when the snackbar times out, so Undo
-  needs no claude.ai call. The details page's Resolve uses the same Undo.
+  needs no claude.ai call. The details page's Resolve uses the same Undo. Both screens share
+  `rememberRowActions`; a project page row is `ProjectOverview.Thread.row`, so idle threads can be
+  marked read or resolved there too.
 - **Mark as read:** `ClauderApp.markRead` / `ClaudeAiSync.markRead` send the Claude app's own
   mark-read calls (`claudeai/MarkRead`): `POST v1/code/sessions/{id}/mark_read` with `{}` for every
   session behind the row, and for a project thread also `POST v1/code/channels/{channel}/mark_read`

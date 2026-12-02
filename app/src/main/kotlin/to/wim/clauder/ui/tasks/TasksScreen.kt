@@ -32,10 +32,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -66,7 +64,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
@@ -104,40 +101,15 @@ fun TasksScreen(
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
 ) {
     val remote by ClaudeAiSync.snapshot.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
     // Rows being resolved hide while their Undo shows.
-    var closing by remember { mutableStateOf(emptySet<String>()) }
+    val actions = rememberRowActions(app, snackbar)
+    val closing = actions.closing
+    val onAction = actions.onAction
     val sessions = remember(remote, closing) { RowActions.hidden(RemoteThreads.rows(remote), closing) }
     val muted by app.store.muted.collectAsState(emptySet())
     val claudeAiConnected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
     val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
-    val resolveFailed = stringResource(R.string.resolve_failed)
-    val resolvedText = stringResource(R.string.resolved_done)
-    val undoText = stringResource(R.string.action_undo)
-    val markReadLocal = stringResource(R.string.mark_read_local_only)
-    val onAction: (TaskList, RowAction) -> Unit = { list, action ->
-        when (action) {
-            RowAction.MarkRead -> scope.launch { if (!app.markRead(list)) snackbar.showSnackbar(markReadLocal) }
-            RowAction.Close -> scope.launch {
-                closing = closing + list.key
-                // A new Undo replaces the one showing, which then goes ahead.
-                snackbar.currentSnackbarData?.dismiss()
-                val result = try {
-                    snackbar.showSnackbar(resolvedText, actionLabel = undoText, duration = SnackbarDuration.Short)
-                } catch (e: CancellationException) {
-                    // The screen closed before the Undo timed out: resolve it anyway.
-                    app.scope.launch { app.resolveThread(list.key) }
-                    throw e
-                }
-                if (result == SnackbarResult.Dismissed && !app.resolveThread(list.key)) {
-                    closing = closing - list.key
-                    snackbar.showSnackbar(resolveFailed)
-                } else {
-                    closing = closing - list.key
-                }
-            }
-        }
-    }
     LaunchedEffect(resolveRequest) {
         val key = resolveRequest ?: return@LaunchedEffect
         sessions.firstOrNull { it.key == key }?.let { onAction(it, RowAction.Close) }

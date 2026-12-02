@@ -20,6 +20,17 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.setValue
+import to.wim.clauder.claudeai.RemoteThreads
+import to.wim.clauder.tasks.RowAction
+import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.ui.tasks.RowMenu
+import to.wim.clauder.ui.tasks.SwipeActions
+import to.wim.clauder.ui.tasks.rememberMenuState
+import to.wim.clauder.ui.tasks.rememberRowActions
+import to.wim.clauder.ui.tasks.rowGestures
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -167,19 +178,24 @@ internal fun TitleWithDot(title: String, unread: Boolean) {
 }
 
 /** One project's threads, newest first within waiting, working, idle and finished. A tap opens the
- * thread's session in the Claude app. A child page: back arrow, no navigation bar. */
+ * thread's session in the Claude app; a swipe or long press marks it as read or resolves it, as on
+ * the Sessions screen. A child page: back arrow, no navigation bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectScreen(app: ClauderApp, projectId: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val remote by ClaudeAiSync.snapshot.collectAsState()
     val project = remember(remote, projectId) { ProjectOverview.project(remote, projectId) }
-    val threads = remember(remote, projectId) { ProjectOverview.threads(remote, projectId) }
+    val snackbar = remember { SnackbarHostState() }
+    val actions = rememberRowActions(app, snackbar)
+    val threads = remember(remote, projectId, actions.closing) {
+        ProjectOverview.threads(remote, projectId).filter { RemoteThreads.KEY_PREFIX + it.id !in actions.closing }
+    }
     val refreshing by ClaudeAiRefresh.running.collectAsState()
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
 
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(project?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -206,42 +222,45 @@ fun ProjectScreen(app: ClauderApp, projectId: String, onBack: () -> Unit, modifi
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Top,
                 ) {
-                    items(threads, key = { it.id }) { thread ->
-                        val waiting = thread.state == SessionState.Waiting
-                        ListItem(
-                            leadingContent = { StatusRingGlyph(StatusRing.forState(thread.state), RingSize.Small) },
-                            headlineContent = { TitleWithDot(thread.title, thread.unread) },
-                            supportingContent = {
-                                Text(
-                                    stringResource(stateLabelRes(thread.state)),
-                                    color = if (waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            trailingContent = thread.url?.let {
-                                {
-                                    Icon(
-                                        painterResource(R.drawable.ic_open_in_new),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            },
-                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                            modifier = Modifier
-                                .readableWidth()
-                                .clip(MaterialTheme.shapes.medium)
-                                .then(
-                                    thread.url?.let { url ->
-                                        Modifier.clickable(onClickLabel = stringResource(R.string.session_open), role = Role.Button) {
-                                            ClaudeApp.open(context, url)
-                                        }
-                                    } ?: Modifier,
-                                ),
-                        )
-                    }
+                    items(threads, key = { it.id }) { thread -> ProjectThreadRow(thread, actions.onAction) }
                 }
             }
         }
+    }
+}
+
+/** One thread of a project: its ring, title with the unread dot, and state. */
+@Composable
+private fun ProjectThreadRow(thread: ProjectOverview.Thread, onAction: (TaskList, RowAction) -> Unit) {
+    val context = LocalContext.current
+    val row = thread.row
+    val waiting = thread.state == SessionState.Waiting
+    var menu by rememberMenuState()
+    SwipeActions(row, MaterialTheme.shapes.medium, onAction, Modifier.readableWidth()) {
+        RowMenu(row, menu, onDismiss = { menu = false }, onAction = onAction)
+        ListItem(
+            leadingContent = { StatusRingGlyph(StatusRing.forState(thread.state), RingSize.Small) },
+            headlineContent = { TitleWithDot(thread.title, thread.unread) },
+            supportingContent = {
+                Text(
+                    stringResource(stateLabelRes(thread.state)),
+                    color = if (waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            trailingContent = thread.url?.let {
+                {
+                    Icon(
+                        painterResource(R.drawable.ic_open_in_new),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.medium)
+                .rowGestures(row, onOpen = { thread.url?.let { ClaudeApp.open(context, it) } }, onMenu = { menu = true }, onAction = onAction),
+        )
     }
 }
