@@ -27,8 +27,8 @@
     <string name="run_running">%1$s running</string>
     <string name="run_passed">%1$s passed</string>
     <string name="run_failed">%1$s failed</string>
-    <string name="tasks_setup_title">Connect to your Worker</string>
-    <string name="tasks_setup_body">Add your Worker’s token in Settings to see Claude’s task lists here.</string>
+    <string name="tasks_setup_title">Sign in to claude.ai</string>
+    <string name="tasks_setup_body">Sign in to claude.ai in Settings to see your Claude sessions, their steps and what waits for you here.</string>
     <string name="action_open_settings">Open settings</string>
     <string name="tasks_empty_title">No task lists yet</string>
     <string name="tasks_empty_body">When Claude makes a task list in a session, it shows up here and as a notification.</string>
@@ -37,8 +37,8 @@
     <string name="action_retry">Retry</string>
     <string name="session_open">Open in Claude</string>
     <string name="settings_title">Settings</string>
-    <string name="section_connection">Connection</string>
-    <string name="connect_intro">Clauder gets Claude’s task lists from your Worker.</string>
+    <string name="section_connection">Worker (optional)</string>
+    <string name="connect_intro">Not needed: Clauder reads your sessions from claude.ai. A Worker of your own adds instant pushes and, with hooks in a cloud environment, more detail.</string>
     <string name="worker_address">Worker address</string>
     <string name="worker_token">Token</string>
     <string name="worker_token_help">The value of CLAUDER_HOOK_TOKEN</string>

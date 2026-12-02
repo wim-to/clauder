@@ -60,6 +60,7 @@ class TasksWidget : GlanceAppWidget() {
         val firstSessions = store.cachedSessions()
         val firstMuted = store.muted.first()
         val firstRemote = app.claudeAiLogin.snapshot.first()
+        val firstClaudeAi = app.claudeAiLogin.isConnected.first()
         provideContent {
             // Read inside the content, so a widget that is already showing follows every change.
             val settings by store.settings.collectAsState(firstSettings)
@@ -68,13 +69,15 @@ class TasksWidget : GlanceAppWidget() {
             // claude.ai's last read, when signed in there: threads without hooks, and resolves by hand.
             val remote by app.claudeAiLogin.snapshot.collectAsState(firstRemote)
             val sessions = RemoteThreads.overlay(hookSessions, remote)
+            val claudeAi by app.claudeAiLogin.isConnected.collectAsState(firstClaudeAi)
+            val connected = settings.isConnected || claudeAi
             val now = System.currentTimeMillis()
             val (finished, active) = SessionBoard.sort(sessions).map { it.shown(now) }.partition { SessionBoard.isInactive(it) }
             val colors = widgetColors(settings.dynamicColor)
             if (colors != null) {
-                GlanceTheme(colors = colors) { Content(settings.isConnected, active, finished, muted) }
+                GlanceTheme(colors = colors) { Content(connected, active, finished, muted) }
             } else {
-                GlanceTheme { Content(settings.isConnected, active, finished, muted) }
+                GlanceTheme { Content(connected, active, finished, muted) }
             }
         }
     }

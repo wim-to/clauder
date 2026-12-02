@@ -542,3 +542,9 @@ newest events, and takes steps and to-dos from the last checklist and TodoWrite 
 Code sessions get rows too. To keep the background read light: at most 8 event reads per round,
 and none for a session whose last event didn't change. That claude.ai lists the newest events first is still an assumption; the Test now shows the
 sequence range it got, so the next report confirms it.
+
+## 2026-12-02: The Worker becomes optional in the app
+
+Signed in to claude.ai is now enough for the Tasks screen and the widget; they no longer ask for
+the Worker's token. Settings puts claude.ai first and shows the Worker as optional at the end, with
+the hook setup only once a Worker is connected.

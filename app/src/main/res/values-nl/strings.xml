@@ -24,8 +24,8 @@
     <string name="run_running">%1$s loopt</string>
     <string name="run_passed">%1$s geslaagd</string>
     <string name="run_failed">%1$s mislukt</string>
-    <string name="tasks_setup_title">Verbind met je Worker</string>
-    <string name="tasks_setup_body">Vul in Instellingen het token van je Worker in om hier de takenlijsten van Claude te zien.</string>
+    <string name="tasks_setup_title">Meld je aan bij claude.ai</string>
+    <string name="tasks_setup_body">Meld je in Instellingen aan bij claude.ai om hier je Claude-sessies, hun stappen en wat op je wacht te zien.</string>
     <string name="action_open_settings">Naar instellingen</string>
     <string name="tasks_empty_title">Nog geen takenlijsten</string>
     <string name="tasks_empty_body">Zodra Claude in een sessie een takenlijst maakt, verschijnt die hier en als melding.</string>
@@ -34,8 +34,8 @@
     <string name="action_retry">Opnieuw proberen</string>
     <string name="session_open">Openen in Claude</string>
     <string name="settings_title">Instellingen</string>
-    <string name="section_connection">Verbinding</string>
-    <string name="connect_intro">Clauder haalt de takenlijsten van Claude op bij je Worker.</string>
+    <string name="section_connection">Worker (optioneel)</string>
+    <string name="connect_intro">Niet nodig: Clauder leest je sessies bij claude.ai. Een eigen Worker voegt directe meldingen toe en, met hooks in een cloudomgeving, meer details.</string>
     <string name="worker_address">Adres van de Worker</string>
     <string name="worker_token">Token</string>
     <string name="worker_token_help">De waarde van CLAUDER_HOOK_TOKEN</string>
