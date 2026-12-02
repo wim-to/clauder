@@ -164,14 +164,16 @@ object RemoteThreads {
     ): List<TaskList> {
         val sessionById = sessions.associateBy { id(it.id) }
         val added = threads
-            .filter { it.state == SessionState.Waiting || it.state == SessionState.Running }
-            .map { t ->
-                val session = t.sessionIds.firstNotNullOfOrNull { sessionById[id(it)] }
+            .map { t -> t to t.sessionIds.mapNotNull { sessionById[id(it)] } }
+            .map { (t, bound) -> Triple(t, bound, threadState(t, bound)) }
+            .filter { (_, _, state) -> state == SessionState.Waiting || state == SessionState.Running }
+            .map { (t, bound, state) ->
+                val session = bound.firstOrNull()
                 TaskList(
                     key = KEY_PREFIX + t.id,
                     title = session?.stepsTitle ?: t.title ?: t.project.name,
                     url = t.sessionIds.firstOrNull()?.let { "https://claude.ai/code/$it" },
-                    state = t.state ?: SessionState.Idle,
+                    state = state ?: SessionState.Idle,
                     seq = 0,
                     updatedAt = t.updatedAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
                     tasks = session?.todos.orEmpty(),
@@ -199,6 +201,23 @@ object RemoteThreads {
                 ).withDetails(s, null, fetchedAtMillis)
             }
         return (added + plain).sortedByDescending { millis(it.updatedAt) ?: 0 }
+    }
+
+    /**
+     * The state a project thread's row shows. A resolved or ended thread stays so. Otherwise the
+     * thread waits when the thread or one of its [bound] sessions waits, and runs when one of them
+     * runs: the sessions list is read on every sync and often knows first, and claude.ai keeps a
+     * thread "idle" while its session waits for review.
+     */
+    fun threadState(thread: RemoteThread, bound: List<RemoteSession>): SessionState? {
+        val own = thread.state
+        if (own == SessionState.Done || own == SessionState.Ended) return own
+        val all = listOfNotNull(own) + bound.map { it.state }
+        return when {
+            SessionState.Waiting in all -> SessionState.Waiting
+            SessionState.Running in all -> SessionState.Running
+            else -> own
+        }
     }
 
     /** Marks a row key that holds a plain session's id instead of a thread's. */
