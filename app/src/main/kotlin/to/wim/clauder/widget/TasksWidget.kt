@@ -126,6 +126,7 @@ class TasksWidget : GlanceAppWidget() {
                             is SessionBoard.Row.StatusHeader -> StatusHeader(context, row)
                             is SessionBoard.Row.ProjectHeader -> ProjectHeader(row.group ?: context.getString(R.string.tasks_section_other))
                             is SessionBoard.Row.Session -> Session(context, row.list, row.list.key in muted)
+                            is SessionBoard.Row.RunningBar -> Unit
                         }
                     }
                 }

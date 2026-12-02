@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.CardDefaults
@@ -32,6 +33,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -229,7 +231,7 @@ private fun SessionList(
     val board = SessionBoard.board(sessions, now)
     // The Inactive section starts folded; the user opens it by tapping its header.
     var inactiveOpen by rememberSaveable { mutableStateOf(false) }
-    val rows = SessionBoard.rows(board, inactiveOpen = inactiveOpen)
+    val rows = SessionBoard.rows(board, inactiveOpen = inactiveOpen, compactRunning = true)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -238,6 +240,7 @@ private fun SessionList(
     ) {
         items(rows, key = SessionBoard::key) { row ->
             when (row) {
+                is SessionBoard.Row.RunningBar -> RunningBar(row.sessions)
                 is SessionBoard.Row.StatusHeader -> StatusHeader(
                     row.status,
                     count = row.count,
@@ -256,6 +259,61 @@ private fun SessionList(
         }
     }
 }
+
+/** The running sessions side by side in one bar that scrolls sideways: each one's title, what it
+ * is doing now and its steps, so the sessions that wait for you get the room below. A tap opens
+ * the session in the Claude app. */
+@Composable
+private fun RunningBar(sessions: List<TaskList>) {
+    Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).semantics(mergeDescendants = true) { heading() },
+        ) {
+            Text(
+                stringResource(R.string.tasks_section_running),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Text("${sessions.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(sessions, key = { it.key }) { RunningItem(it) }
+        }
+    }
+}
+
+@Composable
+private fun RunningItem(list: TaskList) {
+    val context = LocalContext.current
+    val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
+    Surface(
+        onClick = { ClaudeApp.open(context, url) },
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.width(RunningItemWidth),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(list.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                list.current?.subject ?: list.summary ?: stringResource(stateLabelRes(list)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                minLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (list.items.isNotEmpty()) {
+                SegmentedProgress(list)
+                countsLabel(list)?.let {
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+private val RunningItemWidth = 240.dp
 
 @StringRes
 private fun statusTitleRes(status: SessionBoard.Status): Int = when (status) {

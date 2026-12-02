@@ -139,6 +139,29 @@ class SessionBoardTest {
     }
 
     @Test
+    fun `the Tasks screen puts every running session in one bar at the top`() {
+        val running = list("a", 1, "5").copy(project = "Noter")
+        val other = list("e", 1, "6").copy(project = "rss")
+        val waiting = list("d", 1, "4").copy(project = "Clauder", state = SessionState.Waiting)
+        val board = SessionBoard.board(listOf(running, other, waiting), nowMillis = 0)
+        val needs = SessionBoard.Status.NeedsInput
+        val bar = SessionBoard.Row.RunningBar(listOf(running, other))
+        assertEquals(
+            listOf(
+                bar,
+                SessionBoard.Row.StatusHeader(needs, 1, open = true),
+                SessionBoard.Row.ProjectHeader(needs, "Clauder"),
+                SessionBoard.Row.Session(needs, waiting),
+            ),
+            SessionBoard.rows(board, inactiveOpen = false, compactRunning = true),
+        )
+        assertEquals("running-bar", SessionBoard.key(bar))
+        // Nothing running: no bar.
+        val quiet = SessionBoard.board(listOf(waiting), nowMillis = 0)
+        assertEquals(3, SessionBoard.rows(quiet, inactiveOpen = false, compactRunning = true).size)
+    }
+
+    @Test
     fun `the widget leaves out inactive sessions`() {
         val running = list("a", 1, "5").copy(project = "Noter")
         val done = list("c", 1, "3").copy(project = "Noter", state = SessionState.Done)

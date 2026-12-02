@@ -70,15 +70,21 @@ object SessionBoard {
 
         /** A session inside a status section. */
         data class Session(val status: Status, val list: TaskList) : Row
+
+        /** Every running session in one compact bar, at the top of the Tasks screen. */
+        data class RunningBar(val sessions: List<TaskList>) : Row
     }
 
     /** The Tasks screen, top to bottom: Needs input, Running, Inactive, leaving out empty sections.
      * Inactive starts folded and shows its sessions only while [inactiveOpen]; the widget passes
      * [withInactive] false to leave it out. A section whose only sessions have no project needs
-     * no project header. */
-    fun rows(board: Board, inactiveOpen: Boolean, withInactive: Boolean = true): List<Row> = buildList {
+     * no project header. With [compactRunning] (the Tasks screen), the running sessions go first,
+     * together in one [Row.RunningBar], instead of in their own section. */
+    fun rows(board: Board, inactiveOpen: Boolean, withInactive: Boolean = true, compactRunning: Boolean = false): List<Row> = buildList {
+        if (compactRunning && board.running.isNotEmpty()) add(Row.RunningBar(board.running.flatMap { it.sessions }))
         Status.entries.forEach { status ->
             if (status == Status.Inactive && !withInactive) return@forEach
+            if (status == Status.Running && compactRunning) return@forEach
             val sections = board.sections(status)
             if (sections.isEmpty()) return@forEach
             val open = status != Status.Inactive || inactiveOpen
@@ -96,6 +102,7 @@ object SessionBoard {
         is Row.StatusHeader -> "status:${row.status}"
         is Row.ProjectHeader -> "project:${row.status}:${row.group.orEmpty()}"
         is Row.Session -> row.list.key
+        is Row.RunningBar -> "running-bar"
     }
 
     /** Idle (nothing for you, nothing running) or finished. */

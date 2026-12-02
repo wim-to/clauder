@@ -192,9 +192,12 @@ Clauder shows the task list of every running Claude Code session on the phone.
   prompt event (of the prompt itself only the person's own message, see "Working on"). The Tasks screen has three sections, in this order:
   Needs input (waiting for you), Running (working, CI waits included) and Inactive (idle or
   finished) (`SessionBoard.board`, `SessionBoard.status`). Inside each, sessions are grouped under
-  the project's name, else the repository's, as a plain header that doesn't fold. Needs input and
-  Running show full cards with their steps and a segmented progress bar (`SegmentBar`, one segment
-  per step). Only Inactive folds: it starts folded and opens to one-line rows (title, state, count)
+  the project's name, else the repository's, as a plain header that doesn't fold. Needs input
+  shows full cards with their steps and a segmented progress bar (`SegmentBar`, one segment per
+  step). On the Tasks screen Running is one compact bar at the top instead (`Row.RunningBar`,
+  `compactRunning`): a sideways-scrolling row with each session's title, current step (else its
+  summary or state), progress bar and step count; a tap opens it in the Claude app. The widget keeps
+  Running as a section. Only Inactive folds: it starts folded and opens to one-line rows (title, state, count)
   (`SessionBoard.rows`). In the shade, idle and finished sessions are bundled per project with a summary
   notification (`LiveUpdate.bundle`, `TaskNotifier.refreshBundles`); working and waiting sessions
   stay on their own so they keep their Live Update. The widget shows the name too. claude.ai doesn't give the project's icon or colour to the session.
