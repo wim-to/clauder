@@ -41,8 +41,12 @@ push service.
   empty: the decision's question, else the card's) or else the reply's start as its "need"; its
   summary is `status_line`, else the reply; the reply's link becomes the Open button; the model
   shows next to the state; a pause shows as "Paused by a rate limit until 14:30" (a `Doing` of
-  kind `RateLimited`) until the reset; and claude.ai's own unread flags (`unread` on a session,
-  `has_unread` on a thread) put a dot before the title. A row counts as changed for its
+  kind `RateLimited`) until the reset; and claude.ai's own unread flag puts a dot before the
+  title: `has_unread` on the thread for a project thread (the session's own `unread` only clears
+  when the session is opened by itself in Code, so it stayed after the thread was read), and
+  `unread` on the session for a plain Code session. A project whose `has_unread` changed has its
+  threads read again even when its activity marks didn't move, because reading a thread doesn't
+  move them. A row counts as changed for its
   notification when anything in it changed, not only its state, so a new question updates the
   alert (and sounds again, as before, when the question is new).
 - **Fields kept for later:** `TaskList` also has `pr`, `run`, `wakeAt`, `helpers`, `tokens`,
