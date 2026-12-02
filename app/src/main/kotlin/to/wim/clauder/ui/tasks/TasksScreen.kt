@@ -231,7 +231,15 @@ private fun SessionList(
     val board = SessionBoard.board(sessions, now)
     // The Inactive section starts folded; the user opens it by tapping its header.
     var inactiveOpen by rememberSaveable { mutableStateOf(false) }
-    val rows = SessionBoard.rows(board, inactiveOpen = inactiveOpen, compactRunning = true)
+    // Sessions that have waited for you over a day sit folded at the end of Needs input.
+    var waitingLongOpen by rememberSaveable { mutableStateOf(false) }
+    val rows = SessionBoard.rows(
+        board,
+        inactiveOpen = inactiveOpen,
+        compactRunning = true,
+        foldWaitingLong = true,
+        waitingLongOpen = waitingLongOpen,
+    )
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -248,6 +256,8 @@ private fun SessionList(
                     onToggle = { inactiveOpen = !row.open },
                     first = row == rows.first(),
                 )
+                is SessionBoard.Row.WaitingLongHeader ->
+                    WaitingLongHeader(row.count, row.open, onToggle = { waitingLongOpen = !row.open })
                 is SessionBoard.Row.ProjectHeader -> ProjectHeader(row.group ?: stringResource(R.string.tasks_section_other))
                 is SessionBoard.Row.Session ->
                     if (row.status == SessionBoard.Status.Inactive) {
@@ -359,6 +369,37 @@ private fun StatusHeader(status: SessionBoard.Status, count: Int, open: Boolean,
                 )
             }
         }
+    }
+}
+
+/** The fold at the end of Needs input for sessions that have waited over a day: a quieter line
+ * than a section title, with the count and a chevron. A tap opens or closes it. */
+@Composable
+private fun WaitingLongHeader(count: Int, open: Boolean, onToggle: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .readableWidth()
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .padding(horizontal = 4.dp)
+            .semantics(mergeDescendants = true) { heading() },
+    ) {
+        Text(
+            stringResource(R.string.tasks_waiting_long),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text("$count", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            painterResource(R.drawable.ic_expand_more),
+            contentDescription = stringResource(if (open) R.string.section_expanded else R.string.section_collapsed),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp).rotate(if (open) 180f else 0f),
+        )
     }
 }
 
