@@ -108,13 +108,19 @@ fun TasksScreen(app: ClauderApp, settings: Settings, resumes: Int, onOpenSetting
         RemoteThreads.overlay(hookSessions, remote)
     }
     val muted by app.store.muted.collectAsState(emptySet())
+    // Signed in to claude.ai is enough: the Worker (and its hooks) is optional since December 2026.
+    val claudeAiConnected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
+    val canShow = settings.isConnected || claudeAiConnected
     var load by remember { mutableStateOf(Load.Loading) }
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     suspend fun fetch() {
         app.refreshClaudeAi()
-        if (!settings.isConnected) return
+        if (!settings.isConnected) {
+            load = Load.Ready
+            return
+        }
         when (val result = WorkerClient(settings.workerUrl, settings.token).sessions()) {
             is WorkerClient.Result.Ok -> {
                 Push.record(app.store, result.value)
@@ -142,7 +148,7 @@ fun TasksScreen(app: ClauderApp, settings: Settings, resumes: Int, onOpenSetting
     ) { padding ->
         val inner = Modifier.padding(padding)
         when {
-            !settings.isConnected -> EmptyState(
+            !canShow -> EmptyState(
                 icon = R.drawable.ic_key,
                 title = stringResource(R.string.tasks_setup_title),
                 body = stringResource(R.string.tasks_setup_body),

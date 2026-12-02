@@ -120,12 +120,14 @@ fun SettingsScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.readableWidth().padding(bottom = 24.dp)) {
-                ConnectionSection(app, settings)
+                // claude.ai is the main source; the Worker and its hooks are optional extras, so they
+                // come after the everyday settings and the hook setup shows only with a Worker.
                 ClaudeAiSection(app, onConnect = onConnectClaudeAi)
                 NotificationSection(app, settings, resumes)
-                EnvironmentSection(settings)
-                if (settings.isConnected) GithubSection(settings)
                 AppearanceSection(app, settings)
+                ConnectionSection(app, settings)
+                if (settings.isConnected) EnvironmentSection(settings)
+                if (settings.isConnected) GithubSection(settings)
                 Text(
                     stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodySmall,
