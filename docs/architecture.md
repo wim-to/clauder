@@ -177,6 +177,21 @@ push service.
   session with no thread is set aside on the phone only (`RemoteSnapshot.dismissed`: session id and
   its `last_event_at`), and the resolved thread's sessions are set aside the same way, so neither
   comes back as a waiting row until claude.ai reports a newer event.
+- **Swipe and long press (Tasks screen):** a swipe to the right on a card or Inactive row marks it
+  as read (only while it is unread), a swipe to the left resolves it (only while it isn't
+  finished), and a long press opens a menu with the same actions (`tasks/RowActions`,
+  `ui/tasks/RowActionsUi`). The running bar scrolls sideways, so its items only have the long
+  press. Screen readers get the actions as custom actions. Resolve hides the row and shows a
+  snackbar with Undo; the resolve call (above) goes out only when the snackbar times out, so Undo
+  needs no claude.ai call. The card's Mark resolved button uses the same Undo.
+- **Mark as read:** `ClauderApp.markRead` / `ClaudeAiSync.markRead` send the Claude app's own
+  mark-read calls (`claudeai/MarkRead`): `POST v1/code/sessions/{id}/mark_read` with `{}` for every
+  session behind the row, and for a project thread also `POST v1/code/channels/{channel}/mark_read`
+  with `{"thread_id": ...}` (bodies guessed; the paths are the Claude app's). The dot goes away at
+  once either way: `RemoteSnapshot.seen` keeps the row key and its `updatedAt`, and a row with a
+  matching mark shows as read until it changes. A read drops marks whose row changed, went away or
+  claude.ai already reports as read. When no call was accepted, a snackbar says it's read in
+  Clauder only.
 - **No shortcuts:** Clauder had app shortcuts, pinned links and a Shortcuts widget, removed on
   22 Nov 2026 (see `docs/decisions.md`). On start, `ClauderApp.retireShortcuts` greys out links an
   earlier version pinned (only the launcher can remove them) and forgets their saved list.

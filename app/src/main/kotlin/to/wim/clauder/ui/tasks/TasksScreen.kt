@@ -12,7 +12,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarResult
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -93,6 +96,8 @@ import to.wim.clauder.tasks.LiveUpdate
 import to.wim.clauder.tasks.MuteList
 import to.wim.clauder.tasks.PrState
 import to.wim.clauder.tasks.PullRequest
+import to.wim.clauder.tasks.RowAction
+import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.Review
 import to.wim.clauder.tasks.SegmentBar
 import to.wim.clauder.tasks.SessionBoard
@@ -115,12 +120,40 @@ fun TasksScreen(
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
 ) {
     val remote by ClaudeAiSync.snapshot.collectAsState()
-    val sessions = remember(remote) { RemoteThreads.rows(remote) }
+    // Rows being resolved hide while their Undo shows.
+    var closing by remember { mutableStateOf(emptySet<String>()) }
+    val sessions = remember(remote, closing) { RowActions.hidden(RemoteThreads.rows(remote), closing) }
     val muted by app.store.muted.collectAsState(emptySet())
     val claudeAiConnected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val resolveFailed = stringResource(R.string.resolve_failed)
+    val resolvedText = stringResource(R.string.resolved_done)
+    val undoText = stringResource(R.string.action_undo)
+    val markReadLocal = stringResource(R.string.mark_read_local_only)
+    val onAction: (TaskList, RowAction) -> Unit = { list, action ->
+        when (action) {
+            RowAction.MarkRead -> scope.launch { if (!app.markRead(list)) snackbar.showSnackbar(markReadLocal) }
+            RowAction.Close -> scope.launch {
+                closing = closing + list.key
+                // A new Undo replaces the one showing, which then goes ahead.
+                snackbar.currentSnackbarData?.dismiss()
+                val result = try {
+                    snackbar.showSnackbar(resolvedText, actionLabel = undoText, duration = SnackbarDuration.Short)
+                } catch (e: CancellationException) {
+                    // The screen closed before the Undo timed out: resolve it anyway.
+                    app.scope.launch { app.resolveThread(list.key) }
+                    throw e
+                }
+                if (result == SnackbarResult.Dismissed && !app.resolveThread(list.key)) {
+                    closing = closing - list.key
+                    snackbar.showSnackbar(resolveFailed)
+                } else {
+                    closing = closing - list.key
+                }
+            }
+        }
+    }
     // Whether the first read since the screen opened has finished, so an empty answer can show as
     // an error instead of placeholders forever.
     var firstReadDone by rememberSaveable { mutableStateOf(false) }
@@ -173,11 +206,7 @@ fun TasksScreen(
                                 TaskNotifier.apply(app, list, sessions, after, app.store.current().notify)
                             }
                         },
-                        onResolve = { list ->
-                            scope.launch {
-                                if (!app.resolveThread(list.key)) snackbar.showSnackbar(resolveFailed)
-                            }
-                        },
+                        onAction = onAction,
                     )
                     remote == null && (!firstReadDone || refreshing) -> SessionsLoading()
                     remote == null -> EmptyState(
@@ -203,7 +232,7 @@ private fun SessionList(
     sessions: List<TaskList>,
     muted: Set<String>,
     onUnmute: (TaskList) -> Unit,
-    onResolve: (TaskList) -> Unit,
+    onAction: (TaskList, RowAction) -> Unit,
 ) {
     // The shown state depends on the time (a long silence makes a session idle), so re-read it
     // every minute.
@@ -233,7 +262,7 @@ private fun SessionList(
     ) {
         items(rows, key = SessionBoard::key) { row ->
             when (row) {
-                is SessionBoard.Row.RunningBar -> RunningBar(row.sessions, first = row == rows.first())
+                is SessionBoard.Row.RunningBar -> RunningBar(row.sessions, first = row == rows.first(), onAction = onAction)
                 is SessionBoard.Row.StatusHeader -> StatusHeader(
                     row.status,
                     count = row.count,
@@ -247,9 +276,9 @@ private fun SessionList(
                 is SessionBoard.Row.ProjectHeader -> ProjectHeader(row.group ?: stringResource(R.string.tasks_section_other))
                 is SessionBoard.Row.Session ->
                     if (row.status == SessionBoard.Status.Inactive) {
-                        InactiveRow(row.list, row.list.key in muted)
+                        InactiveRow(row.list, row.list.key in muted, onAction)
                     } else {
-                        SessionCard(row.list, row.list.key in muted, onUnmute, onResolve)
+                        SessionCard(row.list, row.list.key in muted, onUnmute, onAction)
                     }
             }
         }
@@ -260,27 +289,35 @@ private fun SessionList(
  * is doing now and its steps, so the sessions that wait for you get the room below. A tap opens
  * the session in the Claude app. */
 @Composable
-private fun RunningBar(sessions: List<TaskList>, first: Boolean) {
+private fun RunningBar(sessions: List<TaskList>, first: Boolean, onAction: (TaskList, RowAction) -> Unit) {
     Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StatusHeader(SessionBoard.Status.Running, count = sessions.size, open = true, onToggle = {}, first = first)
         val glow = rememberGlowPhase()
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(sessions, key = { _, it -> it.key }) { index, list -> RunningItem(list, glow, index) }
+            itemsIndexed(sessions, key = { _, it -> it.key }) { index, list -> RunningItem(list, glow, index, onAction) }
         }
     }
 }
 
 @Composable
-private fun RunningItem(list: TaskList, glow: State<Float>?, index: Int) {
+private fun RunningItem(list: TaskList, glow: State<Float>?, index: Int, onAction: (TaskList, RowAction) -> Unit) {
     val context = LocalContext.current
     val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
+    var menu by rememberMenuState()
+    // Sideways in a scrolling bar, so a long press (not a swipe) offers its actions.
     Surface(
-        onClick = { ClaudeApp.open(context, url) },
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.width(RunningItemWidth),
     ) {
-        Column(Modifier.runningGlow(glow, index).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        RowMenu(list, menu, onDismiss = { menu = false }, onAction = onAction)
+        Column(
+            Modifier
+                .rowGestures(list, onOpen = { ClaudeApp.open(context, url) }, onMenu = { menu = true }, onAction = onAction)
+                .runningGlow(glow, index)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Text(list.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 list.current?.subject ?: list.summary ?: stringResource(stateLabelRes(list)),
@@ -405,8 +442,9 @@ private fun ProjectHeader(text: String) {
 
 /** An idle or finished session: its title and state, without the steps (its project is the header above). */
 @Composable
-private fun InactiveRow(list: TaskList, muted: Boolean) {
+private fun InactiveRow(list: TaskList, muted: Boolean, onAction: (TaskList, RowAction) -> Unit) {
     val context = LocalContext.current
+    var menu by rememberMenuState()
     val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
     val line = listOfNotNull(
         stringResource(stateLabelRes(list)),
@@ -414,30 +452,31 @@ private fun InactiveRow(list: TaskList, muted: Boolean) {
         usageLabel(list),
         stringResource(R.string.session_muted).takeIf { muted },
     ).joinToString(" · ")
-    ListItem(
-        headlineContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (list.unread) UnreadDot(Modifier.padding(end = 8.dp))
-                Text(list.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        },
-        supportingContent = { Text(line) },
-        trailingContent = {
-            Icon(
-                painterResource(R.drawable.ic_open_in_new),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier
-            .readableWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClickLabel = stringResource(R.string.session_open), role = Role.Button) {
-                ClaudeApp.open(context, url)
+    SwipeActions(list, MaterialTheme.shapes.medium, onAction, Modifier.readableWidth()) {
+        RowMenu(list, menu, onDismiss = { menu = false }, onAction = onAction)
+        ListItem(
+            headlineContent = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (list.unread) UnreadDot(Modifier.padding(end = 8.dp))
+                    Text(list.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             },
-    )
+            supportingContent = { Text(line) },
+            trailingContent = {
+                Icon(
+                    painterResource(R.drawable.ic_open_in_new),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .rowGestures(list, onOpen = { ClaudeApp.open(context, url) }, onMenu = { menu = true }, onAction = onAction),
+        )
+    }
 }
 
 /** The pull request and its CI, a reminder, the tool Claude runs or what it changed, the model
@@ -470,14 +509,14 @@ private fun SessionExtras(list: TaskList) {
  * attached, the pull request and the workflow run. They wrap onto a second line on narrow screens. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SessionActions(list: TaskList, onResolve: (TaskList) -> Unit) {
+private fun SessionActions(list: TaskList, onAction: (TaskList, RowAction) -> Unit) {
     val context = LocalContext.current
     val resolve = list.state == SessionState.Waiting
     if (!resolve && list.link == null && list.pr == null && list.run == null) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Resolves the thread on claude.ai, as the Claude app's own Resolve does.
         if (resolve) {
-            FilledTonalButton(onClick = { onResolve(list) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+            FilledTonalButton(onClick = { onAction(list, RowAction.Close) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
                 Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.action_resolve))
@@ -552,71 +591,74 @@ private fun UnreadDot(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SessionCard(list: TaskList, muted: Boolean, onUnmute: (TaskList) -> Unit, onResolve: (TaskList) -> Unit) {
+private fun SessionCard(list: TaskList, muted: Boolean, onUnmute: (TaskList) -> Unit, onAction: (TaskList, RowAction) -> Unit) {
     val context = LocalContext.current
     val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
-    val openLabel = stringResource(R.string.session_open)
-    Card(
-        modifier = Modifier
-            .readableWidth()
-            .clip(CardDefaults.shape)
-            .clickable(onClickLabel = openLabel, role = Role.Button) { ClaudeApp.open(context, url) },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (list.unread) UnreadDot(Modifier.padding(end = 8.dp))
-                Text(
-                    list.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    painterResource(R.drawable.ic_open_in_new),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Text(
-                listOfNotNull(stringResource(stateLabelRes(list)), countsLabel(list)).joinToString(" · "),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (list.state == SessionState.Waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            list.need?.takeIf { list.state == SessionState.Waiting }?.let {
-                Text(it, style = MaterialTheme.typography.bodyLarge)
-            }
-            // Where the work stands after Claude's last turn, in one line.
-            list.summary?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            SessionExtras(list)
-            if (list.items.isNotEmpty()) SegmentedProgress(list)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                list.items.forEach { TaskRow(it) }
-            }
-            if (list.hasSteps && list.tasks.isNotEmpty()) TaskDetails(list.tasks)
-            if (muted) {
+    var menu by rememberMenuState()
+    SwipeActions(list, CardDefaults.shape, onAction, Modifier.readableWidth()) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(CardDefaults.shape)
+                .rowGestures(list, onOpen = { ClaudeApp.open(context, url) }, onMenu = { menu = true }, onAction = onAction),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            RowMenu(list, menu, onDismiss = { menu = false }, onAction = onAction)
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painterResource(R.drawable.ic_notifications_off),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
+                    if (list.unread) UnreadDot(Modifier.padding(end = 8.dp))
                     Text(
-                        stringResource(R.string.session_muted),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        list.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { onUnmute(list) }) { Text(stringResource(R.string.action_unmute)) }
+                    Icon(
+                        painterResource(R.drawable.ic_open_in_new),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
+                Text(
+                    listOfNotNull(stringResource(stateLabelRes(list)), countsLabel(list)).joinToString(" · "),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (list.state == SessionState.Waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                list.need?.takeIf { list.state == SessionState.Waiting }?.let {
+                    Text(it, style = MaterialTheme.typography.bodyLarge)
+                }
+                // Where the work stands after Claude's last turn, in one line.
+                list.summary?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                SessionExtras(list)
+                if (list.items.isNotEmpty()) SegmentedProgress(list)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    list.items.forEach { TaskRow(it) }
+                }
+                if (list.hasSteps && list.tasks.isNotEmpty()) TaskDetails(list.tasks)
+                if (muted) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painterResource(R.drawable.ic_notifications_off),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.session_muted),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { onUnmute(list) }) { Text(stringResource(R.string.action_unmute)) }
+                    }
+                }
+                SessionActions(list, onAction)
             }
-            SessionActions(list, onResolve)
         }
     }
 }

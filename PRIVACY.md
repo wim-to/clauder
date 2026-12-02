@@ -27,7 +27,9 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
   checklist, to-dos, question, reply start, link, model and pause are saved there too, the same way. Nothing of it is sent anywhere.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
-  id and project id, nothing else), the same as Resolve in the Claude app. For a session row it
+  id and project id, nothing else), the same as Resolve in the Claude app. When you mark a thread or session
+  as read (swipe or long press), it asks claude.ai to mark it read (the session ids, and for a
+  project thread its id and project id, nothing else), the same as opening it in the Claude app. For a session row it
   first asks claude.ai which thread that session belongs to. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
   messages, your sessions, one session's events, claude.ai's lookup of one public Clauder pull
   request, your notification count and a few seconds of the live thread and session updates.

@@ -22,6 +22,9 @@ interface ClaudeAiCalls {
 
     /** Sends [json] with PATCH and returns the answer. */
     suspend fun patch(path: String, json: String): CallResult = CallResult(error = "unsupported")
+
+    /** Sends [json] with POST and returns the answer. */
+    suspend fun post(path: String, json: String): CallResult = CallResult(error = "unsupported")
 }
 
 /**

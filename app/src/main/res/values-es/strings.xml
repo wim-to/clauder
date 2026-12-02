@@ -199,4 +199,9 @@
     <string name="tasks_error_title">No se puede conectar con claude.ai</string>
     <string name="tasks_error_body">Comprueba tu conexión a internet. Si sigue fallando, vuelve a iniciar sesión en Ajustes.</string>
     <string name="action_retry">Reintentar</string>
+    <string name="action_mark_read">Marcar como leído</string>
+    <string name="resolved_done">Resuelto</string>
+    <string name="action_undo">Deshacer</string>
+    <string name="row_more_actions">Más acciones</string>
+    <string name="mark_read_local_only">Marcado como leído solo aquí. claude.ai no respondió.</string>
 </resources>

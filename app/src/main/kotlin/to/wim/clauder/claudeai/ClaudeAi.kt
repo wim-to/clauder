@@ -77,6 +77,10 @@ object ClaudeAi {
         fun timeline(channelId: String, limit: Int) = "v1/code/channels/${encode(channelId)}/timeline?limit=$limit"
         /** One thread; PATCH {"resolved": true} resolves it, as the Claude app's own Resolve does. */
         fun thread(channelId: String, threadId: String) = "v1/code/channels/${encode(channelId)}/threads/${encode(threadId)}"
+        /** POST marks a project's chat and threads as read for the account, as the Claude app does. */
+        fun channelMarkRead(channelId: String) = "v1/code/channels/${encode(channelId)}/mark_read"
+        /** POST marks a session as read for the account, as the Claude app does. */
+        fun sessionMarkRead(sessionId: String) = "v1/code/sessions/${encode(sessionId)}/mark_read"
         const val NOTIFICATIONS_SUMMARY = "v1/code/notifications/summary"
 
         /** Live events for every thread in a project (server-sent events). */

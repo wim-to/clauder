@@ -2,6 +2,18 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-02: Swipe and long-press actions; mark as read on claude.ai, no pin
+
+Wim asked for swipe or long-press actions on session rows: mark as read, close and maybe pin.
+claude.ai has mark-read endpoints for sessions and projects (`v1/code/sessions/{id}/mark_read`,
+`v1/code/channels/{id}/mark_read`, found as strings in the Claude app), so Wim chose mark as read
+through claude.ai, which keeps the Claude app in sync, plus Close (the existing resolve). Pinning
+was dropped: the Claude app pins through a separate protobuf service (`RecentsService/SetCodeThreadPinned`)
+whose format would have to be guessed, and a pin kept only in Clauder wasn't wanted. Close offers
+Undo by waiting for the snackbar before calling claude.ai, instead of guessing an unresolve call.
+The dot also goes away locally at once, so a mark-read body claude.ai rejects still works in
+Clauder (and says so).
+
 ## 2026-11-23: Mark resolved also resolves the thread on claude.ai
 
 A thread without hooks that waited for Wim couldn't be cleared from Clauder: Mark resolved only told

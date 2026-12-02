@@ -187,4 +187,9 @@
     <string name="tasks_error_title">claude.ai nicht erreichbar</string>
     <string name="tasks_error_body">Prüfe deine Internetverbindung. Wenn es weiter fehlschlägt, melde dich in den Einstellungen neu an.</string>
     <string name="action_retry">Wiederholen</string>
+    <string name="action_mark_read">Als gelesen markieren</string>
+    <string name="resolved_done">Erledigt</string>
+    <string name="action_undo">Rückgängig</string>
+    <string name="row_more_actions">Weitere Aktionen</string>
+    <string name="mark_read_local_only">Nur hier als gelesen markiert. claude.ai hat nicht reagiert.</string>
 </resources>

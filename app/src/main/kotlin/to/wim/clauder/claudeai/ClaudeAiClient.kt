@@ -23,10 +23,14 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
         }
     }
 
-    override suspend fun patch(path: String, json: String): CallResult = withContext(Dispatchers.IO) {
+    // Android's HttpURLConnection accepts PATCH (the plain JVM one doesn't).
+    override suspend fun patch(path: String, json: String): CallResult = send("PATCH", path, json)
+
+    override suspend fun post(path: String, json: String): CallResult = send("POST", path, json)
+
+    private suspend fun send(method: String, path: String, json: String): CallResult = withContext(Dispatchers.IO) {
         request(path, accept = "application/json", readTimeout = 15_000) { connection ->
-            // Android's HttpURLConnection accepts PATCH (the plain JVM one doesn't).
-            connection.requestMethod = "PATCH"
+            connection.requestMethod = method
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
             connection.outputStream.use { it.write(json.toByteArray()) }

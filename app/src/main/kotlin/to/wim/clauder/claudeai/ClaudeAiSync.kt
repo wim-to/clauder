@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import to.wim.clauder.tasks.SessionState
+import to.wim.clauder.tasks.TaskList
 
 /** What the last read of claude.ai's thread lists found, and when, with the projects it read. */
 data class RemoteSnapshot(
@@ -20,6 +21,11 @@ data class RemoteSnapshot(
      * `last_event_at` then. Such a session shows no row until claude.ai reports a newer event.
      */
     val dismissed: Map<String, String> = emptyMap(),
+    /**
+     * Rows marked as read on this phone: row key to the row's `updatedAt` then. Such a row shows
+     * no unread dot until it changes again.
+     */
+    val seen: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -94,6 +100,19 @@ object ClaudeAiSync {
     }
 
     /**
+     * Marks the row [list] as read: on claude.ai with its own mark-read calls (each session behind
+     * the row, and the thread in its project), as the Claude app does, and on this phone right away
+     * (see [RemoteSnapshot.seen]). Returns the snapshot to save (null without one) and whether
+     * claude.ai accepted at least one call.
+     */
+    suspend fun markRead(calls: ClaudeAiCalls, organization: String?, list: TaskList): Pair<RemoteSnapshot?, Boolean> {
+        val current = snapshotFlow.value ?: return null to false
+        calls.organization = organization ?: current.organization
+        val accepted = MarkRead.calls(current, list.key).map { (path, body) -> calls.post(path, body).ok }.any { it }
+        return snapshotFlow.updateAndGet { now -> now?.let { RemoteThreads.markSeen(it, list) } } to accepted
+    }
+
+    /**
      * One read, or null when claude.ai didn't answer the projects call for any organization. A
      * project whose activity mark and unread flag are the same as in [previous] keeps the threads
      * read then, unless that read is older than [FULL_READ_MS]. Reading a thread changes no activity
@@ -115,7 +134,8 @@ object ClaudeAiSync {
         }
         val sessions = sessions(calls, reuse ?: previous?.takeIf { it.organization == organization }, nowMillis)
         val dismissed = RemoteThreads.stillDismissed(previous?.dismissed.orEmpty(), sessions)
-        return RemoteSnapshot(threads, nowMillis, organization, projects, sessions, dismissed)
+        val fresh = RemoteSnapshot(threads, nowMillis, organization, projects, sessions, dismissed)
+        return fresh.copy(seen = RemoteThreads.stillSeen(previous?.seen.orEmpty(), RemoteThreads.rows(fresh)))
     }
 
     /**
