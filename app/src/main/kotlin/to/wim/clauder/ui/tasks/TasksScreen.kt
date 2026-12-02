@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -277,14 +279,15 @@ private fun RunningBar(sessions: List<TaskList>) {
             )
             Text("${sessions.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        val glow = rememberGlowPhase()
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(sessions, key = { it.key }) { RunningItem(it) }
+            itemsIndexed(sessions, key = { _, it -> it.key }) { index, list -> RunningItem(list, glow, index) }
         }
     }
 }
 
 @Composable
-private fun RunningItem(list: TaskList) {
+private fun RunningItem(list: TaskList, glow: State<Float>?, index: Int) {
     val context = LocalContext.current
     val url = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
     Surface(
@@ -293,7 +296,7 @@ private fun RunningItem(list: TaskList) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.width(RunningItemWidth),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.runningGlow(glow, index).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(list.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 list.current?.subject ?: list.summary ?: stringResource(stateLabelRes(list)),
