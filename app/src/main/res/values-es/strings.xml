@@ -112,6 +112,7 @@
     <string name="tasks_section_inactive">Inactivas</string>
     <string name="tasks_section_needs_input">Requiere tu respuesta</string>
     <string name="tasks_section_running">En curso</string>
+    <string name="tasks_waiting_long">Esperando desde hace más de un día</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d sesión inactiva</item>
         <item quantity="other">%d sesiones inactivas</item>

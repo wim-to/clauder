@@ -113,6 +113,7 @@
     <string name="tasks_section_inactive">Inactive</string>
     <string name="tasks_section_needs_input">Needs input</string>
     <string name="tasks_section_running">Running</string>
+    <string name="tasks_waiting_long">Waiting over a day</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactive session</item>
         <item quantity="other">%d inactive sessions</item>

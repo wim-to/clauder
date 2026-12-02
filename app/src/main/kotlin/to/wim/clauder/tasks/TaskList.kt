@@ -118,7 +118,8 @@ data class TaskList(
         return if (next == state) this else copy(state = next)
     }
 
-    private fun updatedMillis(): Long? = parseMillis(updatedAt)
+    /** When the session last did something, if [updatedAt] can be read. */
+    fun updatedMillis(): Long? = parseMillis(updatedAt)
 
     /** True while summaries are paused for the day's AI allowance and this session has none. The
      * allowance starts again at midnight UTC, so a pause from an earlier day no longer counts. */
