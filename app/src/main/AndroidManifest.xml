@@ -11,6 +11,9 @@
          works or waits, from a foreground service of the data sync type. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Wim's choice (2026-12-02, docs/decisions.md): lets the battery hint in Settings show
+         Android's own "always run in background?" popup instead of the app's settings page. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Lets Clauder hand links to the Claude app. Android 11 and later hide other apps unless
          they are named here. -->

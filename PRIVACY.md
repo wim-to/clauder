@@ -47,6 +47,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   waiting for you, Clauder keeps reading claude.ai every 15 seconds and shows a quiet "Following
   Claude live" notification. It stops by itself once nothing works or waits. It sends nothing new:
   the same reads as above, only more often.
+- **Ask to ignore battery optimisations:** only so Settings can show Android's own popup to let
+  Clauder run in the background, which the live following above needs. Nothing is sent.
 
 ## Stored on the phone
 

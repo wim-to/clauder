@@ -184,6 +184,5 @@
         <item quantity="other">%d sessioni</item>
     </plurals>
     <string name="battery_title">Consenti a Clauder di funzionare in background</string>
-    <string name="battery_body">Senza questo, Android lascia andare Clauder in diretta solo con l’app aperta. Imposta la batteria su Senza restrizioni.</string>
-    <string name="action_battery_settings">Apri impostazioni batteria</string>
+    <string name="battery_body">Senza questo, Android lascia andare Clauder in diretta solo con l’app aperta. Tocca Consenti e conferma.</string>
 </resources>

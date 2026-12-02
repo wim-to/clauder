@@ -64,8 +64,12 @@ push service.
   limit for this service type ends it (`onTimeout`). While it runs it shows a quiet,
   minimum-importance notification ("Following Claude live", channel `live`) with the number of
   sessions it follows. Android refuses to start it from the background unless the app's battery use
-  is Unrestricted; then the 15-minute job is the fallback, and Settings shows a hint with a button
-  to the app's settings.
+  is Unrestricted; then the 15-minute job is the fallback, and Settings shows a hint whose Allow
+  button opens Android's own "always run in background?" popup
+  (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), or the app's settings page on phones without it.
+- **Notifications permission:** on Android 13 and later the app asks for the notification
+  permission each fresh start while it is missing (`tasks/NotificationAsk`); Settings keeps its own
+  Allow button.
 - **Signing in to claude.ai:** Settings → claude.ai opens claude.ai's own sign-in page in a WebView
   (`ui/claudeai/ClaudeAiLoginScreen`). As soon as claude.ai sets its `sessionKey` cookie, the app
   keeps an encrypted copy (`claudeai/ClaudeAiLogin`: AES-GCM with a key in the Android Keystore, in

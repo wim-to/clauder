@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
@@ -132,10 +133,16 @@ private fun BatteryHint(resumes: Int) {
     Hint(stringResource(R.string.battery_body))
     Spacer(Modifier.height(8.dp))
     OutlinedButton(onClick = {
-        // The app's own page, where Battery can be set to Unrestricted; needs no permission.
-        context.startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }) { Text(stringResource(R.string.action_battery_settings)) }
+        // Android's own "Let app always run in background?" popup.
+        val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", context.packageName, null))
+        try {
+            context.startActivity(ask)
+        } catch (_: ActivityNotFoundException) {
+            // Some phones leave the popup out; their app page has the same Battery choice.
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }) { Text(stringResource(R.string.action_allow)) }
 }
