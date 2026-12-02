@@ -1,0 +1,291 @@
+package to.wim.clauder.ui.tasks
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import to.wim.clauder.ClauderApp
+import to.wim.clauder.R
+import to.wim.clauder.claudeai.ClaudeAiSync
+import to.wim.clauder.claudeai.RemoteThreads
+import to.wim.clauder.links.ClaudeApp
+import to.wim.clauder.tasks.MuteList
+import to.wim.clauder.tasks.SessionState
+import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.tasks.TaskNotifier
+import to.wim.clauder.ui.theme.EmptyState
+import to.wim.clauder.ui.theme.readableWidth
+
+/**
+ * One thread in full: its ring and state, what Claude asks with the buttons to answer it, the
+ * steps, what the thread delivered (pull request, runs, pages) and its model and usage. Resolve
+ * goes back to Sessions through [onResolve], which offers Undo there.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (String) -> Unit) {
+    val context = LocalContext.current
+    val remote by ClaudeAiSync.snapshot.collectAsState()
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(60_000)
+            value = System.currentTimeMillis()
+        }
+    }
+    val sessions = remember(remote) { RemoteThreads.rows(remote) }
+    val list = sessions.firstOrNull { it.key == key }?.shown(now)
+    val muted by app.store.muted.collectAsState(emptySet())
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val markReadLocal = stringResource(R.string.mark_read_local_only)
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    if (list != null && !list.isFinished) {
+                        TextButton(onClick = { onResolve(list.key) }) { Text(stringResource(R.string.action_resolve)) }
+                    }
+                    if (list != null) OpenInClaudeButton(list)
+                },
+            )
+        },
+    ) { padding ->
+        if (list == null) {
+            EmptyState(
+                icon = R.drawable.ic_inbox,
+                title = stringResource(R.string.thread_gone_title),
+                body = stringResource(R.string.thread_gone_body),
+                modifier = Modifier.padding(padding),
+            )
+            return@Scaffold
+        }
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                Hero(list, now)
+                if (list.state == SessionState.Waiting) {
+                    AskCard(
+                        list,
+                        onAnswer = { ClaudeApp.open(context, openUrl(list)) },
+                        onMarkRead = { scope.launch { if (!app.markRead(list)) snackbar.showSnackbar(markReadLocal) } },
+                    )
+                } else {
+                    val about = listOfNotNull(list.current?.subject?.takeIf { list.state == SessionState.Running }, list.summary, activityLine(list, now))
+                    if (about.isNotEmpty()) Text(about.joinToString("\n"), style = MaterialTheme.typography.bodyLarge)
+                }
+                if (list.items.isNotEmpty()) Steps(list)
+                Delivered(list)
+                Footer(
+                    list,
+                    muted = list.key in muted,
+                    onUnmute = {
+                        scope.launch {
+                            val after = MuteList.unmute(muted, list.key)
+                            app.store.setMuted(after)
+                            TaskNotifier.apply(app, list, sessions, after, app.store.current().notify)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** The big ring, the state and when, the serif title and the project. */
+@Composable
+private fun Hero(list: TaskList, now: Long) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StatusRingGlyph(list, RingSize.Hero)
+            Spacer(Modifier.width(16.dp))
+            Text(
+                listOfNotNull(stringResource(stateLabelRes(list)), relativeTime(list, now)).joinToString(" · "),
+                style = MaterialTheme.typography.labelLarge,
+                color = when {
+                    list.stoppedByError -> MaterialTheme.colorScheme.error
+                    list.state == SessionState.Waiting -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(list.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
+            if (list.unread) UnreadDot(Modifier.padding(start = 12.dp))
+        }
+        list.group?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+/** What Claude asks, with the way to answer it (in the Claude app) and Mark as read while unread. */
+@Composable
+private fun AskCard(list: TaskList, onAnswer: () -> Unit, onMarkRead: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(GroupShape)
+            .background(colors.primaryContainer)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.thread_claude_asks), style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
+        val ask = list.need ?: list.summary ?: stringResource(stateLabelRes(list))
+        Text(ask, style = MaterialTheme.typography.bodyLarge, color = colors.onPrimaryContainer)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onAnswer) { Text(stringResource(R.string.action_answer)) }
+            if (list.unread) OutlinedButton(onClick = onMarkRead) { Text(stringResource(R.string.action_mark_read)) }
+        }
+    }
+}
+
+@Composable
+private fun Steps(list: TaskList) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        GroupLabel(stringResource(R.string.thread_steps), countsLabel(list))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            list.items.forEach { TaskRow(it) }
+        }
+        if (list.hasSteps && list.tasks.isNotEmpty()) TaskDetails(list.tasks)
+    }
+}
+
+/** The pull request, the workflow run and the pages the thread delivered, each a row that opens it. */
+@Composable
+private fun Delivered(list: TaskList) {
+    val context = LocalContext.current
+    val rows = buildList<Triple<String, String?, String>> {
+        list.pr?.let { pr ->
+            val review = pr.review?.let { reviewLabel(it) }
+            add(Triple(prLabel(pr), review, pr.url))
+        }
+        list.run?.let { add(Triple(it.name, TaskNotifier.runText(context, it), it.url)) }
+        list.link?.let { add(Triple(list.linkTitle ?: stringResource(R.string.action_open_link), null, it)) }
+        list.outputs.filter { it.url != list.link }.forEach {
+            add(Triple(it.title ?: stringResource(R.string.action_open_link), null, it.url))
+        }
+    }
+    if (rows.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GroupLabel(stringResource(R.string.thread_delivered), null)
+        Column(Modifier.clip(GroupShape).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+            rows.forEach { (title, supporting, url) ->
+                ListItem(
+                    headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = supporting?.let { { Text(it) } },
+                    trailingContent = {
+                        Icon(
+                            painterResource(R.drawable.ic_open_in_new),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    colors = ListItemDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        supportingColor = if (failed(list) && url == list.pr?.url) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                    modifier = Modifier.clickable { ClaudeApp.openAny(context, url) },
+                )
+            }
+        }
+    }
+}
+
+/** Model and usage, and the muted note with Unmute. */
+@Composable
+private fun Footer(list: TaskList, muted: Boolean, onUnmute: () -> Unit) {
+    val context = LocalContext.current
+    val line = listOfNotNull(TaskNotifier.modelText(context, list), usageLabel(list))
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (line.isNotEmpty()) {
+            Text(line.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (muted) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painterResource(R.drawable.ic_notifications_off),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.session_muted),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onUnmute) { Text(stringResource(R.string.action_unmute)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupLabel(text: String, count: String?) {
+    Row(Modifier.semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleSmall)
+        count?.let {
+            Spacer(Modifier.width(8.dp))
+            Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private val GroupShape = RoundedCornerShape(24.dp)

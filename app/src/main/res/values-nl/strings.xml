@@ -69,10 +69,8 @@
     <string name="action_change_alert">Melding aanpassen</string>
     <string name="state_idle">Inactief</string>
     <string name="tasks_section_other">Andere sessies</string>
-    <string name="tasks_section_inactive">Inactief</string>
     <string name="tasks_section_needs_input">Input nodig</string>
     <string name="tasks_section_running">Bezig</string>
-    <string name="tasks_waiting_long">Wacht al meer dan een dag</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactieve sessie</item>
         <item quantity="other">%d inactieve sessies</item>
@@ -194,4 +192,15 @@
     <string name="action_undo">Ongedaan maken</string>
     <string name="row_more_actions">Meer acties</string>
     <string name="mark_read_local_only">Alleen hier als gelezen gemarkeerd. claude.ai reageerde niet.</string>
+    <string name="tasks_section_your_turn">Jouw beurt</string>
+    <string name="tasks_section_working">Bezig</string>
+    <string name="tasks_section_earlier">Eerder vandaag</string>
+    <string name="tasks_section_older">Ouder</string>
+    <string name="thread_claude_asks">Claude vraagt</string>
+    <string name="action_answer">Antwoorden</string>
+    <string name="thread_steps">Stappen</string>
+    <string name="thread_delivered">Uit deze thread</string>
+    <string name="step_of">Stap %1$d van %2$d</string>
+    <string name="thread_gone_title">Thread niet gevonden</string>
+    <string name="thread_gone_body">Misschien is hij afgehandeld of gearchiveerd op claude.ai.</string>
 </resources>

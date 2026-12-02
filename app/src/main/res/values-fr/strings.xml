@@ -71,10 +71,8 @@
     <string name="action_change_alert">Modifier l’alerte</string>
     <string name="state_idle">Inactif</string>
     <string name="tasks_section_other">Autres sessions</string>
-    <string name="tasks_section_inactive">Inactives</string>
     <string name="tasks_section_needs_input">Action requise</string>
     <string name="tasks_section_running">En cours</string>
-    <string name="tasks_waiting_long">En attente depuis plus d’un jour</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d session inactive</item>
         <item quantity="other">%d sessions inactives</item>
@@ -206,4 +204,15 @@
     <string name="action_undo">Annuler</string>
     <string name="row_more_actions">Plus d’actions</string>
     <string name="mark_read_local_only">Marqué comme lu ici seulement. claude.ai n’a pas répondu.</string>
+    <string name="tasks_section_your_turn">À vous</string>
+    <string name="tasks_section_working">En cours</string>
+    <string name="tasks_section_earlier">Plus tôt aujourd’hui</string>
+    <string name="tasks_section_older">Plus anciens</string>
+    <string name="thread_claude_asks">Claude demande</string>
+    <string name="action_answer">Répondre</string>
+    <string name="thread_steps">Étapes</string>
+    <string name="thread_delivered">De ce fil</string>
+    <string name="step_of">Étape %1$d sur %2$d</string>
+    <string name="thread_gone_title">Fil introuvable</string>
+    <string name="thread_gone_body">Il a peut-être été résolu ou archivé sur claude.ai.</string>
 </resources>

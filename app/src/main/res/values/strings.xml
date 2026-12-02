@@ -73,10 +73,8 @@
     <string name="action_change_alert">Change alert</string>
     <string name="state_idle">Idle</string>
     <string name="tasks_section_other">Other sessions</string>
-    <string name="tasks_section_inactive">Inactive</string>
     <string name="tasks_section_needs_input">Needs input</string>
     <string name="tasks_section_running">Running</string>
-    <string name="tasks_waiting_long">Waiting over a day</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactive session</item>
         <item quantity="other">%d inactive sessions</item>
@@ -201,4 +199,15 @@
     <string name="action_undo">Undo</string>
     <string name="row_more_actions">More actions</string>
     <string name="mark_read_local_only">Marked as read here only. claude.ai didn’t respond.</string>
+    <string name="tasks_section_your_turn">Your turn</string>
+    <string name="tasks_section_working">Working</string>
+    <string name="tasks_section_earlier">Earlier today</string>
+    <string name="tasks_section_older">Older</string>
+    <string name="thread_claude_asks">Claude asks</string>
+    <string name="action_answer">Answer</string>
+    <string name="thread_steps">Steps</string>
+    <string name="thread_delivered">From this thread</string>
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="thread_gone_title">Thread not found</string>
+    <string name="thread_gone_body">It may have been resolved or archived on claude.ai.</string>
 </resources>

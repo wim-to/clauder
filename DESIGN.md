@@ -255,13 +255,17 @@ app apart from their package (and `R` import) lines. Copy a change to the other 
   lighter or darker shade so text on it meets WCAG AA, on cream
   `#FAF9F5` (dark: warm charcoal `#1F1E1D`), in the spirit of Claude's own colours
   (`ui/theme/Color.kt`). Every text and container pair meets WCAG AA.
-- **Type:** the system serif for display, headline and Title Large (session titles, empty-state
+- **Type:** the system serif for display, headline, Title Large and thread titles in rows (empty-state
   titles, app bar titles), Material's sans serif for everything else (`ui/theme/Type.kt`).
-- **Signature element:** each session as a card with its serif title, a progress bar and the task
-  list with check, active and open markers, matching the segmented Live Update notification.
-- **Navigation:** a bottom navigation bar with Sessions and Projects. Settings, sign-in and a
-  project's threads are child pages. Sessions that wait for you are flat cards
-  (`surfaceContainerLow`, no shadow) with their actions in a wrapping row at the bottom; Settings
-  uses list rows. The widget follows the app: the same card colour, the waiting state in the
+- **Signature element:** the app icon's segmented ring as every thread's status glyph: filled
+  segments are steps done, the current one pulses, a centre dot means it waits for you and a check
+  that it is done. It always sits beside the state in words. It matches the segmented Live Update
+  notification.
+- **Navigation:** a bottom navigation bar with Sessions and Projects. Settings, sign-in, a
+  thread's details and a project's threads are child pages. Sessions are list rows (ring, serif
+  title, sans meta line, an open-in-Claude button at the end) in sections with sans labels: Your
+  turn (in the primary colour), Working (one `surfaceContainerLow` panel with 24dp corners and a
+  slow glow), Earlier today and Older (folded). A tap opens the details page; Settings uses list
+  rows. The widget follows the app: the same card colour, the waiting state in the
   primary colour (on `surfaceContainerLow`, because terracotta text on `surfaceVariant` misses
   WCAG AA), serif headers and a refresh button in its header.

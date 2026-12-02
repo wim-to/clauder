@@ -69,10 +69,8 @@
     <string name="action_change_alert">Hinweis ändern</string>
     <string name="state_idle">Inaktiv</string>
     <string name="tasks_section_other">Andere Sitzungen</string>
-    <string name="tasks_section_inactive">Inaktiv</string>
     <string name="tasks_section_needs_input">Eingabe nötig</string>
     <string name="tasks_section_running">Läuft</string>
-    <string name="tasks_waiting_long">Wartet seit über einem Tag</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inaktive Sitzung</item>
         <item quantity="other">%d inaktive Sitzungen</item>
@@ -194,4 +192,15 @@
     <string name="action_undo">Rückgängig</string>
     <string name="row_more_actions">Weitere Aktionen</string>
     <string name="mark_read_local_only">Nur hier als gelesen markiert. claude.ai hat nicht reagiert.</string>
+    <string name="tasks_section_your_turn">Du bist dran</string>
+    <string name="tasks_section_working">In Arbeit</string>
+    <string name="tasks_section_earlier">Heute</string>
+    <string name="tasks_section_older">Älter</string>
+    <string name="thread_claude_asks">Claude fragt</string>
+    <string name="action_answer">Antworten</string>
+    <string name="thread_steps">Schritte</string>
+    <string name="thread_delivered">Aus diesem Thread</string>
+    <string name="step_of">Schritt %1$d von %2$d</string>
+    <string name="thread_gone_title">Thread nicht gefunden</string>
+    <string name="thread_gone_body">Vielleicht wurde er auf claude.ai erledigt oder archiviert.</string>
 </resources>

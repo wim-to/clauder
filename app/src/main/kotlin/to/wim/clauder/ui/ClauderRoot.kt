@@ -42,6 +42,7 @@ import to.wim.clauder.ui.projects.ProjectScreen
 import to.wim.clauder.ui.projects.ProjectsScreen
 import to.wim.clauder.ui.settings.SettingsScreen
 import to.wim.clauder.ui.tasks.TasksScreen
+import to.wim.clauder.ui.tasks.ThreadScreen
 
 /** The two top-level destinations in the navigation bar. */
 private enum class Tab(@StringRes val label: Int, @DrawableRes val selected: Int, @DrawableRes val unselected: Int) {
@@ -51,7 +52,7 @@ private enum class Tab(@StringRes val label: Int, @DrawableRes val selected: Int
 
 /**
  * Sessions and Projects in a navigation bar at the bottom. Settings (from either top app bar), a
- * project's threads and the claude.ai sign-in page are child pages without the bar. Pages change
+ * thread's details, a project's threads and the claude.ai sign-in page are child pages without the bar. Pages change
  * with Material's shared-axis X transition.
  */
 @Composable
@@ -60,16 +61,20 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showClaudeAiLogin by rememberSaveable { mutableStateOf(false) }
     var openProject by rememberSaveable { mutableStateOf<String?>(null) }
+    var openThread by rememberSaveable { mutableStateOf<String?>(null) }
+    // A thread the details page asked to resolve: Sessions shows its Undo, then clears this.
+    var resolveRequest by rememberSaveable { mutableStateOf<String?>(null) }
 
     // How deep the shown page is, so the transition knows whether it goes forward or back.
     val depth = when {
         showClaudeAiLogin -> 2
-        showSettings || openProject != null -> 1
+        showSettings || openProject != null || openThread != null -> 1
         else -> 0
     }
     BackHandler(enabled = depth == 1) {
         showSettings = false
         openProject = null
+        openThread = null
     }
     BackHandler(enabled = depth == 0 && tab != Tab.Sessions) { tab = Tab.Sessions }
 
@@ -77,6 +82,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
         showClaudeAiLogin -> "login"
         showSettings -> "settings"
         openProject != null -> "project"
+        openThread != null -> "thread"
         else -> "tab"
     }
     val reduced = rememberReducedMotion()
@@ -105,6 +111,16 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
                 onConnectClaudeAi = { showClaudeAiLogin = true },
             )
             "project" -> ProjectScreen(app, openProject.orEmpty(), onBack = { openProject = null })
+            "thread" -> ThreadScreen(
+                app,
+                openThread.orEmpty(),
+                onBack = { openThread = null },
+                onResolve = {
+                    resolveRequest = it
+                    openThread = null
+                    tab = Tab.Sessions
+                },
+            )
             else -> Tabs(
                 tab = tab,
                 onTab = { tab = it },
@@ -112,6 +128,9 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
                 resumes = resumes,
                 onOpenSettings = { showSettings = true },
                 onOpenProject = { openProject = it },
+                onOpenThread = { openThread = it },
+                resolveRequest = resolveRequest,
+                onResolveHandled = { resolveRequest = null },
             )
         }
     }
@@ -125,13 +144,24 @@ private fun Tabs(
     resumes: Int,
     onOpenSettings: () -> Unit,
     onOpenProject: (String) -> Unit,
+    onOpenThread: (String) -> Unit,
+    resolveRequest: String?,
+    onResolveHandled: () -> Unit,
 ) {
     // The navigation bar handles the bottom inset, so the screens above it leave it out.
     val insets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             when (tab) {
-                Tab.Sessions -> TasksScreen(app, resumes, onOpenSettings = onOpenSettings, contentWindowInsets = insets)
+                Tab.Sessions -> TasksScreen(
+                    app,
+                    resumes,
+                    onOpenSettings = onOpenSettings,
+                    onOpenThread = onOpenThread,
+                    resolveRequest = resolveRequest,
+                    onResolveHandled = onResolveHandled,
+                    contentWindowInsets = insets,
+                )
                 Tab.Projects -> ProjectsScreen(app, onOpenProject = onOpenProject, onOpenSettings = onOpenSettings, contentWindowInsets = insets)
             }
         }
