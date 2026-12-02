@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Wim's choice (2026-12-02, docs/decisions.md): follow claude.ai live, only while a session
+         works or waits, from a foreground service of the data sync type. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <!-- Lets Clauder hand links to the Claude app. Android 11 and later hide other apps unless
          they are named here. -->
@@ -57,6 +61,12 @@
             android:name=".claudeai.ClaudeAiJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Follows claude.ai live while a session works or waits; stops by itself. -->
+        <service
+            android:name=".claudeai.LiveSyncService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- The Mute button on a session's notification. -->
         <receiver

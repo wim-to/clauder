@@ -1,0 +1,110 @@
+package to.wim.clauder.claudeai
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.IBinder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import to.wim.clauder.ClauderApp
+import to.wim.clauder.MainActivity
+import to.wim.clauder.R
+
+/**
+ * Follows claude.ai live while a session works or waits for you ([LiveFollow]): reads it every
+ * [LiveFollow.POLL_MS] instead of every 15 minutes, and stops by itself once nothing is going on.
+ * Android only lets an app keep reading in the background from a foreground service, which shows a
+ * quiet notification on its own channel while it runs. Wim chose this on 2 December 2026.
+ */
+class LiveSyncService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var loop: Job? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val app = application as ClauderApp
+        try {
+            startForeground(NOTIFICATION_ID, notification(this, count = 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } catch (e: IllegalStateException) {
+            // ForegroundServiceStartNotAllowedException: Android refused it from the background.
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (loop?.isActive != true) {
+            loop = scope.launch {
+                while (isActive) {
+                    app.syncClaudeAi(minGapMillis = LiveFollow.POLL_MS - 1_000, followLive = false)
+                    val now = System.currentTimeMillis()
+                    val followed = if (app.claudeAiLogin.sessionKey() == null) emptyList() else LiveFollow.followed(app.board(), now)
+                    if (followed.isEmpty()) break
+                    getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this@LiveSyncService, followed.size))
+                    delay(LiveFollow.POLL_MS)
+                }
+                stopSelf()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    /** Android 15 limits data sync services to about 6 hours a day; after that it stops here. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val CHANNEL = "live"
+        private const val NOTIFICATION_ID = 0x7c1a0100
+
+        fun createChannel(context: Context) {
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, context.getString(R.string.channel_live), NotificationManager.IMPORTANCE_MIN)
+                    .apply { description = context.getString(R.string.channel_live_description) },
+            )
+        }
+
+        /**
+         * Starts following live when [shouldFollow], unless it already runs. Android refuses a start
+         * from the background unless Clauder may ignore battery optimisation; then the 15-minute
+         * reads go on as before, and the next time the app opens it starts.
+         */
+        fun ensure(context: Context, shouldFollow: Boolean) {
+            if (!shouldFollow) return
+            try {
+                context.startForegroundService(Intent(context, LiveSyncService::class.java))
+            } catch (e: IllegalStateException) {
+                // ForegroundServiceStartNotAllowedException (a subclass) or a background start refused.
+            }
+        }
+
+        private fun notification(context: Context, count: Int): Notification {
+            val open = PendingIntent.getActivity(
+                context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            )
+            return Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_clauder)
+                .setContentTitle(context.getString(R.string.live_title))
+                .setContentText(if (count > 0) context.resources.getQuantityString(R.plurals.live_sessions, count, count) else null)
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setShowWhen(false)
+                .build()
+        }
+    }
+}

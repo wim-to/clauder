@@ -89,6 +89,10 @@ own Cloudflare account; nobody else has access.
 
 - **Internet:** to reach the Worker, Firebase and, after you sign in there, claude.ai.
 - **Notifications** and **Live Updates:** to show each session's progress.
+- **Foreground service (data sync):** while signed in to claude.ai and a session is working or
+  waiting for you, Clauder keeps reading claude.ai every 15 seconds and shows a quiet "Following
+  Claude live" notification. It stops by itself once nothing works or waits. It sends nothing new:
+  the same reads as above, only more often.
 
 ## Stored on the phone
 

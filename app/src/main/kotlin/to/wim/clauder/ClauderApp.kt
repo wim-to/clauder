@@ -17,6 +17,8 @@ import to.wim.clauder.claudeai.ClaudeAiClient
 import to.wim.clauder.claudeai.ClaudeAiJob
 import to.wim.clauder.claudeai.ClaudeAiLogin
 import to.wim.clauder.claudeai.ClaudeAiSync
+import to.wim.clauder.claudeai.LiveFollow
+import to.wim.clauder.claudeai.LiveSyncService
 import to.wim.clauder.claudeai.ProjectChat
 import to.wim.clauder.claudeai.RemoteSnapshot
 import to.wim.clauder.claudeai.RemoteThreads
@@ -42,6 +44,7 @@ class ClauderApp : Application() {
         super.onCreate()
         Push.init(this)
         TaskNotifier.createChannels(this)
+        LiveSyncService.createChannel(this)
         scope.launch { Push.restore(store) }
         scope.launch {
             ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
@@ -104,8 +107,16 @@ class ClauderApp : Application() {
      * in there, and passes what changed on to the notifications, the widget and the tile. While a
      * project chat waits for Claude's reply, it reads again in about a minute ([ClaudeAiJob]).
      */
-    suspend fun syncClaudeAi() {
+    suspend fun syncClaudeAi(minGapMillis: Long = ClaudeAiSync.MIN_GAP_MS, followLive: Boolean = true) {
         if (claudeAiSyncing.isLocked) return
+        readClaudeAi(minGapMillis)
+        // While a session works or waits, follow claude.ai live (LiveSyncService stops by itself).
+        if (followLive && claudeAiLogin.sessionKey() != null) {
+            LiveSyncService.ensure(this, LiveFollow.shouldFollow(board(), System.currentTimeMillis()))
+        }
+    }
+
+    private suspend fun readClaudeAi(minGapMillis: Long) {
         claudeAiSyncing.withLock {
             val key = claudeAiLogin.sessionKey() ?: return
             val now = System.currentTimeMillis()
@@ -113,7 +124,7 @@ class ClauderApp : Application() {
             val before = ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first()
             ClaudeAiSync.restore(before)
             val calls = ClaudeAiClient(key)
-            val snapshot = ClaudeAiSync.refresh(calls, claudeAiLogin.organization(), now) { claudeAiLogin.saveOrganization(it) }
+            val snapshot = ClaudeAiSync.refresh(calls, claudeAiLogin.organization(), now, { claudeAiLogin.saveOrganization(it) }, minGapMillis)
             if (snapshot == null) {
                 // Skipped (a read ran less than a minute ago) or claude.ai didn't answer: keep following.
                 if (ProjectChat.anyWaiting(watches.values, now)) ClaudeAiJob.scheduleSoon(this)

@@ -213,7 +213,7 @@
     <string name="claude_ai_login_title">Accedi a claude.ai</string>
     <string name="claude_ai_login_help">Accedi con il codice che ricevi via email. L’accesso con Google potrebbe non funzionare qui.</string>
     <string name="claude_ai_connected">Accesso a claude.ai eseguito</string>
-    <string name="claude_ai_sync_note">Clauder controlla claude.ai circa ogni 15 minuti, e ogni minuto finché una chat di progetto aspetta la risposta di Claude. Ti avvisa quando Claude ti risponde in una chat di progetto.</string>
+    <string name="claude_ai_sync_note">Finché una sessione lavora o ti aspetta, Clauder segue claude.ai in diretta, ogni 15 secondi, con una notifica silenziosa. Altrimenti controlla circa ogni 15 minuti. Ti avvisa quando Claude ti risponde in una chat di progetto.</string>
     <string name="action_test_claude_ai">Prova</string>
     <string name="action_sign_out">Esci</string>
     <string name="claude_ai_testing">Prova in corso, circa 20 secondi…</string>
@@ -227,4 +227,14 @@
     <string name="activity_push_failed">git push non riuscito</string>
     <string name="model_effort">impegno %1$s</string>
     <string name="model_plan_mode">Modalità piano</string>
+    <string name="channel_live">Connessione in diretta</string>
+    <string name="channel_live_description">Visibile mentre Clauder segue le tue sessioni in diretta</string>
+    <string name="live_title">Claude in diretta</string>
+    <plurals name="live_sessions">
+        <item quantity="one">%d sessione</item>
+        <item quantity="other">%d sessioni</item>
+    </plurals>
+    <string name="battery_title">Consenti a Clauder di funzionare in background</string>
+    <string name="battery_body">Senza questo, Android lascia andare Clauder in diretta solo con l’app aperta. Imposta la batteria su Senza restrizioni.</string>
+    <string name="action_battery_settings">Apri impostazioni batteria</string>
 </resources>

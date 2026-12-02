@@ -50,10 +50,11 @@ object ClaudeAiSync {
         savedOrganization: String?,
         nowMillis: Long,
         onOrganization: suspend (String) -> Unit = {},
+        minGapMillis: Long = MIN_GAP_MS,
     ): RemoteSnapshot? {
         if (running.isLocked) return null
         return running.withLock {
-            if (nowMillis - lastStartMillis < MIN_GAP_MS) return@withLock null
+            if (nowMillis - lastStartMillis < minGapMillis) return@withLock null
             lastStartMillis = nowMillis
             val result = read(calls, savedOrganization, nowMillis, snapshotFlow.value) ?: return@withLock null
             if (result.organization != savedOrganization) onOrganization(result.organization)

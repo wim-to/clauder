@@ -292,6 +292,15 @@ Clauder shows the task list of every running Claude Code session on the phone.
   to a message sounds, later ones update it quietly, and it goes away once claude.ai reports the
   chat read (`has_unread` back to false). The first look at a chat only remembers where it stands.
   The phone keeps per project only marks, times and message ids (`ChatWatch`), never message text.
+  **Following live** (`claudeai/LiveSyncService`, `claudeai/LiveFollow`): after a read that shows a
+  session working, or waiting for under 2 hours, `ClauderApp.syncClaudeAi` starts a foreground
+  service of the data sync type. It reads claude.ai every 15 seconds (same read, its minimum gap
+  lowered to 14 s) and stops by itself once nothing works or waits, on sign-out, or when Android's
+  daily limit for this service type ends it (`onTimeout`). While it runs it shows a quiet,
+  minimum-importance notification ("Following Claude live", channel `live`) with the number of
+  sessions it follows. Android refuses to start it from the background unless the app's battery
+  use is Unrestricted; then the 15-minute job remains the fallback, and Settings shows a hint with
+  a button to the app's settings.
   The calls run on the phone because claude.ai answers server traffic with a Cloudflare
   bot check; the sign-in never goes to the Worker. Endpoints and shapes: `docs/spike-claude-ai-api.md`.
 

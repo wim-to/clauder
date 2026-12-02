@@ -548,3 +548,15 @@ sequence range it got, so the next report confirms it.
 Signed in to claude.ai is now enough for the Tasks screen and the widget; they no longer ask for
 the Worker's token. Settings puts claude.ai first and shows the Worker as optional at the end, with
 the hook setup only once a Worker is connected.
+
+## 2026-12-02: Follow claude.ai live while a session works or waits
+
+Every 15 minutes was too slow for Wim. The Worker can't follow claude.ai for the phone (Cloudflare
+blocks server traffic, and the sign-in stays on the phone), so the phone does it. Wim chose "live
+only while something runs": a foreground service of the data sync type (new permissions
+FOREGROUND_SERVICE and FOREGROUND_SERVICE_DATA_SYNC) that reads every 15 seconds while a session
+works or waits, and stops when none does. It polls rather than keeping the event stream open: one
+read already covers every project and session, and polling is easier to stop cleanly. Trade-offs:
+it shows its own quiet notification while it runs, Android only lets it start from the background
+when the app's battery use is Unrestricted, and Android 15 limits this service type to about
+6 hours a day.

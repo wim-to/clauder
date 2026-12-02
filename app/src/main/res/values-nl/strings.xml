@@ -202,7 +202,7 @@
     <string name="claude_ai_login_title">Inloggen bij claude.ai</string>
     <string name="claude_ai_login_help">Log in met de code die je per e-mail krijgt. Inloggen met Google werkt hier misschien niet.</string>
     <string name="claude_ai_connected">Ingelogd bij claude.ai</string>
-    <string name="claude_ai_sync_note">Clauder kijkt ongeveer elke 15 minuten op claude.ai, en elke minuut zolang een projectchat op het antwoord van Claude wacht. Je krijgt een melding als Claude je antwoordt in een projectchat.</string>
+    <string name="claude_ai_sync_note">Zolang een sessie werkt of op je wacht, volgt Clauder claude.ai live, elke 15 seconden, met een stille melding. Anders kijkt het ongeveer elke 15 minuten. Je krijgt een melding als Claude je antwoordt in een projectchat.</string>
     <string name="action_test_claude_ai">Testen</string>
     <string name="action_sign_out">Uitloggen</string>
     <string name="claude_ai_testing">Bezig met testen, dat duurt zo’n 20 seconden…</string>
@@ -216,4 +216,14 @@
     <string name="activity_push_failed">git push mislukt</string>
     <string name="model_effort">inspanning %1$s</string>
     <string name="model_plan_mode">Planmodus</string>
+    <string name="channel_live">Live verbinding</string>
+    <string name="channel_live_description">Zichtbaar terwijl Clauder je sessies live volgt</string>
+    <string name="live_title">Claude live volgen</string>
+    <plurals name="live_sessions">
+        <item quantity="one">%d sessie</item>
+        <item quantity="other">%d sessies</item>
+    </plurals>
+    <string name="battery_title">Laat Clauder op de achtergrond werken</string>
+    <string name="battery_body">Zonder dit laat Android Clauder alleen live gaan terwijl de app open is. Zet Batterij op Onbeperkt.</string>
+    <string name="action_battery_settings">Batterij-instellingen openen</string>
 </resources>
