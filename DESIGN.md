@@ -266,6 +266,7 @@ app apart from their package (and `R` import) lines. Copy a change to the other 
   title, sans meta line, an open-in-Claude button at the end) in sections with sans labels: Your
   turn (in the primary colour), Working (one `surfaceContainerLow` panel with 24dp corners and a
   slow glow), Earlier today and Older (folded). A tap opens the details page; Settings uses list
-  rows. The widget follows the app: the same card colour, the waiting state in the
-  primary colour (on `surfaceContainerLow`, because terracotta text on `surfaceVariant` misses
-  WCAG AA), serif headers and a refresh button in its header.
+  rows. Projects show a ring per project (a segment per open thread). The widgets follow the app:
+  Your turn and Working with the ring on every thread, the same card colour (`surfaceContainerLow`,
+  because terracotta text on `surfaceVariant` misses WCAG AA), a serif header with a refresh
+  button, and a 2×2 widget with the two counts.

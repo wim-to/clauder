@@ -28,7 +28,7 @@
     <string name="run_passed">%1$s passed</string>
     <string name="run_failed">%1$s failed</string>
     <string name="tasks_setup_title">Sign in to claude.ai</string>
-    <string name="tasks_setup_body">Sign in to claude.ai in Settings to see your Claude sessions, their steps and what waits for you here.</string>
+    <string name="tasks_setup_body">Clauder reads your Claude threads, their steps and what waits for you from claude.ai, on this phone only.</string>
     <string name="action_open_settings">Open settings</string>
     <string name="tasks_empty_title">No sessions right now</string>
     <string name="tasks_empty_body">Sessions that are working or waiting for you on claude.ai show up here.</string>
@@ -72,9 +72,6 @@
     <string name="waiting_alert_setting_summary">Turn off if the Claude app already notifies you. Progress stays in view.</string>
     <string name="action_change_alert">Change alert</string>
     <string name="state_idle">Idle</string>
-    <string name="tasks_section_other">Other sessions</string>
-    <string name="tasks_section_needs_input">Needs input</string>
-    <string name="tasks_section_running">Running</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactive session</item>
         <item quantity="other">%d inactive sessions</item>
@@ -210,4 +207,6 @@
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="thread_gone_title">Thread not found</string>
     <string name="thread_gone_body">It may have been resolved or archived on claude.ai.</string>
+    <string name="widget_counts_title">Clauder counts</string>
+    <string name="widget_counts_description">How many threads wait for you and how many are working</string>
 </resources>

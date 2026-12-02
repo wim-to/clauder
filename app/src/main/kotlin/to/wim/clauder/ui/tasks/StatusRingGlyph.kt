@@ -32,7 +32,11 @@ import to.wim.clauder.tasks.TaskList
  */
 @Composable
 fun StatusRingGlyph(list: TaskList, size: Dp, modifier: Modifier = Modifier) {
-    val ring = remember(list) { StatusRing.of(list) }
+    StatusRingGlyph(remember(list) { StatusRing.of(list) }, size, modifier)
+}
+
+@Composable
+fun StatusRingGlyph(ring: StatusRing, size: Dp, modifier: Modifier = Modifier) {
     val pulse = if (ring.active != null) rememberPulse() else null
     val colors = MaterialTheme.colorScheme
     val done = when (ring.kind) {

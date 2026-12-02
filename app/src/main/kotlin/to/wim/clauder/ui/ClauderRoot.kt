@@ -129,6 +129,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
                 onOpenSettings = { showSettings = true },
                 onOpenProject = { openProject = it },
                 onOpenThread = { openThread = it },
+                onSignIn = { showClaudeAiLogin = true },
                 resolveRequest = resolveRequest,
                 onResolveHandled = { resolveRequest = null },
             )
@@ -145,6 +146,7 @@ private fun Tabs(
     onOpenSettings: () -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenThread: (String) -> Unit,
+    onSignIn: () -> Unit,
     resolveRequest: String?,
     onResolveHandled: () -> Unit,
 ) {
@@ -158,11 +160,12 @@ private fun Tabs(
                     resumes,
                     onOpenSettings = onOpenSettings,
                     onOpenThread = onOpenThread,
+                    onSignIn = onSignIn,
                     resolveRequest = resolveRequest,
                     onResolveHandled = onResolveHandled,
                     contentWindowInsets = insets,
                 )
-                Tab.Projects -> ProjectsScreen(app, onOpenProject = onOpenProject, onOpenSettings = onOpenSettings, contentWindowInsets = insets)
+                Tab.Projects -> ProjectsScreen(app, onOpenProject = onOpenProject, onOpenSettings = onOpenSettings, onSignIn = onSignIn, contentWindowInsets = insets)
             }
         }
         NavigationBar {

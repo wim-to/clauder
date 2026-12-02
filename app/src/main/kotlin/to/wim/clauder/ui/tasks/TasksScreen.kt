@@ -97,6 +97,7 @@ fun TasksScreen(
     resumes: Int,
     onOpenSettings: () -> Unit,
     onOpenThread: (String) -> Unit,
+    onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
     resolveRequest: String? = null,
     onResolveHandled: () -> Unit = {},
@@ -170,14 +171,7 @@ fun TasksScreen(
     ) { padding ->
         val inner = Modifier.padding(padding)
         when {
-            !claudeAiConnected -> EmptyState(
-                icon = R.drawable.ic_key,
-                title = stringResource(R.string.tasks_setup_title),
-                body = stringResource(R.string.tasks_setup_body),
-                actionLabel = stringResource(R.string.action_open_settings),
-                onAction = onOpenSettings,
-                modifier = inner,
-            )
+            !claudeAiConnected -> SignInState(onSignIn, inner)
             else -> PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
@@ -241,6 +235,19 @@ private fun SessionList(
             }
         }
     }
+}
+
+/** Shown until Clauder is signed in to claude.ai: what it reads, the warning, and Sign in. */
+@Composable
+internal fun SignInState(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
+    EmptyState(
+        icon = R.drawable.ic_key,
+        title = stringResource(R.string.tasks_setup_title),
+        body = stringResource(R.string.tasks_setup_body) + "\n\n" + stringResource(R.string.claude_ai_warning),
+        actionLabel = stringResource(R.string.action_sign_in),
+        onAction = onSignIn,
+        modifier = modifier,
+    )
 }
 
 private fun sectionTitle(section: SessionsLayout.Section): Int = when (section) {

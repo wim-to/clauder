@@ -25,7 +25,7 @@
     <string name="run_passed">%1$s geslaagd</string>
     <string name="run_failed">%1$s mislukt</string>
     <string name="tasks_setup_title">Meld je aan bij claude.ai</string>
-    <string name="tasks_setup_body">Meld je in Instellingen aan bij claude.ai om hier je Claude-sessies, hun stappen en wat op je wacht te zien.</string>
+    <string name="tasks_setup_body">Clauder leest je Claude-threads, hun stappen en wat op je wacht van claude.ai, alleen op deze telefoon.</string>
     <string name="action_open_settings">Naar instellingen</string>
     <string name="tasks_empty_title">Nu geen sessies</string>
     <string name="tasks_empty_body">Sessies die op claude.ai bezig zijn of op je wachten, verschijnen hier.</string>
@@ -68,9 +68,6 @@
     <string name="waiting_alert_setting_summary">Zet uit als de Claude-app je al een melding stuurt. De voortgang blijft zichtbaar.</string>
     <string name="action_change_alert">Melding aanpassen</string>
     <string name="state_idle">Inactief</string>
-    <string name="tasks_section_other">Andere sessies</string>
-    <string name="tasks_section_needs_input">Input nodig</string>
-    <string name="tasks_section_running">Bezig</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactieve sessie</item>
         <item quantity="other">%d inactieve sessies</item>
@@ -203,4 +200,6 @@
     <string name="step_of">Stap %1$d van %2$d</string>
     <string name="thread_gone_title">Thread niet gevonden</string>
     <string name="thread_gone_body">Misschien is hij afgehandeld of gearchiveerd op claude.ai.</string>
+    <string name="widget_counts_title">Clauder-tellers</string>
+    <string name="widget_counts_description">Hoeveel threads op je wachten en hoeveel er bezig zijn</string>
 </resources>

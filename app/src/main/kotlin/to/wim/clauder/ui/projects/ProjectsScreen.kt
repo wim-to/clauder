@@ -55,6 +55,12 @@ import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.ui.tasks.RefreshButton
 import to.wim.clauder.ui.tasks.SessionsLoading
 import to.wim.clauder.ui.tasks.stateLabelRes
+import to.wim.clauder.ui.tasks.RingSize
+import to.wim.clauder.ui.tasks.SignInState
+import to.wim.clauder.ui.tasks.StatusRingGlyph
+import to.wim.clauder.ui.tasks.UnreadDot
+import to.wim.clauder.ui.tasks.rowTitleStyle
+import to.wim.clauder.tasks.StatusRing
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.readableWidth
 
@@ -66,6 +72,7 @@ fun ProjectsScreen(
     app: ClauderApp,
     onOpenProject: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
 ) {
@@ -92,14 +99,7 @@ fun ProjectsScreen(
     ) { padding ->
         val inner = Modifier.padding(padding)
         when {
-            !connected -> EmptyState(
-                icon = R.drawable.ic_key,
-                title = stringResource(R.string.tasks_setup_title),
-                body = stringResource(R.string.tasks_setup_body),
-                actionLabel = stringResource(R.string.action_open_settings),
-                onAction = onOpenSettings,
-                modifier = inner,
-            )
+            !connected -> SignInState(onSignIn, inner)
             else -> PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
@@ -125,7 +125,7 @@ fun ProjectsScreen(
     }
 }
 
-/** A project: its name, then what waits for you (in the primary colour), what runs and how many
+/** A project: its ring (a segment per open thread, filled while busy), its name, then what waits for you (in the primary colour), what runs and how many
  * threads are open. */
 @Composable
 private fun ProjectRow(project: ProjectOverview.Project, onClick: () -> Unit) {
@@ -143,31 +143,26 @@ private fun ProjectRow(project: ProjectOverview.Project, onClick: () -> Unit) {
         append(rest)
     }
     ListItem(
+        leadingContent = {
+            StatusRingGlyph(StatusRing.forProject(project.waiting, project.working, project.open), RingSize.Large)
+        },
         headlineContent = { TitleWithDot(project.name, project.unread) },
         supportingContent = { Text(line, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .readableWidth()
+            .clip(MaterialTheme.shapes.large)
             .clickable(role = Role.Button, onClick = onClick),
     )
 }
 
-/** A title with claude.ai's "not read yet" dot before it, as on the Sessions screen. */
+/** A serif title with claude.ai's "not read yet" dot after it, as on the Sessions screen. */
 @Composable
 internal fun TitleWithDot(title: String, unread: Boolean) {
-    val label = stringResource(R.string.unread_marker)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (unread) {
-            Box(
-                Modifier
-                    .padding(end = 8.dp)
-                    .size(8.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape)
-                    .semantics { contentDescription = label },
-            )
-        }
-        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = rowTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (unread) UnreadDot(Modifier.padding(start = 8.dp))
     }
 }
 
@@ -214,6 +209,7 @@ fun ProjectScreen(app: ClauderApp, projectId: String, onBack: () -> Unit, modifi
                     items(threads, key = { it.id }) { thread ->
                         val waiting = thread.state == SessionState.Waiting
                         ListItem(
+                            leadingContent = { StatusRingGlyph(StatusRing.forState(thread.state), RingSize.Small) },
                             headlineContent = { TitleWithDot(thread.title, thread.unread) },
                             supportingContent = {
                                 Text(

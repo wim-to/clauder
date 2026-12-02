@@ -77,6 +77,10 @@ object TaskNotifier {
 
     private const val SUMMARY_ID = 0x5c1a0de
 
+    /** Android shows at most three buttons on a notification. */
+    private const val MAX_BUTTONS = 3
+    private const val RING_ICON_DP = 48
+
     /**
      * Shows what [list] changed, and keeps the summary up to date in summary mode. [board] is every
      * session the phone knows, [list] included.
@@ -339,7 +343,7 @@ object TaskNotifier {
         // A plain alert the person swiped away stays away until there is something new to say.
         if (!alert && update.plain && !isShowing(context, idFor(list.key))) return
         try {
-            manager.notify(idFor(list.key), build(context, update, list.key, alert, NotificationPlan.alerts(update.status, prefs)))
+            manager.notify(idFor(list.key), build(context, update, list.key, alert, NotificationPlan.alerts(update.status, prefs), StatusRing.of(list)))
             refreshBundles(context)
         } catch (e: SecurityException) {
             // The permission was taken away between the check and the call.
@@ -395,7 +399,7 @@ object TaskNotifier {
         }
     }
 
-    private fun build(context: Context, update: LiveUpdate, key: String, alert: Boolean, alerting: Boolean): android.app.Notification {
+    private fun build(context: Context, update: LiveUpdate, key: String, alert: Boolean, alerting: Boolean, ring: StatusRing): android.app.Notification {
         val id = idFor(key)
         val counts = counts(context, update)
         val text = statusText(context, update, counts)
@@ -437,7 +441,14 @@ object TaskNotifier {
         update.bundle?.let { builder.setGroup(it) }
         update.timeoutMs?.let { builder.setTimeoutAfter(it) }
         val waiting = update.status == LiveUpdate.Status.Waiting
-        // A thread that waits for you can be resolved from here, on claude.ai and on the Worker.
+        // Android shows three buttons at most, so the ones that matter come first.
+        var buttons = 0
+        // Answer opens the thread in the Claude app (as a tap does, but says so).
+        if (waiting) {
+            builder.addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_answer), open)
+            buttons++
+        }
+        // A thread that waits for you can be resolved from here, on claude.ai.
         if (waiting) {
             val resolve = PendingIntent.getBroadcast(
                 context,
@@ -446,6 +457,7 @@ object TaskNotifier {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             builder.addAction(R.drawable.ic_check_circle, context.getString(R.string.action_resolve), resolve)
+            buttons++
         }
         val mute = PendingIntent.getBroadcast(
             context,
@@ -455,17 +467,27 @@ object TaskNotifier {
         )
         // A plain alert is swiped away instead of muted.
         val muteButton = update.status != LiveUpdate.Status.Done && !update.plain
-        if (muteButton && !waiting) builder.addAction(R.drawable.ic_notifications_off, context.getString(R.string.action_mute), mute)
-        // Up to two more buttons: the page Claude attached, then its pull request.
-        update.linkUrl?.let { url ->
+        if (muteButton && !waiting) {
+            builder.addAction(R.drawable.ic_notifications_off, context.getString(R.string.action_mute), mute)
+            buttons++
+        }
+        // Then the page Claude attached and its pull request, while there is room.
+        update.linkUrl?.takeIf { buttons < MAX_BUTTONS }?.let { url ->
             val title = update.linkTitle?.let { context.getString(R.string.action_open_named, it) } ?: context.getString(R.string.action_open_link)
             builder.addAction(R.drawable.ic_open_in_new, title, linkIntent(context, id * 31 + 1, url))
+            buttons++
         }
-        update.prUrl?.let { url ->
+        update.prUrl?.takeIf { buttons < MAX_BUTTONS }?.let { url ->
             builder.addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_open_pr, update.prNumber ?: 0), linkIntent(context, id * 31 + 2, url))
+            buttons++
         }
-        if (muteButton && waiting) builder.addAction(R.drawable.ic_notifications_off, context.getString(R.string.action_mute), mute)
+        if (muteButton && waiting && buttons < MAX_BUTTONS) builder.addAction(R.drawable.ic_notifications_off, context.getString(R.string.action_mute), mute)
 
+        if (update.plain || Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) {
+            // The app's status ring beside the text, where there is no segmented bar to show it.
+            val px = (RING_ICON_DP * context.resources.displayMetrics.density).toInt()
+            builder.setLargeIcon(to.wim.clauder.widget.RingBitmap.draw(ring, px, to.wim.clauder.widget.RingColors.app(context)))
+        }
         if (update.plain) {
             // Not a Live Update: no progress bar and no status bar chip, just what Claude needs.
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(expanded))

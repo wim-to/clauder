@@ -13,6 +13,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -43,6 +45,9 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
     SettingsSection(stringResource(R.string.section_claude_ai)) {
         if (connected) {
             ListItem(
+                leadingContent = {
+                    Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                },
                 headlineContent = { Text(stringResource(R.string.claude_ai_connected)) },
                 supportingContent = { Text(stringResource(R.string.claude_ai_sync_note)) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),

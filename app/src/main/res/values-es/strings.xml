@@ -25,7 +25,7 @@
     <string name="run_passed">%1$s correcto</string>
     <string name="run_failed">%1$s falló</string>
     <string name="tasks_setup_title">Inicia sesión en claude.ai</string>
-    <string name="tasks_setup_body">Inicia sesión en claude.ai en Ajustes para ver aquí tus sesiones de Claude, sus pasos y lo que te espera.</string>
+    <string name="tasks_setup_body">Clauder lee de claude.ai tus hilos de Claude, sus pasos y lo que te espera, solo en este teléfono.</string>
     <string name="action_open_settings">Abrir ajustes</string>
     <string name="tasks_empty_title">No hay sesiones ahora</string>
     <string name="tasks_empty_body">Aquí aparecen las sesiones que están trabajando o te esperan en claude.ai.</string>
@@ -70,9 +70,6 @@
     <string name="waiting_alert_setting_summary">Desactívalo si la app de Claude ya te avisa. El progreso sigue a la vista.</string>
     <string name="action_change_alert">Cambiar aviso</string>
     <string name="state_idle">Inactivo</string>
-    <string name="tasks_section_other">Otras sesiones</string>
-    <string name="tasks_section_needs_input">Requiere tu respuesta</string>
-    <string name="tasks_section_running">En curso</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d sesión inactiva</item>
         <item quantity="other">%d sesiones inactivas</item>
@@ -215,4 +212,6 @@
     <string name="step_of">Paso %1$d de %2$d</string>
     <string name="thread_gone_title">Hilo no encontrado</string>
     <string name="thread_gone_body">Puede que se haya resuelto o archivado en claude.ai.</string>
+    <string name="widget_counts_title">Contadores de Clauder</string>
+    <string name="widget_counts_description">Cuántos hilos te esperan y cuántos están en marcha</string>
 </resources>

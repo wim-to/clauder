@@ -632,6 +632,10 @@ never runs ahead), always beside the state in words. The Sessions screen has fou
 turn, Working (one glowing panel), Earlier today and a folded Older section, which takes both the
 threads that waited over a day and the older finished ones (Wim's suggestion, instead of a separate
 "Waiting over a day" fold). Project headers inside sections are gone: each row names its project.
-The cards with steps and buttons moved to the details page, so the list stays scannable. Projects,
-Settings, sign-in, the widget and the notifications follow in later pull requests.
+The cards with steps and buttons moved to the details page, so the list stays scannable. Wim asked
+for everything in one pull request, so it also brings the ring to Projects (a segment per open
+thread), the widget (drawn as a bitmap, since Glance can't draw arcs) and notifications (large icon
+on alerts and pre-Android 16 progress; Live Updates keep their bar), a new 2×2 counts widget, an
+Answer button first on waiting notifications, and a Sign in button straight on Sessions and
+Projects. The widget now leaves out threads that waited over a day, like the app's fold.
 

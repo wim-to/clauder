@@ -66,4 +66,24 @@ class StatusRingTest {
         val session = TaskList("k", "t", null, SessionState.Running, 1, "x", tasks = listOf(TaskItem("1", "a", c), TaskItem("2", "b", p)))
         assertEquals(StatusRing(2, 1, 1, StatusRing.Kind.Working), StatusRing.of(session))
     }
+
+    @Test
+    fun `a bare state is one whole ring`() {
+        assertEquals(StatusRing(1, 0, null, StatusRing.Kind.YourTurn), StatusRing.forState(SessionState.Waiting))
+        assertEquals(StatusRing(1, 0, 0, StatusRing.Kind.Working), StatusRing.forState(SessionState.Running))
+        assertEquals(StatusRing(1, 1, null, StatusRing.Kind.Done), StatusRing.forState(SessionState.Ended))
+        assertEquals(StatusRing(1, 0, null, StatusRing.Kind.Idle), StatusRing.forState(SessionState.Idle))
+    }
+
+    @Test
+    fun `a project fills a segment per busy thread and shows a dot when one waits`() {
+        assertEquals(StatusRing(5, 2, null, StatusRing.Kind.YourTurn), StatusRing.forProject(waiting = 1, working = 1, open = 5))
+        assertEquals(StatusRing(3, 1, null, StatusRing.Kind.Working), StatusRing.forProject(waiting = 0, working = 1, open = 3))
+        assertEquals(StatusRing(1, 0, null, StatusRing.Kind.Idle), StatusRing.forProject(waiting = 0, working = 0, open = 0))
+    }
+
+    @Test
+    fun `one busy thread among many still fills a segment`() {
+        assertEquals(StatusRing(8, 1, null, StatusRing.Kind.Working), StatusRing.forProject(waiting = 0, working = 1, open = 30))
+    }
 }
