@@ -90,6 +90,18 @@ class LiveUpdateTest {
     }
 
     @Test
+    fun `rows without a notification still open their own thread, not Claude Code`() {
+        // An open thread between turns with no steps shows on the Sessions screen and the widget,
+        // but has nothing for the shade: its link must still be the thread's.
+        val idle = list(SessionState.Idle)
+        assertNull(LiveUpdate.from(idle))
+        assertEquals("https://claude.ai/code/session_abc", LiveUpdate.openUrl(idle))
+        assertEquals("https://claude.ai/code/session_abc", LiveUpdate.openUrl(list(SessionState.Running)))
+        assertEquals(LiveUpdate.CODE_URL, LiveUpdate.openUrl(list(SessionState.Idle, url = null)))
+        assertEquals(LiveUpdate.CODE_URL, LiveUpdate.openUrl(list(SessionState.Idle, url = "https://evil.example/")))
+    }
+
+    @Test
     fun `a project thread counts its steps, not its tasks`() {
         val steps = listOf(TaskItem("plan:1", "One", TaskStatus.Completed), TaskItem("plan:2", "Two", TaskStatus.InProgress))
         val update = LiveUpdate.from(list(SessionState.Running, TaskStatus.Pending, TaskStatus.Pending, TaskStatus.Pending).copy(steps = steps))!!

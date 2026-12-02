@@ -49,7 +49,7 @@ import to.wim.clauder.tasks.Usage
 /* Pieces the Sessions screen and the Thread details page share. */
 
 /** Where "Open in Claude" goes for [list]: its thread, or Claude Code when the link isn't Claude's. */
-internal fun openUrl(list: TaskList): String = LiveUpdate.from(list)?.openUrl ?: LiveUpdate.CODE_URL
+internal fun openUrl(list: TaskList): String = LiveUpdate.openUrl(list)
 
 /** Thread titles in rows: the serif face at Title Medium's size, like the app's other titles. */
 internal val rowTitleStyle: TextStyle

@@ -200,6 +200,9 @@ push service.
   screen follows every change; `widget/Widgets` redraws both after a read, or a change of theme or
   mutes (`ClauderApp`). Taps on them and on notifications go through `links/OpenLinkActivity` (not
   exported), which opens only https claude.ai links (`ClaudeApp.safeUrl`).
+  Every "Open in Claude" (Sessions row, Thread details, widget, notification) takes its link from
+  `LiveUpdate.openUrl`: the thread's own `session_` page, so also for a thread that has no
+  notification (idle, no steps). Only a row without a claude.ai link opens Claude Code.
 - **Mute:** a session's notification has a Mute button (`tasks/MuteReceiver`). A muted session
   stays on the Sessions screen and in the widget, with Unmute on its details page, but gets no notification
   (`tasks/MuteList`). Muted keys are kept in `device_state`.
