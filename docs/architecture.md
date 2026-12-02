@@ -20,7 +20,10 @@ push service.
     keeps a thread `idle` while its session is `review_ready`), and runs when one of them runs.
   - A **plain session**: `status_bucket` blocked or review_ready is Waiting, completed is Done,
     `status` archived is Ended, else a `worker_status` of idle (or a disconnected connection) is
-    Idle, any other worker state is Running.
+    Idle, any other worker state is Running. A session whose latest `background_tasks_changed`
+    event (read from its events) still lists tasks, such as a test run started in the background,
+    is Running even when claude.ai calls it idle or completed, unless it waits for the person,
+    is archived or its connection closed. This applies to a thread's sessions too.
   - The phone also shows a Running session that has been silent for 12 hours as Idle
     (`TaskList.shown`), and an Idle one whose checklist has a step in progress as Running.
 - **Steps, tasks and summary** (`claudeai/RemoteSessions`): for each Code session that is active

@@ -660,3 +660,13 @@ on alerts and pre-Android 16 progress; Live Updates keep their bar), a new 2×2 
 Answer button first on waiting notifications, and a Sign in button straight on Sessions and
 Projects. The widget now leaves out threads that waited over a day, like the app's fold.
 
+
+## 2026-12-02: A thread with background work running counts as working
+
+Wim saw a thread that was running a test sit under Earlier today. Its turn had ended while the test
+ran in the background, so claude.ai called the thread and its session idle. Claude Code records
+every change to its background tasks as a `background_tasks_changed` system event with the list of
+tasks still running (an empty list once they finish). Clauder now reads the latest such event with
+the steps and shows the session, and its thread, as Working while that list isn't empty. Raw data
+only: no guessing from the text of replies. A session whose connection closed doesn't count, and
+the 12-hour silence rule still turns a forgotten one idle.
