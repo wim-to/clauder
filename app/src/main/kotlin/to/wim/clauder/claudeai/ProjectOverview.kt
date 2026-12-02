@@ -65,7 +65,7 @@ object ProjectOverview {
                 state = stateOf(t, sessions),
                 // The thread's flag only: see RemoteThreads.withDetails.
                 unread = t.hasUnread,
-                url = t.sessionIds.firstOrNull()?.let { "https://claude.ai/code/$it" },
+                url = t.sessionIds.firstOrNull()?.let { RemoteThreads.sessionUrl(it) },
                 updatedAt = t.updatedAt,
             )
         }.sortedWith(compareBy<Thread> { ORDER.indexOf(it.state) }.thenByDescending { millis(it.updatedAt) ?: 0L })

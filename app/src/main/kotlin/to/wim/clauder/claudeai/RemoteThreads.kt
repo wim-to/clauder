@@ -175,7 +175,7 @@ object RemoteThreads {
                 TaskList(
                     key = KEY_PREFIX + t.id,
                     title = session?.stepsTitle ?: t.title ?: t.project.name,
-                    url = t.sessionIds.firstOrNull()?.let { "https://claude.ai/code/$it" },
+                    url = t.sessionIds.firstOrNull()?.let { sessionUrl(it) },
                     state = state ?: SessionState.Idle,
                     seq = 0,
                     updatedAt = t.updatedAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
@@ -195,7 +195,7 @@ object RemoteThreads {
                 TaskList(
                     key = KEY_PREFIX + SESSION_KEY_PART + s.id,
                     title = s.stepsTitle ?: s.title ?: s.id,
-                    url = "https://claude.ai/code/${s.id}",
+                    url = sessionUrl(s.id),
                     state = s.state,
                     seq = 0,
                     updatedAt = s.lastEventAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
@@ -389,6 +389,12 @@ object RemoteThreads {
 
     /** True for a row only claude.ai knows about. */
     fun isRemoteOnly(list: TaskList): Boolean = list.key.startsWith(KEY_PREFIX)
+
+    /**
+     * The claude.ai page of a session, which the Claude app opens. Project threads list their
+     * sessions as cse_…, but only the session_… form of the same id opens a page.
+     */
+    fun sessionUrl(sessionId: String): String = "https://claude.ai/code/session_${id(sessionId)}"
 
     /** Session ids can carry a kind prefix (session_…, cse_…) for the same session. */
     private fun id(sessionId: String): String = sessionId.substringAfter('_')

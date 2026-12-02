@@ -81,6 +81,13 @@ class RemoteThreadsTest {
     }
 
     @Test
+    fun `session links use the session_ form claude_ai opens, whatever prefix the id has`() {
+        assertEquals("https://claude.ai/code/session_abc", RemoteThreads.sessionUrl("cse_abc"))
+        assertEquals("https://claude.ai/code/session_abc", RemoteThreads.sessionUrl("session_abc"))
+        assertEquals("https://claude.ai/code/session_abc", RemoteThreads.sessionUrl("abc"))
+    }
+
+    @Test
     fun `a row finds its claude_ai thread, by thread id or by a bound session`() {
         val snapshot = RemoteSnapshot(RemoteThreads.threads(threads, project), now, GOOD, listOf(project))
         assertEquals("t1", RemoteThreads.threadFor(snapshot, "claudeai:t1")?.id)
