@@ -227,8 +227,19 @@ object RemoteThreads {
     const val SESSION_KEY_PART = "session:"
 
     /** The rows [snapshot] gives (see the other [rows]); none without one. */
-    fun rows(snapshot: RemoteSnapshot?): List<TaskList> =
-        snapshot?.let { rows(it.threads, it.fetchedAtMillis, it.sessions, it.projects, it.dismissed) } ?: emptyList()
+    fun rows(snapshot: RemoteSnapshot?): List<TaskList> = snapshot?.let { s ->
+        rows(s.threads, s.fetchedAtMillis, s.sessions, s.projects, s.dismissed).map { row ->
+            if (row.unread && s.seen[row.key] == row.updatedAt) row.copy(unread = false) else row
+        }
+    } ?: emptyList()
+
+    /** [snapshot] with the row [list] marked as read at its current update (see [RemoteSnapshot.seen]). */
+    fun markSeen(snapshot: RemoteSnapshot, list: TaskList): RemoteSnapshot =
+        snapshot.copy(seen = snapshot.seen + (list.key to list.updatedAt))
+
+    /** The read marks whose row is still listed, still unread on claude.ai and unchanged since. */
+    fun stillSeen(seen: Map<String, String>, rows: List<TaskList>): Map<String, String> =
+        seen.filter { (key, mark) -> rows.any { it.key == key && it.unread && it.updatedAt == mark } }
 
     /** What a new read changed for the notifications: each shown session that changed (with
      * the copy shown before, if any), and the keys no longer shown at all. */
@@ -251,6 +262,7 @@ object RemoteThreads {
         .put("projects", JSONArray(snapshot.projects.map { projectJson(it) }))
         .put("sessions", JSONArray(snapshot.sessions.map { RemoteSessions.toJson(it) }))
         .put("dismissed", JSONObject(snapshot.dismissed))
+        .put("seen", JSONObject(snapshot.seen))
         .put(
             "threads",
             JSONArray(
@@ -306,7 +318,9 @@ object RemoteThreads {
         val sessions = (0 until sessionsArray.length()).mapNotNull { sessionsArray.optJSONObject(it) }.mapNotNull { RemoteSessions.fromJson(it) }
         val dismissedObject = o.optJSONObject("dismissed") ?: JSONObject()
         val dismissed = dismissedObject.keys().asSequence().associateWith { dismissedObject.optString(it) }
-        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions, dismissed)
+        val seenObject = o.optJSONObject("seen") ?: JSONObject()
+        val seen = seenObject.keys().asSequence().associateWith { seenObject.optString(it) }
+        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions, dismissed, seen)
     } catch (e: JSONException) {
         null
     }

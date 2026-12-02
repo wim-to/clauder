@@ -187,4 +187,9 @@
     <string name="tasks_error_title">Kan claude.ai niet bereiken</string>
     <string name="tasks_error_body">Controleer je internetverbinding. Lukt het nog steeds niet, log dan opnieuw in via Instellingen.</string>
     <string name="action_retry">Opnieuw proberen</string>
+    <string name="action_mark_read">Markeer gelezen</string>
+    <string name="resolved_done">Opgelost</string>
+    <string name="action_undo">Ongedaan maken</string>
+    <string name="row_more_actions">Meer acties</string>
+    <string name="mark_read_local_only">Alleen hier als gelezen gemarkeerd. claude.ai reageerde niet.</string>
 </resources>

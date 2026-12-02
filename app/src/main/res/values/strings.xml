@@ -194,4 +194,9 @@
     <string name="tasks_error_title">Couldn’t reach claude.ai</string>
     <string name="tasks_error_body">Check your internet connection. If it keeps failing, sign in again in Settings.</string>
     <string name="action_retry">Retry</string>
+    <string name="action_mark_read">Mark as read</string>
+    <string name="resolved_done">Resolved</string>
+    <string name="action_undo">Undo</string>
+    <string name="row_more_actions">More actions</string>
+    <string name="mark_read_local_only">Marked as read here only. claude.ai didn’t respond.</string>
 </resources>

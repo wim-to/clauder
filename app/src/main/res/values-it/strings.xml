@@ -199,4 +199,9 @@
     <string name="tasks_error_title">Impossibile raggiungere claude.ai</string>
     <string name="tasks_error_body">Controlla la connessione a internet. Se continua a non funzionare, accedi di nuovo nelle impostazioni.</string>
     <string name="action_retry">Riprova</string>
+    <string name="action_mark_read">Segna come letto</string>
+    <string name="resolved_done">Risolto</string>
+    <string name="action_undo">Annulla</string>
+    <string name="row_more_actions">Altre azioni</string>
+    <string name="mark_read_local_only">Segnato come letto solo qui. claude.ai non ha risposto.</string>
 </resources>

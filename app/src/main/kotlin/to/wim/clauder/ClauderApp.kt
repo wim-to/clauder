@@ -83,6 +83,19 @@ class ClauderApp : Application() {
         return true
     }
 
+    /**
+     * Mark as read: marks the row [list] as read on claude.ai (as the Claude app does) and hides its
+     * unread dot here at once. True when claude.ai accepted it; false means only Clauder knows.
+     */
+    suspend fun markRead(list: to.wim.clauder.tasks.TaskList): Boolean {
+        val sessionKey = claudeAiLogin.sessionKey() ?: return false
+        ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
+        val (snapshot, accepted) = ClaudeAiSync.markRead(ClaudeAiClient(sessionKey), claudeAiLogin.organization(), list)
+        snapshot?.let { claudeAiLogin.saveSnapshot(it) }
+        Widgets.updateTasks(this)
+        return accepted
+    }
+
     /** Reads claude.ai in the background, when signed in there (see [syncClaudeAi]). */
     fun refreshClaudeAi() {
         scope.launch { syncClaudeAi() }

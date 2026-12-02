@@ -21,7 +21,7 @@ python3 -m unittest discover -s scripts/tests
 
 ### Writing unit tests
 - Every logic change gets a test. Put logic in plain Kotlin classes (no Android types) and test
-  them with JUnit in `app/src/test/kotlin/`, mirroring the package. See `tasks/LiveUpdateTest`. The Projects tab's grouping and order are covered by `claudeai/ProjectOverviewTest`.
+  them with JUnit in `app/src/test/kotlin/`, mirroring the package. See `tasks/LiveUpdateTest`. The Projects tab's grouping and order are covered by `claudeai/ProjectOverviewTest`. Swipe and long-press actions are covered by `tasks/RowActionsTest`, mark as read (calls, local mark) by `claudeai/MarkReadTest`.
 - Test names describe behaviour in words: `` fun `tap stops at the maximum`() ``.
 - No device tests (instrumented/UI tests) are set up: they need an emulator, which makes CI slow and
   flaky. Add them only if a decision in `decisions.md` says so.
