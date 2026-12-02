@@ -4,6 +4,8 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import to.wim.clauder.tasks.Doing
+import to.wim.clauder.tasks.OutputLink
+import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
 
@@ -43,6 +45,12 @@ data class RemoteThread(
      * and the first one's question when claude.ai includes it. */
     val openDecisions: Int? = null,
     val decisionQuestion: String? = null,
+    /** What the thread delivered (its outputs), read when [updatedAt] was [outputsMark]. */
+    val outputs: List<OutputLink> = emptyList(),
+    val outputsMark: String? = null,
+    /** The pull request the thread works on (see [PrRef.key]), from its outputs or the project's
+     * pull request list. */
+    val prKey: String? = null,
 ) {
     /** The state Clauder shows for it. Null for statuses it doesn't know (a new one, say). */
     val state: SessionState?
@@ -135,7 +143,12 @@ object RemoteThreads {
      * decision's question, else the start of Claude's latest reply. The summary is claude.ai's
      * status line, else that reply. A rate limit that still holds shows as what Claude is doing.
      */
-    private fun TaskList.withDetails(session: RemoteSession?, thread: RemoteThread?, nowMillis: Long): TaskList {
+    private fun TaskList.withDetails(
+        session: RemoteSession?,
+        thread: RemoteThread?,
+        nowMillis: Long,
+        pullRequests: Map<String, PullRequest>,
+    ): TaskList {
         val decisionOpen = (thread?.openDecisions ?: 0) > 0
         val need = if (decisionOpen) thread?.decisionQuestion ?: session?.question ?: session?.reply else session?.reply
         return copy(
@@ -144,6 +157,8 @@ object RemoteThreads {
             link = session?.link,
             linkTitle = session?.linkTitle,
             model = session?.model,
+            pr = (thread?.prKey ?: session?.prRef)?.let { pullRequests[it] },
+            outputs = thread?.outputs.orEmpty().filter { it.url != session?.link },
             doing = session?.takeIf { it.rateLimited(nowMillis) }?.rateLimitUntil?.let { Doing.rateLimited(it) },
             // A project thread uses the thread's flag, which is what the Claude app's thread list
             // shows and what reading the thread clears. Its session's own flag only clears when the
@@ -164,6 +179,7 @@ object RemoteThreads {
         sessions: List<RemoteSession> = emptyList(),
         projects: List<RemoteProject> = emptyList(),
         dismissed: Map<String, String> = emptyMap(),
+        pullRequests: Map<String, PullRequest> = emptyMap(),
     ): List<TaskList> {
         val sessionById = sessions.associateBy { id(it.id) }
         val added = threads
@@ -183,7 +199,7 @@ object RemoteThreads {
                     steps = session?.steps.orEmpty(),
                     project = t.project.name,
                     projectId = t.project.id,
-                ).withDetails(session, t, fetchedAtMillis)
+                ).withDetails(session, t, fetchedAtMillis, pullRequests)
             }
         // Plain Code sessions: not bound to a project thread, not a project's own chat.
         val taken = (threads.flatMap { it.sessionIds } + projects.flatMap { it.ownSessionIds }).map { id(it) }.toSet()
@@ -201,7 +217,7 @@ object RemoteThreads {
                     updatedAt = s.lastEventAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
                     tasks = s.todos,
                     steps = s.steps,
-                ).withDetails(s, null, fetchedAtMillis)
+                ).withDetails(s, null, fetchedAtMillis, pullRequests)
             }
         return (added + plain).sortedByDescending { millis(it.updatedAt) ?: 0 }
     }
@@ -228,7 +244,7 @@ object RemoteThreads {
 
     /** The rows [snapshot] gives (see the other [rows]); none without one. */
     fun rows(snapshot: RemoteSnapshot?): List<TaskList> = snapshot?.let { s ->
-        rows(s.threads, s.fetchedAtMillis, s.sessions, s.projects, s.dismissed).map { row ->
+        rows(s.threads, s.fetchedAtMillis, s.sessions, s.projects, s.dismissed, s.pullRequests).map { row ->
             if (row.unread && s.seen[row.key] == row.updatedAt) row.copy(unread = false) else row
         }
     } ?: emptyList()
@@ -263,6 +279,8 @@ object RemoteThreads {
         .put("sessions", JSONArray(snapshot.sessions.map { RemoteSessions.toJson(it) }))
         .put("dismissed", JSONObject(snapshot.dismissed))
         .put("seen", JSONObject(snapshot.seen))
+        .put("pullRequests", JSONObject().apply { snapshot.pullRequests.forEach { (k, v) -> put(k, PullRequests.toJson(v)) } })
+        .put("readAt", JSONObject(snapshot.readAt))
         .put(
             "threads",
             JSONArray(
@@ -279,6 +297,9 @@ object RemoteThreads {
                         .put("unread", t.hasUnread)
                         .put("openDecisions", t.openDecisions ?: JSONObject.NULL)
                         .put("decisionQuestion", t.decisionQuestion ?: JSONObject.NULL)
+                        .put("outputs", JSONArray(t.outputs.map { JSONObject().put("url", it.url).put("title", it.title ?: JSONObject.NULL) }))
+                        .put("outputsMark", t.outputsMark ?: JSONObject.NULL)
+                        .put("prKey", t.prKey ?: JSONObject.NULL)
                 },
             ),
         )
@@ -312,6 +333,9 @@ object RemoteThreads {
                 hasUnread = t.optBoolean("unread"),
                 openDecisions = if (t.isNull("openDecisions")) null else t.optInt("openDecisions"),
                 decisionQuestion = t.text("decisionQuestion"),
+                outputs = outputsFrom(t.optJSONArray("outputs")),
+                outputsMark = t.text("outputsMark"),
+                prKey = t.text("prKey"),
             )
         }
         val sessionsArray = o.optJSONArray("sessions") ?: JSONArray()
@@ -320,9 +344,20 @@ object RemoteThreads {
         val dismissed = dismissedObject.keys().asSequence().associateWith { dismissedObject.optString(it) }
         val seenObject = o.optJSONObject("seen") ?: JSONObject()
         val seen = seenObject.keys().asSequence().associateWith { seenObject.optString(it) }
-        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions, dismissed, seen)
+        val prsObject = o.optJSONObject("pullRequests") ?: JSONObject()
+        val prs = prsObject.keys().asSequence().toList().mapNotNull { k -> prsObject.optJSONObject(k)?.let(PullRequests::fromJson)?.let { k to it } }.toMap()
+        val readAtObject = o.optJSONObject("readAt") ?: JSONObject()
+        val readAt = readAtObject.keys().asSequence().associateWith { readAtObject.optLong(it) }
+        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions, dismissed, seen, prs, readAt)
     } catch (e: JSONException) {
         null
+    }
+
+    private fun outputsFrom(array: JSONArray?): List<OutputLink> {
+        if (array == null) return emptyList()
+        return (0 until array.length()).mapNotNull { array.optJSONObject(it) }.mapNotNull { o ->
+            o.text("url")?.takeIf { it.startsWith("https://") }?.let { OutputLink(it, o.text("title")) }
+        }
     }
 
     private fun projectJson(p: RemoteProject): JSONObject = JSONObject()

@@ -107,6 +107,19 @@ object ClaudeAi {
         fun pullRequest(owner: String, repo: String, number: Int) =
             "v1/code/github/pull-request?repo=${encode("$owner/$repo")}&number=$number"
 
+        /** A project's pull requests, as the Claude app's PR list shows them. */
+        fun projectPullRequests(channelId: String) = "v1/code/channels/${encode(channelId)}/pull_requests"
+
+        /** What a thread delivered: its attached files, links and pages. */
+        fun threadOutputs(channelId: String, threadId: String) =
+            "v1/code/channels/${encode(channelId)}/threads/${encode(threadId)}/outputs"
+
+        /** claude.ai's own notifications (the bell in the Claude app). Only the probe reads it so far. */
+        const val NOTIFICATIONS = "v1/code/notifications"
+
+        /** POST archives a Code session, as the Claude app's Archive does. */
+        fun archiveSession(sessionId: String) = "v1/code/sessions/${encode(sessionId)}/archive"
+
         private fun encode(id: String) = URLEncoder.encode(id, "UTF-8")
     }
 }

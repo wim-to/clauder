@@ -37,20 +37,23 @@ data class RemoteSession(
     val linkTitle: String? = null,
     val model: String? = null,
     val rateLimitUntil: Long? = null,
+    /** The pull request the session works on (see [PrRef.key]): the one it watches, else the
+     * latest one its replies link to. */
+    val prRef: String? = null,
 ) {
     /** This session with what was read from the events of [other] (an earlier read of the same session). */
     fun withProgressOf(other: RemoteSession?): RemoteSession =
         if (other == null) this else copy(
             steps = other.steps, stepsTitle = other.stepsTitle, todos = other.todos, progressMark = other.progressMark,
             question = other.question, reply = other.reply, link = other.link, linkTitle = other.linkTitle,
-            model = other.model, rateLimitUntil = other.rateLimitUntil,
+            model = other.model, rateLimitUntil = other.rateLimitUntil, prRef = other.prRef,
         )
 
     /** This session with what [progress] read from its events, marked as read at [lastEventAt]. */
     fun withProgress(progress: RemoteSessions.Progress): RemoteSession = copy(
         steps = progress.steps, stepsTitle = progress.title, todos = progress.todos, progressMark = lastEventAt,
         question = progress.question, reply = progress.reply, link = progress.link, linkTitle = progress.linkTitle,
-        model = progress.model, rateLimitUntil = progress.rateLimitUntil,
+        model = progress.model, rateLimitUntil = progress.rateLimitUntil, prRef = progress.prRef,
     )
 
     /** True while the latest rate limit event still holds the session at [nowMillis]. */
@@ -123,6 +126,7 @@ object RemoteSessions {
         val linkTitle: String? = null,
         val model: String? = null,
         val rateLimitUntil: Long? = null,
+        val prRef: String? = null,
     )
 
     /**
@@ -143,6 +147,8 @@ object RemoteSessions {
         var link: Pair<String, String?>? = null
         var model: String? = null
         var rateLimitUntil: Long? = null
+        var watched: PrRef? = null
+        var linked: PrRef? = null
         events.sortedBy { it.optLong("sequence_num", 0) }.forEach { event ->
             val payload = event.opt("payload")
             toolCalls(payload).forEach { (name, input) ->
@@ -153,7 +159,9 @@ object RemoteSessions {
                     REPLY_TOOL -> {
                         reply = input.text("text")?.let { ProjectChat.text(it) }
                         link = outputLink(input.optJSONArray("attached_outputs"))
+                        PullRequests.inJson(input).lastOrNull()?.let { linked = it }
                     }
+                    PullRequests.SUBSCRIBE_TOOL -> PullRequests.fromSubscribe(input)?.let { watched = it }
                 }
             }
             modelIn(payload)?.let { model = it }
@@ -164,7 +172,7 @@ object RemoteSessions {
         val parsed = checklist?.let(::parseChecklist)
         return Progress(
             parsed?.first, parsed?.second.orEmpty(), todos?.let(::parseTodos).orEmpty(),
-            question, reply, link?.first, link?.second, model, rateLimitUntil,
+            question, reply, link?.first, link?.second, model, rateLimitUntil, (watched ?: linked)?.key,
         )
     }
 
@@ -306,6 +314,7 @@ object RemoteSessions {
         .put("linkTitle", s.linkTitle ?: JSONObject.NULL)
         .put("model", s.model ?: JSONObject.NULL)
         .put("rateLimitUntil", s.rateLimitUntil ?: JSONObject.NULL)
+        .put("prRef", s.prRef ?: JSONObject.NULL)
 
     fun fromJson(o: JSONObject): RemoteSession? {
         val id = o.text("id") ?: return null
@@ -329,6 +338,7 @@ object RemoteSessions {
             linkTitle = o.text("linkTitle"),
             model = o.text("model"),
             rateLimitUntil = if (o.isNull("rateLimitUntil")) null else o.optLong("rateLimitUntil").takeIf { it > 0 },
+            prRef = o.text("prRef"),
         )
     }
 

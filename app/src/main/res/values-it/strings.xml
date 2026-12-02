@@ -18,6 +18,8 @@
     <string name="channel_waiting_description">Quando Claude si ferma e aspetta la tua risposta</string>
     <string name="channel_replies">Risposte di Claude nelle chat di progetto</string>
     <string name="channel_replies_description">Quando Claude ti risponde nella chat di un progetto</string>
+    <string name="channel_prs">Pull request</string>
+    <string name="channel_prs_description">Quando la CI fallisce su una pull request di Claude o viene unita</string>
     <string name="chat_reply_label">Chat del progetto</string>
     <string name="run_running">%1$s in corso</string>
     <string name="run_passed">%1$s riuscito</string>

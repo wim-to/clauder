@@ -611,3 +611,13 @@ loading shows placeholder rows, and pages slide with the shared-axis transition.
 uses the app's card colour (`surfaceContainerLow`), since the terracotta state text failed WCAG AA
 on `surfaceVariant`. The app bars and the widget have a refresh button that reads claude.ai at once.
 
+## 2026-12-02: More claude.ai endpoints: pull requests, live streams, outputs, archive
+
+Wim asked to use every stable claude.ai endpoint and picked four from the list in
+`docs/spike-claude-ai-api.md`: pull requests (claude.ai's own PR list and lookup, replacing the
+GitHub App for CI), the live event streams (instead of only reading every 15 seconds), each thread's
+outputs, and archiving a plain session on claude.ai when it is marked resolved. claude.ai's own
+notifications are only probed in the Test first. Not used: answering decisions and project usage
+(Wim's choice), and the protobuf RPC service (too fragile). The PR list's and outputs' answers are
+undocumented, so their parsers are tolerant and the Test shows what was read; a new "Pull requests"
+notification channel carries CI-failed and merged alerts.

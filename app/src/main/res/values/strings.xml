@@ -21,6 +21,8 @@
     <string name="channel_waiting_description">When Claude stops and waits for your answer</string>
     <string name="channel_replies">Claude’s replies in project chats</string>
     <string name="channel_replies_description">When Claude answers you in a project chat</string>
+    <string name="channel_prs">Pull requests</string>
+    <string name="channel_prs_description">When CI fails on a pull request Claude works on, or it is merged</string>
     <string name="chat_reply_label">Project chat</string>
     <string name="run_running">%1$s running</string>
     <string name="run_passed">%1$s passed</string>

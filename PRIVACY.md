@@ -18,21 +18,28 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   and to-do list Claude last wrote, the question of Claude's latest decision card, the start of
   Claude's latest reply and the link it attached, the model's name and, if a rate limit paused the
   session, when that ends; the rest of the events is read but not kept. From the lists it also
-  keeps claude.ai's "not read yet" flags and how many decisions in a thread are still open. It does that when the Tasks screen opens or
+  keeps claude.ai's "not read yet" flags and how many decisions in a thread are still open. For the
+  threads and sessions it shows (working or waiting) it also reads what each thread delivered (its
+  outputs: links, titles, files), the project's pull request list and claude.ai's GitHub lookup of
+  each pull request they link to; it keeps the links that open on the phone (https), each pull
+  request's number, link, state, CI result and review result. It does that when the Tasks screen opens or
   refreshes and about every 15 minutes in the background (every minute while a
   project chat waits for Claude's answer), at most once a minute. The thread list is shown on the
   Tasks screen, in the widget and in notifications, and the start of Claude's reply in a project
   chat in an alert. The last thread list (titles, status, session ids) and, per project, the time
   and id of the latest messages it saw are saved on this phone, next to the sign-in, never backed
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
-  checklist, to-dos, question, reply start, link, model and pause are saved there too, the same way. Nothing of it is sent anywhere.
+  checklist, to-dos, question, reply start, link, model and pause are saved there too, the same way,
+  and so are the outputs' links and the pull requests. Nothing of it is sent anywhere.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
   id and project id, nothing else), the same as Resolve in the Claude app. When you mark a thread or session
   as read (swipe or long press), it asks claude.ai to mark it read (the session ids, and for a
   project thread its id and project id, nothing else), the same as opening it in the Claude app. For a session row it
-  first asks claude.ai which thread that session belongs to. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
-  messages, your sessions, one session's events, claude.ai's lookup of one public Clauder pull
-  request, your notification count and a few seconds of the live thread and session updates.
+  first asks claude.ai which thread that session belongs to; a Code session outside any project is
+  archived on claude.ai (its id, nothing else), the same as Archive in the Claude app. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
+  messages, a project's pull request list, one thread's outputs, your sessions, one session's
+  events, claude.ai's lookup of one public Clauder pull request, your notifications and their count
+  and a few seconds of the live thread and session updates.
   The test report on screen holds only HTTP codes, field names, counts, status values, times,
   model names, yes or no for what Clauder could read, organization capabilities and claude.ai's
   own error text, no names or message text. The sign-in is a full login to your claude.ai account; it is sent
@@ -46,9 +53,10 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 - **Internet:** to reach claude.ai, after you sign in there.
 - **Notifications** and **Live Updates:** to show each session's progress.
 - **Foreground service (data sync):** while signed in to claude.ai and a session is working or
-  waiting for you, Clauder keeps reading claude.ai every 15 seconds and shows a quiet "Following
-  Claude live" notification. It stops by itself once nothing works or waits. It sends nothing new:
-  the same reads as above, only more often.
+  waiting for you, Clauder listens on claude.ai's live update streams for those projects and
+  sessions, reads claude.ai as soon as something changes (and at least every 15 seconds) and shows a
+  quiet "Following Claude live" notification. It stops by itself once nothing works or waits. It
+  sends nothing new: the same reads as above, only more often.
 - **Ask to ignore battery optimisations:** only so Settings can show Android's own popup to let
   Clauder run in the background, which the live following above needs. Nothing is sent.
 

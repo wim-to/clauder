@@ -25,6 +25,12 @@ interface ClaudeAiCalls {
 
     /** Sends [json] with POST and returns the answer. */
     suspend fun post(path: String, json: String): CallResult = CallResult(error = "unsupported")
+
+    /**
+     * Opens the event stream at [path] and waits at most [millis] for an event that says something
+     * changed (see [LiveStreams.isChange]), then closes it.
+     */
+    suspend fun awaitEvent(path: String, millis: Long): StreamWait = StreamWait.Failed
 }
 
 /**
@@ -63,15 +69,24 @@ object Probe {
             val threads = calls.get(ClaudeAi.Paths.threads(channelId, limit = 20))
             if (threads.ok) threadSessionId = firstBoundSessionId(threads.body)
             lines += line("threads", threads) { describeThreads(it) }
+            lines += line("project pull requests", calls.get(ClaudeAi.Paths.projectPullRequests(channelId))) { describePullRequests(it) }
+            val threadId = if (threads.ok) firstThreadId(threads.body) else null
+            if (threadId != null) {
+                lines += line("thread outputs", calls.get(ClaudeAi.Paths.threadOutputs(channelId, threadId))) { describeOutputs(it) }
+            }
             lines += line("project chat", calls.get(ClaudeAi.Paths.timeline(channelId, limit = 10))) { describeTimeline(it) }
             lines += line("channel stream", calls.stream(ClaudeAi.Paths.channelStream(channelId), STREAM_MILLIS)) { describeStream(it) }
         } else {
             lines += "threads: skipped (no project)"
         }
         lines += line("notifications summary", calls.get(ClaudeAi.Paths.NOTIFICATIONS_SUMMARY)) { keysOf(JSONObject(it)) }
+        lines += line("notifications", calls.get(ClaudeAi.Paths.NOTIFICATIONS)) { describeList(it) }
         lines += line("sessions watch", calls.stream(ClaudeAi.Paths.SESSIONS_WATCH, STREAM_MILLIS)) { describeStream(it) }
         lines += sessionLines(calls, threadSessionId)
-        lines += line("pull request", calls.get(ClaudeAi.Paths.pullRequest(PROBE_OWNER, PROBE_REPO, PROBE_PR))) { describeObject(it) }
+        lines += line("pull request", calls.get(ClaudeAi.Paths.pullRequest(PROBE_OWNER, PROBE_REPO, PROBE_PR))) { body ->
+            val pr = PullRequests.status(body, PrRef(PROBE_OWNER, PROBE_REPO, PROBE_PR))
+            describeObject(body) + ", read: state=${pr?.state ?: "no"} ci=${pr?.ci ?: "no"} review=${pr?.review ?: "no"}"
+        }
         return lines.joinToString("\n")
     }
 
@@ -129,6 +144,39 @@ object Probe {
     }
 
     private const val MAX_ERROR_CHARS = 160
+
+    /** The id of the first thread in the threads answer. */
+    fun firstThreadId(body: String): String? = try {
+        val sections = JSONObject(body).optJSONArray("sections") ?: JSONArray()
+        (0 until sections.length()).asSequence()
+            .mapNotNull { sections.optJSONObject(it)?.optJSONArray("data")?.optJSONObject(0)?.optString("id")?.takeIf { id -> id.isNotBlank() } }
+            .firstOrNull()
+    } catch (e: JSONException) {
+        null
+    }
+
+    /** Item count and field names of a list answer (bare array, or wrapped in an object). */
+    fun describeList(body: String): String {
+        val trimmed = body.trimStart()
+        if (trimmed.startsWith("[")) {
+            val list = JSONArray(trimmed)
+            return "items=${list.length()}" + (list.optJSONObject(0)?.let { ", item keys=${keysOf(it)}" }.orEmpty())
+        }
+        val o = JSONObject(body)
+        val list = o.keys().asSequence().mapNotNull { o.optJSONArray(it)?.let { a -> it to a } }.firstOrNull()
+        return "keys=${keysOf(o)}" + (list?.let { (k, a) -> ", $k=${a.length()}" + (a.optJSONObject(0)?.let { ", item keys=${keysOf(it)}" }.orEmpty()) }.orEmpty())
+    }
+
+    /** The list's shape and what Clauder reads from it: entries with a pull request, a thread or session, a state. */
+    fun describePullRequests(body: String): String {
+        val listed = PullRequests.listed(body)
+        return describeList(body) + ", read: prs=${listed.size} with thread=${listed.count { it.ids.isNotEmpty() }} with state=${listed.count { it.pr != null }}" +
+            listed.mapNotNull { it.pr?.ci }.toSortedSet().let { if (it.isEmpty()) "" else ", ci=$it" }
+    }
+
+    /** The outputs answer's shape and how many links and pull requests Clauder reads from it. */
+    fun describeOutputs(body: String): String =
+        describeList(body) + ", read: links=${ThreadOutputs.links(body).size} prs=${ThreadOutputs.pullRequests(body).size}"
 
     fun firstChannelId(body: String): String? = try {
         JSONObject(body).optJSONArray("data")?.optJSONObject(0)?.optString("id")?.takeIf { it.isNotBlank() }

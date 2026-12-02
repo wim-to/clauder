@@ -506,13 +506,13 @@ private fun SessionExtras(list: TaskList) {
 }
 
 /** The card's buttons at its end: Mark resolved when the session waits, then the page Claude
- * attached, the pull request and the workflow run. They wrap onto a second line on narrow screens. */
+ * attached, the other pages the thread delivered, the pull request and the workflow run. They wrap onto a second line on narrow screens. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SessionActions(list: TaskList, onAction: (TaskList, RowAction) -> Unit) {
     val context = LocalContext.current
     val resolve = list.state == SessionState.Waiting
-    if (!resolve && list.link == null && list.pr == null && list.run == null) return
+    if (!resolve && list.link == null && list.pr == null && list.run == null && list.outputs.isEmpty()) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Resolves the thread on claude.ai, as the Claude app's own Resolve does.
         if (resolve) {
@@ -531,6 +531,16 @@ private fun SessionActions(list: TaskList, onAction: (TaskList, RowAction) -> Un
                 )
             }
         }
+        // The rest of what the thread delivered (its outputs on claude.ai).
+        list.outputs.take(MAX_OUTPUT_BUTTONS).forEach { output ->
+            OutlinedButton(onClick = { ClaudeApp.openAny(context, output.url) }) {
+                Text(
+                    output.title?.let { stringResource(R.string.action_open_named, it) } ?: stringResource(R.string.action_open_link),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         list.pr?.let { pr ->
             OutlinedButton(onClick = { ClaudeApp.openAny(context, pr.url) }) {
                 Text(stringResource(R.string.action_open_pr, pr.number), maxLines = 1)
@@ -543,6 +553,8 @@ private fun SessionActions(list: TaskList, onAction: (TaskList, RowAction) -> Un
         }
     }
 }
+
+private const val MAX_OUTPUT_BUTTONS = 3
 
 @Composable
 private fun reviewLabel(review: Review): String = stringResource(

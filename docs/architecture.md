@@ -49,7 +49,22 @@ push service.
   move them. A row counts as changed for its
   notification when anything in it changed, not only its state, so a new question updates the
   alert (and sounds again, as before, when the question is new).
-- **Fields kept for later:** `TaskList` also has `pr`, `run`, `wakeAt`, `helpers`, `tokens`,
+- **Pull requests and outputs** (`claudeai/ClaudeAiExtras`, `claudeai/PullRequests`,
+  `claudeai/ThreadOutputs`): after the lists, and only for rows that show (working or waiting), the
+  read also asks for each thread's outputs (`v1/code/channels/{id}/threads/{id}/outputs`, again only
+  when the thread changed, at most 6 per read), each such project's pull request list
+  (`v1/code/channels/{id}/pull_requests`, at most every minute) and claude.ai's lookup of each
+  linked pull request (`v1/code/github/pull-request?repo=owner/name&number=N`, at most every minute
+  while it is open, at most 6 per read). A row's pull request is the one its outputs or the project
+  list link to the thread, else the one its session watches (`subscribe_pr_activity`'s input), else
+  the last one its replies link to. It fills `TaskList.pr`: the chip "PR #12 · CI failed", the Open PR
+  button and the Live Update's "Waiting for CI". The outputs' other https links become extra Open
+  buttons (at most 3). Both answers are undocumented: the parsers take the usual GitHub field names
+  (`state`, `merged`/`merged_at`, a CI summary such as `ci_status` or `statusCheckRollup`, or a list
+  of check runs, `review_decision`) and leave out what they can't read. When a pull request's CI
+  turns failed or it is merged between two reads, an alert goes out on the "Pull requests" channel
+  (`pull_requests`); it opens the pull request, and a muted row gets none.
+- **Fields kept for later:** `TaskList` also has `run`, `wakeAt`, `helpers`, `tokens`,
   `cost`, `work`, `error`, `effort` and `mode`. claude.ai does not give them to the phone yet, so
   they stay empty. The notification, the Tasks screen and the widget
   already know how to show them when they are filled.
@@ -65,8 +80,10 @@ push service.
   Claude's reply. No new library and no new permission.
 - **Following live** (`claudeai/LiveSyncService`, `claudeai/LiveFollow`): after a read that shows a
   session working, or waiting for under 2 hours, `ClauderApp.syncClaudeAi` starts a foreground
-  service of the data sync type. It reads every 15 seconds (the same read, its minimum gap lowered
-  to 14 s) and stops by itself once nothing works or waits, on sign-out, or when Android's daily
+  service of the data sync type. Between reads it listens on claude.ai's own event streams
+  (`claudeai/LiveStreams`, at most 4: a project's `messages/stream` for its threads, a plain
+  session's `events/stream`) and reads as soon as one brings an event other than a keep-alive,
+  at most every 4 seconds; without an event it reads after 15 seconds, as before. It stops by itself once nothing works or waits, on sign-out, or when Android's daily
   limit for this service type ends it (`onTimeout`). While it runs it shows a quiet,
   minimum-importance notification ("Following Claude live", channel `live`) with the number of
   sessions it follows. Android refuses to start it from the background unless the app's battery use

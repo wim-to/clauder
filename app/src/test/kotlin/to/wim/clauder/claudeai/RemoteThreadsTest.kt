@@ -183,6 +183,10 @@ class RemoteThreadsTest {
             sent += path to json
             return CallResult(200, "{}")
         }
+        override suspend fun post(path: String, json: String): CallResult {
+            sent += path to json
+            return CallResult(200, "{}")
+        }
     }
 
     @Test
@@ -200,12 +204,12 @@ class RemoteThreadsTest {
     }
 
     @Test
-    fun `a plain session is set aside on the phone until claude_ai reports a newer event`() = runBlocking {
+    fun `a plain session is archived on claude_ai and set aside on the phone until a newer event`() = runBlocking {
         val sent = mutableListOf<Pair<String, String>>()
         ClaudeAiSync.clear()
         ClaudeAiSync.restore(RemoteSnapshot(emptyList(), now, GOOD, sessions = listOf(plain("session_P", "2026-11-23T11:00:00Z"))))
         val after = ClaudeAiSync.resolve(resolveCalls("""{"response_shape":{"id":"session_P"}}""", sent), GOOD, "claudeai:session:session_P")!!
-        assertEquals(emptyList<Pair<String, String>>(), sent)
+        assertEquals(listOf("v1/code/sessions/session_P/archive" to "{}"), sent)
         assertEquals(emptyList<String>(), RemoteThreads.rows(after).map { it.key })
         // Kept across reads while nothing new happens, and saved with the snapshot.
         val same = RemoteThreads.stillDismissed(after.dismissed, after.sessions)
@@ -260,11 +264,12 @@ class RemoteThreadsTest {
         val first = ClaudeAiSync.read(calls, GOOD, now)!!
         asked.clear()
         val second = ClaudeAiSync.read(calls, GOOD, now + 60_000, first)!!
-        assertEquals(listOf("v1/code/channels?scope=joined&limit=20", "v1/code/sessions?limit=30"), asked)
+        // Only the project's pull request list is read again (it holds CI, which changes no activity mark).
+        assertEquals(listOf("v1/code/channels?scope=joined&limit=20", "v1/code/sessions?limit=30", "v1/code/channels/chan_1/pull_requests"), asked)
         assertEquals(first.threads.map { it.id }, second.threads.map { it.id })
         asked.clear()
         ClaudeAiSync.read(calls, GOOD, now + ClaudeAiSync.FULL_READ_MS + 1, first)
-        assertEquals(3, asked.size)
+        assertEquals(4, asked.size)
         assertTrue(asked.any { it.contains("/threads") })
     }
 
@@ -317,6 +322,10 @@ class RemoteThreadsTest {
                 "$GOOD v1/code/channels?scope=joined&limit=20",
                 "$GOOD v1/code/channels/chan_1/threads?limit=20",
                 "$GOOD v1/code/sessions?limit=30",
+                // What the shown threads delivered, and the project's pull requests.
+                "$GOOD v1/code/channels/chan_1/threads/t1/outputs",
+                "$GOOD v1/code/channels/chan_1/threads/t3/outputs",
+                "$GOOD v1/code/channels/chan_1/pull_requests",
             ),
             asked,
         )

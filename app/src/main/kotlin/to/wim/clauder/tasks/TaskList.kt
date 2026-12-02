@@ -20,6 +20,9 @@ enum class Review { Approved, ChangesRequested }
  * review that approved it or asked for changes (from GitHub webhooks; null: none). */
 data class PullRequest(val number: Int, val url: String, val state: PrState, val ci: CiState?, val review: Review? = null)
 
+/** A page or file link a thread delivered (claude.ai's thread outputs) that the phone can open. */
+data class OutputLink(val url: String, val title: String?)
+
 /** A workflow run the session started itself, such as a release, and how it is doing (from
  * GitHub webhooks). */
 data class WorkflowRun(val name: String, val url: String, val state: CiState)
@@ -48,6 +51,8 @@ data class TaskList(
     /** A page Claude's last reply attached that the phone can open, such as a mockup. */
     val link: String? = null,
     val linkTitle: String? = null,
+    /** Every other page the thread delivered so far (claude.ai's thread outputs), newest first. */
+    val outputs: List<OutputLink> = emptyList(),
     /** When a reminder Claude set brings it back (ISO time), if that is still ahead. */
     val wakeAt: String? = null,
     /** Background helpers (subagents, shells) still running when Claude's turn ended. */

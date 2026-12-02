@@ -22,6 +22,7 @@ object TaskNotifier {
     /** Alerts for workflow runs, which only the Worker sent. Deleted from phones that still have it. */
     private const val OLD_CHANNEL_RUNS = "runs"
     private const val CHANNEL_REPLIES = "chat_replies"
+    private const val CHANNEL_PRS = "pull_requests"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -42,6 +43,11 @@ object TaskNotifier {
                     context.getString(R.string.channel_replies),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ).apply { description = context.getString(R.string.channel_replies_description) },
+                NotificationChannel(
+                    CHANNEL_PRS,
+                    context.getString(R.string.channel_prs),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply { description = context.getString(R.string.channel_prs_description) },
             ),
         )
         manager.deleteNotificationChannel(OLD_CHANNEL_RUNS)
@@ -281,6 +287,33 @@ object TaskNotifier {
             .setSilent(!reply.sound)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(id, notification)
+        } catch (e: SecurityException) {
+            // The permission was taken away between the check and the call.
+        }
+    }
+
+    /** A pull request's CI failed or it was merged: one alert per pull request, which opens it on
+     * GitHub. [title] is the thread that works on it, when one shows. */
+    fun showPrAlert(context: Context, alert: to.wim.clauder.claudeai.PullRequests.Alert, title: String?) {
+        if (!canNotify(context)) return
+        val id = "pr:${alert.pr.url}".hashCode()
+        val text = context.getString(
+            when (alert.kind) {
+                to.wim.clauder.claudeai.PullRequests.Alert.Kind.CiFailed -> R.string.pr_ci_failed
+                to.wim.clauder.claudeai.PullRequests.Alert.Kind.Merged -> R.string.pr_merged
+            },
+            alert.pr.number,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_PRS)
+            .setSmallIcon(R.drawable.ic_stat_clauder)
+            .setContentTitle(title ?: text)
+            .setContentText(if (title != null) text else null)
+            .setContentIntent(linkIntent(context, id, alert.pr.url))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
             .build()
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
