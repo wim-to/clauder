@@ -56,6 +56,18 @@ class ProjectOverviewTest {
     }
 
     @Test
+    fun `a read thread has no dot, even when its session's own flag still says unread`() {
+        val read = snapshot.copy(
+            threads = listOf(thread("r1", quiet, "resolved", listOf("session_seen"))),
+            sessions = listOf(RemoteSession("session_seen", "Seen", "idle", "completed", null, null, null, null, unread = true)),
+        )
+        assertEquals(false, ProjectOverview.threads(read, "chan_q").single().unread)
+        assertEquals(false, ProjectOverview.project(read, "chan_q")!!.unread)
+        val unread = read.copy(threads = read.threads.map { it.copy(hasUnread = true) })
+        assertTrue(ProjectOverview.threads(unread, "chan_q").single().unread)
+    }
+
+    @Test
     fun `threads sort by state, then newest first, with the session's steps title`() {
         val list = ProjectOverview.threads(snapshot, "chan_b")
         assertEquals(listOf("b2", "b1", "b3"), list.map { it.id })
