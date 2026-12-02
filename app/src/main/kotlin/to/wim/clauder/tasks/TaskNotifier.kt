@@ -299,9 +299,10 @@ object TaskNotifier {
         }
     }
 
-    /** A pull request's CI failed or it was merged: one alert per pull request, which opens it on
-     * GitHub. [title] is the thread that works on it, when one shows. */
-    fun showPrAlert(context: Context, alert: to.wim.clauder.claudeai.PullRequests.Alert, title: String?) {
+    /** A pull request's CI failed or it was merged: one alert per pull request. A tap opens the
+     * [thread] that works on it, with an Open PR button; without a thread it opens the pull request. */
+    fun showPrAlert(context: Context, alert: to.wim.clauder.claudeai.PullRequests.Alert, thread: TaskList?) {
+        val title = thread?.title
         if (!canNotify(context)) return
         val id = "pr:${alert.pr.url}".hashCode()
         val text = context.getString(
@@ -315,9 +316,14 @@ object TaskNotifier {
             .setSmallIcon(R.drawable.ic_stat_clauder)
             .setContentTitle(title ?: text)
             .setContentText(if (title != null) text else null)
-            .setContentIntent(linkIntent(context, id, alert.pr.url))
+            .setContentIntent(linkIntent(context, id, to.wim.clauder.claudeai.PullRequests.openUrl(alert, thread)))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .apply {
+                if (to.wim.clauder.claudeai.PullRequests.openUrl(alert, thread) != alert.pr.url) {
+                    addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_open_pr, alert.pr.number), linkIntent(context, id * 31 + 2, alert.pr.url))
+                }
+            }
             .build()
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
