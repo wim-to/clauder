@@ -17,8 +17,16 @@
 
     <!-- Lets Clauder hand links to the Claude app. Android 11 and later hide other apps unless
          they are named here. -->
+    <!-- Wim's choice (2026-12-03, docs/decisions.md): Clauder shares its status counts with his
+         Assistant app's widget. Only apps signed with the same key may read them. -->
+    <permission
+        android:name="${applicationId}.permission.READ_STATUS"
+        android:protectionLevel="signature" />
+
     <queries>
         <package android:name="com.anthropic.claude" />
+        <!-- Assistant's widget shows Clauder's status row; Clauder tells it when that changes. -->
+        <package android:name="to.wim.assistant" />
     </queries>
 
     <application
@@ -109,6 +117,13 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/counts_widget_info" />
         </receiver>
+        <!-- The status counts for Assistant's widget (share/StatusProvider): read-only, counts only. -->
+        <provider
+            android:name=".share.StatusProvider"
+            android:authorities="${applicationId}.status"
+            android:exported="true"
+            android:readPermission="${applicationId}.permission.READ_STATUS"
+            android:writePermission="${applicationId}.permission.READ_STATUS" />
     </application>
 
 </manifest>
