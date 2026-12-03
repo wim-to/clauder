@@ -241,7 +241,9 @@ push service.
   thread's details (back returns to the project). Library lists what its threads delivered (pages,
   artifacts, files; newest thread first, each once), Pull requests their pull requests with checks
   and review (`tasks/ProjectLibrary`). A tap opens the item; the arrow at its end opens the thread
-  it came from.
+  it came from. Every Projects row and the project page's header have an open-in-new button that
+  opens the project itself on claude.ai (`ProjectChat.url`, `https://claude.ai/code/project/<id>`;
+  the Claude app does not open project pages, so it lands in the browser).
 - **Sign-in:** until Clauder is signed in to claude.ai, Sessions and Projects show what it reads,
   the warning about private endpoints and a Sign in button that opens the sign-in page directly.
 - **First read and failures:** `ui/ClauderRoot` reads claude.ai whenever the app opens or comes

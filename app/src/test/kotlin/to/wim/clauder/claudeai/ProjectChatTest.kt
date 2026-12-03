@@ -17,6 +17,13 @@ class ProjectChatTest {
         ChatMessage(id, ChatMessage.Author.Claude, at(time), text)
 
     @Test
+    fun `project link opens the project on claude ai and passes the link check`() {
+        val url = ProjectChat.url("chan_01Xt")
+        assertEquals("https://claude.ai/code/project/chan_01Xt", url)
+        assertEquals(url, to.wim.clauder.links.ClaudeApp.safeUrl(url))
+    }
+
+    @Test
     fun `top-level messages only, newest first, with their author`() {
         val body = """{"data":[
             {"id":"m1","author_account_id":"user_1","author_session_id":null,"body":"Can you build it?","created_at":"2026-11-23T11:00:00.123456Z","thread_root_id":null},
