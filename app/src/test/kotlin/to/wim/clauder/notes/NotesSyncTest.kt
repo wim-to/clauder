@@ -5,8 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NotesSyncTest {
-    private val loose = Note("a", "Loose", "only here", updatedMillis = 1)
-    private val clauder = Note("b", "Widget", "text", "chan_c", "Clauder", 2)
+    private val loose = Note("a", "Loose: only here", updatedMillis = 1)
+    private val clauder = Note("b", "Widget text", "chan_c", "Clauder", 2)
     private val names = mapOf("chan_c" to "Clauder")
 
     @Test

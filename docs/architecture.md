@@ -248,9 +248,12 @@ push service.
   (`widget/RingBitmap`, the same shape as `StatusRingGlyph` without the pulse) in the widget's own
   colours. A Waiting on you or Ready for review row is a card (`surfaceContainerLow`, `widgetSurfaces`) with the ring, serif
   title, what Claude asks in two lines and "project · time"; the working threads share one card,
-  each with the step it is on and "Step x of y". `widget/CountsWidget` is a small 2×2 widget with
-  two numbers, Waiting on you (in the primary colour) and Working, plus Ready for review when there
-  is one; a tap opens Clauder. Both use the
+  each with the step it is on and "Step x of y". `widget/CountsWidget` is a slim status widget (4×1, down to
+  2×1, `SizeMode.Responsive`): pills for Waiting on you (needs you, so on `primaryContainer`),
+  Working and Ready for review (for your information, on the card colour), each with its number in
+  the serif face and its words when the widget is wide; narrow, only the most urgent pill. A pill opens
+  Sessions; a round button at the end starts a new note. The Sessions widget's header has the same
+  New note button next to Refresh. Both use the
   system widget corner radii and read `SettingsStore` flows inside their content, so a widget on
   screen follows every change; `widget/Widgets` redraws both after a read, or a change of theme or
   mutes (`ClauderApp`). Taps on them and on notifications go through `links/OpenLinkActivity` (not
@@ -293,9 +296,14 @@ push service.
   goes at once and the next read confirms it. Both screens share
   `rememberRowActions`; a project page row is `ProjectOverview.Thread.row`, so idle threads can be
   resolved there too.
-- **No shortcuts:** Clauder had app shortcuts, pinned links and a Shortcuts widget, removed on
-  22 Nov 2026 (see `docs/decisions.md`). On start, `ClauderApp.retireShortcuts` greys out links an
-  earlier version pinned (only the launcher can remove them) and forgets their saved list.
+- **App shortcuts:** a long press on the app icon offers New note, Sessions and the two projects
+  that changed last (`shortcuts/AppShortcuts`, dynamic shortcuts with ids starting `v2.`, picked by
+  `shortcuts/ShortcutPlan`). They open Clauder's own screens, never the Claude app: each is an
+  Intent to `MainActivity` with an action from `shortcuts/AppLaunch`, which `ClauderRoot` opens and
+  then clears. The widget buttons use the same intents. The list is set at start and after a read
+  whose latest projects changed (launchers limit how often it may change). Shortcuts pinned by
+  versions before 22 Nov 2026 (ids without `v2.`) are greyed out, since only the launcher can
+  remove them.
 - **Old Worker data:** earlier versions used a Worker and push messages. On start,
   `SettingsStore.forgetWorker()` deletes what they left: `worker_url`, `token`,
   `registered_fcm_token` and `sessions_cache`.
@@ -305,13 +313,17 @@ push service.
   `settings/SettingsStore.kt` and `claudeai/ClaudeAiLogin.kt`.
 
 ## Notes
-The Notes tab keeps things to follow up on later, loose or filed under a claude.ai project.
+The Notes tab keeps things to follow up on later. A note is plain text (no title) and belongs to a
+claude.ai project; the tab shows one section per project, and a project's page has a Notes tab. The
+note page starts with a row of project chips (a new note starts in the project it was started from,
+else that of the newest note). Notes saved before projects were required show last, under "Pick a
+project", until they are moved; notes saved with a title and a body are read as one text.
 
 - **Stored** in `backed_up_settings` (key `notes`, one JSON list, `notes/Notes`), since they are
   the user's own writing. A note emptied out is removed.
 - **Claude reads them** from one file per project, `clauder-notes.md` in the project's files
-  (`/mnt/project-files/clauder-notes.md` in a thread). `notes/NotesFile` writes the Markdown; loose
-  notes never leave the phone. `ClauderApp.uploadNotes` runs 3 seconds after the notes stop changing
+  (`/mnt/project-files/clauder-notes.md` in a thread). `notes/NotesFile` writes the Markdown; a note
+  without a project never leaves the phone. `ClauderApp.uploadNotes` runs 3 seconds after the notes stop changing
   (and once at start): `notes/NotesSync.plan` lists the projects whose file text differs from the
   last upload (a project whose last note went away gets a file saying there are none), and
   `claudeai/NotesUpload` writes each one the way the Claude app's Files page does: `files:beginUpload`
@@ -344,10 +356,10 @@ scripts/                   Release helpers (Python/Java) with their own tests.
 - **UI state**: small screens use `rememberSaveable`. When a screen gets real logic or data,
   add a `ViewModel` (`androidx.lifecycle:lifecycle-viewmodel-compose`) that exposes a
   `StateFlow<UiState>` and calls into the plain-Kotlin logic. Record it in `decisions.md`.
-- **Navigation**: three top-level destinations in a bottom `NavigationBar`, Sessions, Projects and
-  Notes (`ui/ClauderRoot.kt`, a saved tab). Settings, the claude.ai sign-in, a project's thread list
+- **Navigation**: three top-level destinations in a bottom `NavigationBar`, Projects (opens first),
+  Sessions and Notes (`ui/ClauderRoot.kt`, a saved tab). Settings, the claude.ai sign-in, a project's thread list
   and a note are child pages with a back arrow and no navigation bar (saved flags and `BackHandler`; Back on
-  Projects returns to Sessions). Pages change with Material's shared-axis X transition, instantly
+  Sessions or Notes returns to Projects; a thread or note opened from a project's page goes back to it). Pages change with Material's shared-axis X transition, instantly
   when animations are off. With more screens, use Navigation Compose.
 - **Persistence**: Jetpack DataStore (version already in the catalog). Wrap it behind a small
   repository interface so logic tests can use a fake. Decide per value whether it is backed up

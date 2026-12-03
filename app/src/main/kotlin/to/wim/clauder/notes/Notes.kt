@@ -9,19 +9,19 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /**
- * Something to follow up on later. A loose note has no project; a project note belongs to one
- * claude.ai project, and Claude can read it there (see [NotesFile]).
+ * Something to follow up on later: plain text, no title. Every note belongs to one claude.ai
+ * project, where Claude can read it (see [NotesFile]). A note from before projects were required
+ * can still have none, until it is moved into one.
  */
 data class Note(
     val id: String,
-    val title: String,
-    val body: String,
+    val text: String,
     val projectId: String? = null,
     /** The project's name when the note was last saved, for when the project list isn't loaded. */
     val projectName: String? = null,
     val updatedMillis: Long = 0,
 ) {
-    val isBlank: Boolean get() = title.isBlank() && body.isBlank()
+    val isBlank: Boolean get() = text.isBlank()
 }
 
 /** A project to file notes under: its claude.ai id and name. */
@@ -30,7 +30,7 @@ data class NoteProject(val id: String, val name: String)
 /** The notes list: stored as one JSON text, shown in sections, changed one note at a time. */
 object Notes {
 
-    /** Loose notes first, then one section per project. */
+    /** One project's notes; a section without a project holds old notes that still need one. */
     data class Section(val project: NoteProject?, val notes: List<Note>)
 
     fun toJson(notes: List<Note>): String = JSONArray().apply {
@@ -38,8 +38,7 @@ object Notes {
             put(
                 JSONObject()
                     .put("id", n.id)
-                    .put("title", n.title)
-                    .put("body", n.body)
+                    .put("text", n.text)
                     .put("project_id", n.projectId ?: JSONObject.NULL)
                     .put("project_name", n.projectName ?: JSONObject.NULL)
                     .put("updated", n.updatedMillis),
@@ -58,10 +57,15 @@ object Notes {
         return (0 until list.length()).mapNotNull { i ->
             val o = list.optJSONObject(i) ?: return@mapNotNull null
             val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            // Notes saved before titles went have a title and a body: they become one text.
+            val text = if (o.has("text")) {
+                o.optString("text")
+            } else {
+                listOf(o.optString("title").trim(), o.optString("body").trim()).filter { it.isNotEmpty() }.joinToString("\n\n")
+            }
             Note(
                 id = id,
-                title = o.optString("title"),
-                body = o.optString("body"),
+                text = text,
                 projectId = o.text("project_id"),
                 projectName = o.text("project_name"),
                 updatedMillis = o.optLong("updated"),
@@ -79,8 +83,9 @@ object Notes {
     fun delete(notes: List<Note>, id: String): List<Note> = notes.filterNot { it.id == id }
 
     /**
-     * Loose notes, then each project's notes, newest first. Projects are in [projects]' order
-     * (the Projects tab's), followed by any that are no longer listed, under their saved name.
+     * Each project's notes, newest first. Projects are in [projects]' order (the Projects tab's),
+     * followed by any that are no longer listed, under their saved name. Notes without a project
+     * come last, so they can be moved into one.
      */
     fun sections(notes: List<Note>, projects: List<NoteProject>): List<Section> {
         val newest = notes.sortedByDescending { it.updatedMillis }
@@ -90,10 +95,17 @@ object Notes {
         val unknown = byProject.keys.filter { id -> projects.none { it.id == id } }
             .map { id -> NoteProject(id, byProject.getValue(id).firstNotNullOfOrNull { it.projectName } ?: "") }
         return buildList {
-            if (loose.isNotEmpty()) add(Section(null, loose))
             (known + unknown).forEach { add(Section(it, byProject.getValue(it.id))) }
+            if (loose.isNotEmpty()) add(Section(null, loose))
         }
     }
+
+    /** How many notes each project has, for the Projects tab. */
+    fun counts(notes: List<Note>): Map<String, Int> = notes.mapNotNull { it.projectId }.groupingBy { it }.eachCount()
+
+    /** The project a new note starts in: [preferred] when given, else that of the newest note, else the first of [projects]. */
+    fun startProject(notes: List<Note>, projects: List<NoteProject>, preferred: String? = null): String? =
+        preferred ?: notes.filter { it.projectId != null }.maxByOrNull { it.updatedMillis }?.projectId ?: projects.firstOrNull()?.id
 
     /** The projects that have notes or had them before: each one's file needs to match its notes. */
     fun projectIds(notes: List<Note>): Set<String> = notes.mapNotNull { it.projectId }.toSet()
@@ -123,10 +135,10 @@ object NotesFile {
             append("\nNo open notes.\n")
             return@buildString
         }
-        sorted.forEach { n ->
-            append("\n## ").append(n.title.trim().ifBlank { "Untitled" }.replace('\n', ' ')).append('\n')
+        sorted.forEachIndexed { i, n ->
+            append("\n## Note ").append(i + 1).append('\n')
             if (n.updatedMillis > 0) append("\n_Last changed ").append(stamp.format(Instant.ofEpochMilli(n.updatedMillis))).append("_\n")
-            if (n.body.isNotBlank()) append('\n').append(n.body.trim()).append('\n')
+            append('\n').append(n.text.trim()).append('\n')
         }
     }
 

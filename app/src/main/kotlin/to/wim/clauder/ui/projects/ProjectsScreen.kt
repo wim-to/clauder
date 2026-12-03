@@ -54,6 +54,11 @@ import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.ProjectOverview
 import to.wim.clauder.links.ClaudeApp
+import to.wim.clauder.notes.NoteProject
+import to.wim.clauder.notes.Notes
+import to.wim.clauder.ui.notes.NewNoteFab
+import to.wim.clauder.ui.notes.noteItems
+import to.wim.clauder.ui.notes.rememberNoteStatus
 import to.wim.clauder.tasks.ProjectLibrary
 import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
@@ -81,13 +86,14 @@ import to.wim.clauder.ui.theme.SheetScaffold
 import to.wim.clauder.ui.theme.readableWidth
 
 /** Every claude.ai project of the last week, each with the icon and colour picked for it in
- * claude.ai: what waits for you, what runs, how many threads are open and when it last changed.
- * A tap opens the project's page. */
+ * claude.ai: what waits for you, what runs, how many threads are open, how many notes it has and
+ * when it last changed. A tap opens the project's page; the FAB starts a new note. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectsScreen(
     app: ClauderApp,
     onOpenProject: (String) -> Unit,
+    onNewNote: () -> Unit,
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
@@ -95,6 +101,8 @@ fun ProjectsScreen(
 ) {
     val remote by ClaudeAiSync.snapshot.collectAsState()
     val projects = remember(remote) { ProjectOverview.projects(remote) }
+    val notes by app.store.notes.collectAsState(initial = emptyList())
+    val noteCounts = remember(notes) { Notes.counts(notes) }
     val connected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
     val refreshing by ClaudeAiRefresh.running.collectAsState()
     val scope = rememberCoroutineScope()
@@ -108,6 +116,7 @@ fun ProjectsScreen(
             if (connected) RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } }
             RoundIconButton(R.drawable.ic_settings_outlined, stringResource(R.string.settings_title), onOpenSettings)
         },
+        floatingActionButton = { if (connected && projects.isNotEmpty()) NewNoteFab(onNewNote) },
     ) { padding ->
         when {
             !connected -> SignInState(onSignIn)
@@ -119,10 +128,10 @@ fun ProjectsScreen(
                 when {
                     projects.isNotEmpty() -> LazyColumn(
                         Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + padding.calculateBottomPadding()),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 96.dp + padding.calculateBottomPadding()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        items(projects, key = { it.id }) { ProjectRow(it, now, onClick = { onOpenProject(it.id) }) }
+                        items(projects, key = { it.id }) { ProjectRow(it, noteCounts[it.id] ?: 0, now, onClick = { onOpenProject(it.id) }) }
                     }
                     remote == null -> SessionsLoading()
                     else -> EmptyState(
@@ -137,13 +146,14 @@ fun ProjectsScreen(
 }
 
 /** A project: its icon on its colour, its name with the unread dot and when it last changed, then
- * what waits for you (in the primary colour), what runs and how many threads are open. */
+ * what waits for you (in the primary colour), what runs, how many threads are open and its notes. */
 @Composable
-private fun ProjectRow(project: ProjectOverview.Project, now: Long, onClick: () -> Unit) {
+private fun ProjectRow(project: ProjectOverview.Project, notes: Int, now: Long, onClick: () -> Unit) {
     val waiting = project.waiting.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_waiting, it, it) }
     val rest = listOfNotNull(
         project.working.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_working, it, it) },
         pluralStringResource(R.plurals.project_open_threads, project.open, project.open),
+        notes.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.project_notes, it, it) },
     ).joinToString(" · ")
     val primary = MaterialTheme.colorScheme.primary
     val line = buildAnnotatedString {
@@ -189,12 +199,13 @@ private fun ProjectRow(project: ProjectOverview.Project, now: Long, onClick: () 
 }
 
 /** The tabs of a project's page. */
-private enum class ProjectTab { Threads, Library, PullRequests }
+private enum class ProjectTab { Threads, Notes, Library, PullRequests }
 
 /**
- * One project's page, as in the Claude app: its icon and name over three tabs. Threads lists its
+ * One project's page, as in the Claude app: its icon and name over four tabs. Threads lists its
  * threads in the same folding sections as the Sessions screen (a tap opens the thread's details);
- * Library lists the pages and files its threads delivered; Pull requests lists theirs. A child page:
+ * Notes lists its notes, with a FAB for a new one in this project ([onOpenNote] takes a note's id,
+ * or null for a new note); Library lists the pages and files its threads delivered; Pull requests lists theirs. A child page:
  * back arrow, no navigation bar. [resolveRequest] is a thread its details page asked to resolve:
  * it goes through the same Undo as a row's Resolve, then [onResolveHandled] clears it.
  */
@@ -205,6 +216,7 @@ fun ProjectScreen(
     projectId: String,
     onBack: () -> Unit,
     onOpenThread: (String) -> Unit,
+    onOpenNote: (String?) -> Unit,
     modifier: Modifier = Modifier,
     resolveRequest: String? = null,
     onResolveHandled: () -> Unit = {},
@@ -228,6 +240,11 @@ fun ProjectScreen(
     val refreshing by ClaudeAiRefresh.running.collectAsState()
     val scope = rememberCoroutineScope()
     var tab by rememberSaveable(projectId) { mutableIntStateOf(ProjectTab.Threads.ordinal) }
+    val allNotes by app.store.notes.collectAsState(initial = emptyList())
+    val notes = remember(allNotes, projectId) { allNotes.filter { it.projectId == projectId }.sortedByDescending { it.updatedMillis } }
+    val noteSections = remember(notes, project) { listOf(Notes.Section(NoteProject(projectId, project?.name.orEmpty()), notes)) }
+    val noteStatus = rememberNoteStatus(app, allNotes, noteSections)
+    val now = rememberNow()
     LaunchedEffect(resolveRequest) {
         val key = resolveRequest ?: return@LaunchedEffect
         threads.firstOrNull { it.key == key }?.let { actions.onAction(it, RowAction.Resolve) }
@@ -254,6 +271,7 @@ fun ProjectScreen(
             }
         },
         actions = { RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } } },
+        floatingActionButton = { if (tab == ProjectTab.Notes.ordinal && !selection.active) NewNoteFab { onOpenNote(null) } },
     ) { padding ->
         Column(Modifier.fillMaxSize()) {
             PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface) {
@@ -265,6 +283,7 @@ fun ProjectScreen(
                             Text(
                                 when (t) {
                                     ProjectTab.Threads -> stringResource(R.string.tab_threads)
+                                    ProjectTab.Notes -> stringResource(R.string.nav_notes)
                                     ProjectTab.Library -> stringResource(R.string.tab_library)
                                     ProjectTab.PullRequests -> stringResource(R.string.tab_prs)
                                 },
@@ -290,6 +309,25 @@ fun ProjectScreen(
                             onShowMore = folds::showAll,
                             contentPadding = padding,
                         )
+                    }
+                    ProjectTab.Notes -> if (notes.isEmpty()) {
+                        EmptyState(icon = R.drawable.ic_notes_outlined, title = stringResource(R.string.project_notes_empty))
+                    } else {
+                        LazyColumn(
+                            Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 96.dp + padding.calculateBottomPadding()),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            item(key = "status", contentType = "status") {
+                                Text(
+                                    noteStatus(projectId).orEmpty(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.readableWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                                )
+                            }
+                            noteItems(notes, now, onOpenNote)
+                        }
                     }
                     ProjectTab.Library -> if (outputs.isEmpty()) {
                         EmptyState(icon = R.drawable.ic_output, title = stringResource(R.string.library_empty))

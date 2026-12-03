@@ -70,7 +70,7 @@
         <item quantity="one">%d inactive session</item>
         <item quantity="other">%d inactive sessions</item>
     </plurals>
-    <string name="shortcuts_removed">Clauder no longer has shortcuts. Remove this one from your home screen.</string>
+    <string name="shortcuts_removed">This shortcut no longer works. Remove it from your home screen.</string>
     <string name="summary_nothing">Nothing running</string>
     <string name="summary_line">%1$s: %2$s</string>
     <string name="holding_ci">Waiting on CI for PR #%d</string>
@@ -182,8 +182,8 @@
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="thread_gone_title">Thread not found</string>
     <string name="thread_gone_body">It may have been resolved or archived on claude.ai.</string>
-    <string name="widget_counts_title">Clauder counts</string>
-    <string name="widget_counts_description">How many threads wait for you and how many are working</string>
+    <string name="widget_counts_title">Clauder status</string>
+    <string name="widget_counts_description">What waits on you and what is working, with a New note button</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">Needs you</string>
     <string name="status_requires_action">Requires action</string>
@@ -222,19 +222,16 @@
     </plurals>
     <string name="nav_notes">Notes</string>
     <string name="notes_new">New note</string>
-    <string name="notes_filter_all">All</string>
-    <string name="notes_loose">Loose</string>
+    <string name="notes_loose">Pick a project</string>
     <string name="notes_empty_title">No notes yet</string>
-    <string name="notes_empty_body">Write down what you want to follow up on later. Notes in a project go into a file Claude can read in that project.</string>
-    <string name="note_title_hint">Title</string>
+    <string name="notes_empty_body">Write down what you want to follow up on later. Each note belongs to a project, where Claude can read it.</string>
     <string name="note_body_hint">Note</string>
     <string name="note_project">Project</string>
-    <string name="note_untitled">Untitled</string>
     <string name="action_delete">Delete</string>
     <string name="cancel">Cancel</string>
     <string name="note_delete_title">Delete this note?</string>
-    <string name="note_loose_hint">Only on this phone. Pick a project so Claude can read it.</string>
-    <string name="note_project_hint">Claude can read this in the project\'s file clauder-notes.md.</string>
+    <string name="note_loose_hint">Pick a project so Claude can read this note.</string>
+    <string name="note_project_hint">Saved as you type. Claude can read this in the project\'s file clauder-notes.md.</string>
     <string name="notes_claude_reads">Claude can read these in clauder-notes.md</string>
     <string name="notes_claude_pending">Updating Claude\'s copy…</string>
     <string name="notes_claude_failed">Claude\'s copy wasn\'t updated: %1$s</string>
@@ -248,7 +245,7 @@
     <string name="section_count">%1$s · %2$d</string>
     <string name="tab_threads">Threads</string>
     <string name="tab_library">Library</string>
-    <string name="tab_prs">Pull requests</string>
+    <string name="tab_prs">PRs</string>
     <string name="library_empty">Nothing delivered yet. Files, links and artifacts that threads deliver show up here.</string>
     <string name="prs_empty">No pull requests yet.</string>
     <string name="decision_recommended">Recommended</string>
@@ -258,4 +255,12 @@
         <item quantity="other">%d outputs</item>
     </plurals>
     <string name="thread_open">Open thread</string>
+    <string name="note_title">Note</string>
+    <string name="note_no_projects">Sign in to claude.ai to pick a project.</string>
+    <string name="project_notes_empty">No notes in this project yet</string>
+    <string name="widget_nothing">Nothing waits on you</string>
+    <plurals name="project_notes">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+    </plurals>
 </resources>

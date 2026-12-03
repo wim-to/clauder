@@ -2,6 +2,20 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-03: Notes in projects, Projects first, shortcuts back, slim status widget
+
+Wim approved a mockup after asking for: the Notes tab in the same style as the rest, a FAB and a
+quick project picker, no note titles, no loose notes, Projects as the main tab, notes inside each
+project page, long-press shortcuts (including New note) and widget shortcuts, and a smaller counts
+widget. Built as asked. Notes are plain text and always in a project (old ones are merged into one
+text, and old loose ones wait under "Pick a project"); Projects opens first; a project's page gets a
+Notes tab (tabs shortened to "PRs" so four fit). App shortcuts return, unlike the 2026-11-22
+decision below, because they now open Clauder's own screens (New note, Sessions, a project's page)
+instead of trying to open the Claude app. The 2×2 counts widget becomes a 4×1 status bar whose
+pills tell what needs you (primary container) from what is for your information (card colour),
+with a New note button; it keeps its receiver, so placed widgets switch over. Rejected: a fourth
+"New note" tab, and a separate quick-capture sheet (the note page with chips is just as quick).
+
 ## 2026-12-03: Screens restyled after the new Claude app
 
 Wim shared screenshots of the new Claude Android app as inspiration and approved the mockup. Sessions,

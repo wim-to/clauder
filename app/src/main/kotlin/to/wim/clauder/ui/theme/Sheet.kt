@@ -32,7 +32,7 @@ val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
  * A page in the style of the Claude app: a large top app bar on `surfaceContainer` with round
  * buttons, and the content on a `surface` sheet with rounded top corners under it. The bar shrinks
  * to one line while the content scrolls. [topBar], when given, takes the bar's place (the
- * selection bar while rows are selected). A [small] bar stays one line, for a details page.
+ * selection bar while rows are selected). [floatingActionButton] floats over the sheet. A [small] bar stays one line, for a details page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +43,7 @@ fun SheetScaffold(
     actions: @Composable () -> Unit = {},
     topBar: (@Composable () -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
     small: Boolean = false,
@@ -54,6 +55,7 @@ fun SheetScaffold(
         containerColor = header,
         contentWindowInsets = contentWindowInsets,
         snackbarHost = snackbarHost,
+        floatingActionButton = floatingActionButton,
         topBar = topBar ?: {
             val colors = TopAppBarDefaults.topAppBarColors(containerColor = header, scrolledContainerColor = header)
             if (small) {
