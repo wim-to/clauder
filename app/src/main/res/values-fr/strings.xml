@@ -246,4 +246,24 @@
     <string name="notes_claude_pending">Mise à jour de la copie de Claude…</string>
     <string name="notes_claude_failed">La copie de Claude n’a pas été mise à jour : %1$s</string>
     <string name="notes_claude_signed_out">Connectez-vous à claude.ai pour que Claude puisse les lire</string>
+    <!-- Claude app style (3 Dec 2026) -->
+    <string name="time_now">à l’instant</string>
+    <string name="time_minutes">%d min</string>
+    <string name="time_hours">%d h</string>
+    <string name="time_days">%d j</string>
+    <string name="show_more">Afficher %d de plus</string>
+    <string name="section_count">%1$s · %2$d</string>
+    <string name="tab_threads">Fils</string>
+    <string name="tab_library">Bibliothèque</string>
+    <string name="tab_prs">Pull requests</string>
+    <string name="library_empty">Rien de livré pour l’instant. Les fichiers, liens et artefacts des fils apparaissent ici.</string>
+    <string name="prs_empty">Aucune pull request pour l’instant.</string>
+    <string name="decision_recommended">Recommandé</string>
+    <string name="action_answer_in_claude">Répondre dans Claude</string>
+    <plurals name="outputs_count">
+        <item quantity="one">%d artefact</item>
+        <item quantity="other">%d artefacts</item>
+        <item quantity="many">%d artefacts</item>
+    </plurals>
+    <string name="thread_open">Ouvrir le fil</string>
 </resources>

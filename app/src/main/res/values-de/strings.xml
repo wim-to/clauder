@@ -232,4 +232,23 @@
     <string name="notes_claude_pending">Claudes Kopie wird aktualisiert…</string>
     <string name="notes_claude_failed">Claudes Kopie wurde nicht aktualisiert: %1$s</string>
     <string name="notes_claude_signed_out">Melde dich bei claude.ai an, damit Claude sie lesen kann</string>
+    <!-- Claude app style (3 Dec 2026) -->
+    <string name="time_now">jetzt</string>
+    <string name="time_minutes">%d Min.</string>
+    <string name="time_hours">%d Std.</string>
+    <string name="time_days">%d T.</string>
+    <string name="show_more">%d weitere anzeigen</string>
+    <string name="section_count">%1$s · %2$d</string>
+    <string name="tab_threads">Threads</string>
+    <string name="tab_library">Bibliothek</string>
+    <string name="tab_prs">Pull-Requests</string>
+    <string name="library_empty">Noch nichts geliefert. Dateien, Links und Artefakte aus Threads erscheinen hier.</string>
+    <string name="prs_empty">Noch keine Pull-Requests.</string>
+    <string name="decision_recommended">Empfohlen</string>
+    <string name="action_answer_in_claude">In Claude antworten</string>
+    <plurals name="outputs_count">
+        <item quantity="one">%d Artefakt</item>
+        <item quantity="other">%d Artefakte</item>
+    </plurals>
+    <string name="thread_open">Thread öffnen</string>
 </resources>

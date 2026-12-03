@@ -6,6 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.tasks.SessionState
+import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.tasks.ProjectLook
 
 class ProjectOverviewTest {
     private val quiet = RemoteProject("chan_q", "Quiet", "2026-12-02T11:00:00Z")
@@ -50,15 +52,15 @@ class ProjectOverviewTest {
     }
 
     @Test
-    fun `threads sort by section, then newest first, with the session's steps title`() {
-        val list = ProjectOverview.threads(snapshot, "chan_b")
-        // Working comes before Ready for review, as in the Claude app's thread list.
-        assertEquals(listOf("b1", "b2", "b3"), list.map { it.id })
-        assertEquals(ThreadStatus.Working, list[0].status)
-        assertEquals(ThreadStatus.ReadyForReview, list[1].status)
-        assertEquals("Fix the widget", list[1].title)
-        assertEquals("https://claude.ai/code/session_waits", list[1].url)
-        assertNull(list[0].url)
+    fun `a project's threads are the Sessions rows of that project, with the session's steps title`() {
+        val list = ProjectOverview.threads(snapshot, "chan_b").associateBy { it.key }
+        assertEquals(setOf("claudeai:b1", "claudeai:b2", "claudeai:b3"), list.keys)
+        assertEquals(ThreadStatus.Working, list.getValue("claudeai:b1").apiStatus)
+        assertEquals(ThreadStatus.ReadyForReview, list.getValue("claudeai:b2").apiStatus)
+        assertEquals("Fix the widget", list.getValue("claudeai:b2").title)
+        assertEquals("https://claude.ai/code/session_waits", list.getValue("claudeai:b2").url)
+        assertNull(list.getValue("claudeai:b1").url)
+        assertTrue(list.values.all { it.projectId == "chan_b" })
     }
 
     @Test
@@ -73,13 +75,22 @@ class ProjectOverviewTest {
     @Test
     fun `nothing without a snapshot`() {
         assertEquals(emptyList<ProjectOverview.Project>(), ProjectOverview.projects(null))
-        assertEquals(emptyList<ProjectOverview.Thread>(), ProjectOverview.threads(null, "chan_b"))
+        assertEquals(emptyList<TaskList>(), ProjectOverview.threads(null, "chan_b"))
     }
 
     @Test
     fun `a thread row carries the thread's key and state for the row actions`() {
-        val row = ProjectOverview.threads(snapshot, "chan_a").single().row
+        val row = ProjectOverview.threads(snapshot, "chan_a").single()
         assertEquals("claudeai:a1", row.key)
         assertEquals(SessionState.Waiting, row.state)
+    }
+
+    @Test
+    fun `a project carries the icon and colour picked in claude ai, and when it last changed`() {
+        val tinted = RemoteProject("chan_t", "Tinted", "2026-12-02T11:00:00Z", icon = "calendar", color = "blue")
+        val project = ProjectOverview.projects(snapshot.copy(projects = listOf(tinted))).single()
+        assertEquals(ProjectLook(ProjectLook.Glyph.Calendar, ProjectLook.Tint.Blue), project.look)
+        assertEquals(java.time.Instant.parse("2026-12-02T11:00:00Z").toEpochMilli(), project.lastActivityMillis)
+        assertNull(project.copy(lastActivityAt = "later").lastActivityMillis)
     }
 }

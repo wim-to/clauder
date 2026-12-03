@@ -1,5 +1,6 @@
 package to.wim.clauder.claudeai
 
+import to.wim.clauder.tasks.ProjectLook
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.ThreadStatus
@@ -20,31 +21,11 @@ object ProjectOverview {
         /** claude.ai's `has_unread` for the project, or for one of its threads. */
         val unread: Boolean,
         val lastActivityAt: String?,
-    )
-
-    data class Thread(
-        val id: String,
-        val title: String,
-        val status: ThreadStatus,
-        val unread: Boolean,
-        val url: String?,
-        val updatedAt: String?,
+        /** The icon and colour picked for the project in claude.ai. */
+        val look: ProjectLook = ProjectLook.of(null, null),
     ) {
-        val state: SessionState get() = status.state
-
-        /** The thread as a row, for the same swipe and long-press actions as on the Sessions screen. */
-        val row: TaskList
-            get() = TaskList(
-                key = RemoteThreads.KEY_PREFIX + id,
-                title = title,
-                url = url,
-                state = state,
-                status = status,
-                seq = 0,
-                updatedAt = updatedAt ?: "",
-                tasks = emptyList(),
-                unread = unread,
-            )
+        /** [lastActivityAt] in milliseconds, or null when it can't be read. */
+        val lastActivityMillis: Long? get() = millis(lastActivityAt)
     }
 
     /** Projects with a thread waiting for you first, then ones with work running, then by latest activity. */
@@ -61,6 +42,7 @@ object ProjectOverview {
                 open = states.count { it != SessionState.Done && it != SessionState.Ended },
                 unread = p.hasUnread || snapshot.threads.any { it.project.id == p.id && it.hasUnread },
                 lastActivityAt = p.lastActivityAt,
+                look = ProjectLook.of(p.icon, p.color),
             )
         }.sortedWith(
             compareByDescending<Project> { it.waiting > 0 }
@@ -72,25 +54,10 @@ object ProjectOverview {
     /** The project with [projectId], or null when claude.ai no longer lists it. */
     fun project(snapshot: RemoteSnapshot?, projectId: String): Project? = projects(snapshot).firstOrNull { it.id == projectId }
 
-    /** One project's threads in the Sessions screen's section order (waiting on you, working,
-     * ready for review, failed, idle, resolved, then archived); newest first within each. */
-    fun threads(snapshot: RemoteSnapshot?, projectId: String): List<Thread> {
-        snapshot ?: return emptyList()
-        val sessions = sessionsById(snapshot)
-        return snapshot.threads.filter { it.project.id == projectId }.map { t ->
-            val bound = t.sessionIds.mapNotNull { sessions[id(it)] }
-            Thread(
-                id = t.id,
-                title = bound.firstNotNullOfOrNull { it.stepsTitle } ?: t.title ?: t.project.name,
-                status = statusOf(t, sessions),
-                unread = t.hasUnread,
-                url = t.sessionIds.firstOrNull()?.let { RemoteThreads.sessionUrl(it) },
-                updatedAt = t.updatedAt,
-            )
-        }.sortedWith(
-            compareBy<Thread> { it.status.section?.ordinal ?: Int.MAX_VALUE }.thenByDescending { millis(it.updatedAt) ?: 0L },
-        )
-    }
+    /** One project's threads as rows, as the Sessions screen shows them (every status but
+     * archived), for the project's own page. */
+    fun threads(snapshot: RemoteSnapshot?, projectId: String): List<TaskList> =
+        RemoteThreads.rows(snapshot, includeInactive = true).filter { it.projectId == projectId }
 
     private fun statusOf(thread: RemoteThread, sessions: Map<String, RemoteSession>): ThreadStatus =
         RemoteThreads.threadStatus(thread, thread.sessionIds.mapNotNull { sessions[id(it)] }) ?: ThreadStatus.Idle

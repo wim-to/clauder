@@ -119,4 +119,10 @@ object RingSize {
     val Large = 40.dp
     val Medium = 34.dp
     val Small = 32.dp
+
+    /** A thread row that asks, works or failed. */
+    val Row = 32.dp
+
+    /** A quiet row: idle or resolved. */
+    val Compact = 24.dp
 }

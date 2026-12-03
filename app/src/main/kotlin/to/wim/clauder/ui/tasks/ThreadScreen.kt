@@ -61,6 +61,11 @@ import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.ui.theme.EmptyState
+import to.wim.clauder.ui.theme.SheetScaffold
+import to.wim.clauder.tasks.Decision
+import to.wim.clauder.tasks.ProjectLook
+import androidx.compose.foundation.border
+import androidx.compose.material3.TopAppBarDefaults
 import to.wim.clauder.ui.theme.readableWidth
 
 /**
@@ -85,20 +90,18 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
 
-    Scaffold(
+    SheetScaffold(
+        title = { if (list != null) ProjectTitle(list) },
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    if (list != null) OpenInClaudeButton(list)
-                },
-            )
+        scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
+        small = true,
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+            }
+        },
+        actions = {
+            if (list != null) OpenInClaudeButton(list)
         },
     ) { padding ->
         if (list == null) {
@@ -106,16 +109,14 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
                 icon = R.drawable.ic_inbox,
                 title = stringResource(R.string.thread_gone_title),
                 body = stringResource(R.string.thread_gone_body),
-                modifier = Modifier.padding(padding),
             )
-            return@Scaffold
+            return@SheetScaffold
         }
         Column(
             Modifier
-                .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp + padding.calculateBottomPadding()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -130,7 +131,10 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
                     },
                     onResolve = { onResolve(list.key) },
                 )
-                if (list.state == SessionState.Waiting) {
+                val decision = list.decision
+                if (decision != null) {
+                    DecisionCard(decision, onAnswer = { ClaudeApp.open(context, openUrl(list)) })
+                } else if (list.state == SessionState.Waiting) {
                     AskCard(
                         list,
                         onAnswer = { ClaudeApp.open(context, openUrl(list)) },
@@ -178,7 +182,69 @@ private fun Hero(list: TaskList, now: Long) {
             Text(list.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
             if (list.unread) UnreadDot(Modifier.padding(start = 12.dp))
         }
-        list.group?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        val tags = listOfNotNull(list.pr?.let { prTag(it) })
+        if (tags.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { tags.forEach { InfoTag(it) } }
+    }
+}
+
+/** The project's icon and name in the header; a plain session shows its repository. */
+@Composable
+private fun ProjectTitle(list: TaskList) {
+    val name = list.group ?: return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (list.projectId != null) {
+            ProjectBadge(ProjectLook.of(list.projectIcon, list.projectColor), size = 32.dp, modifier = Modifier.padding(end = 12.dp))
+        }
+        Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * A decision Claude asks you to make, as the Claude app shows it: the question, every option with
+ * what it would do, the recommended one marked. Clauder only reads claude.ai, so the answer is
+ * given in the Claude app.
+ */
+@Composable
+private fun DecisionCard(decision: Decision, onAnswer: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(GroupShape)
+            .background(colors.primaryContainer)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.thread_claude_asks), style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
+        Text(decision.question, style = MaterialTheme.typography.titleMedium, color = colors.onPrimaryContainer)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            decision.options.forEachIndexed { index, option ->
+                val recommended = index == decision.recommended
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.large)
+                        .background(colors.surface)
+                        .then(if (recommended) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.large) else Modifier)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(option.label, style = MaterialTheme.typography.titleSmall, color = colors.onSurface, modifier = Modifier.weight(1f, fill = false))
+                        if (recommended) {
+                            InfoTag(
+                                Tag(null, stringResource(R.string.decision_recommended), colors.primary, colors.onPrimary),
+                                Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                    option.consequence?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        Button(onClick = onAnswer) { Text(stringResource(R.string.action_answer_in_claude)) }
     }
 }
 

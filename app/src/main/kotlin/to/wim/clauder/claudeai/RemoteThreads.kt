@@ -3,6 +3,7 @@ package to.wim.clauder.claudeai
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import to.wim.clauder.tasks.Decision
 import to.wim.clauder.tasks.Doing
 import to.wim.clauder.tasks.OutputLink
 import to.wim.clauder.tasks.PullRequest
@@ -25,6 +26,10 @@ data class RemoteProject(
     val hasUnread: Boolean = false,
     /** The project's own sessions (its project chat and overview), which are no thread. */
     val ownSessionIds: List<String> = emptyList(),
+    /** The icon and colour the person picked for the project in claude.ai (its `icon` and
+     * `color`), as claude.ai names them; see [to.wim.clauder.tasks.ProjectLook]. */
+    val icon: String? = null,
+    val color: String? = null,
 )
 
 /**
@@ -106,6 +111,8 @@ object RemoteThreads {
                     threadsMark = listOfNotNull(activity, o.text("last_message_seq")).joinToString("/").ifEmpty { null },
                     hasUnread = o.optBoolean("has_unread", false),
                     ownSessionIds = listOfNotNull(o.text("channel_session_id"), o.text("overview_session_id")),
+                    icon = o.text("icon"),
+                    color = o.text("color"),
                 )
             }
             .filter { p -> p.lastActivityAt?.let(::millis)?.let { nowMillis - it <= maxAgeMillis } ?: true }
@@ -183,8 +190,12 @@ object RemoteThreads {
     ): TaskList {
         val decisionOpen = (thread?.openDecisions ?: 0) > 0
         val need = if (decisionOpen) thread?.decisionQuestion ?: session?.question ?: session?.reply else session?.reply
+        val options = if (decisionOpen) session?.decisionOptions.orEmpty() else emptyList()
         return copy(
             need = need,
+            decision = need?.takeIf { options.isNotEmpty() }?.let { Decision(it, options, session?.decisionRecommended) },
+            projectIcon = thread?.project?.icon,
+            projectColor = thread?.project?.color,
             summary = session?.statusLine ?: session?.reply,
             link = session?.link,
             linkTitle = session?.linkTitle,
@@ -391,6 +402,8 @@ object RemoteThreads {
             RemoteProject(
                 id, p.text("name") ?: id, p.text("lastActivityAt"), p.text("chatMark"), p.text("threadsMark"), p.optBoolean("hasUnread"),
                 (0 until own.length()).map { own.optString(it) }.filter { it.isNotBlank() },
+                icon = p.text("icon"),
+                color = p.text("color"),
             )
         }
         val byId = projects.associateBy { it.id }
@@ -444,6 +457,8 @@ object RemoteThreads {
         .put("threadsMark", p.threadsMark ?: JSONObject.NULL)
         .put("hasUnread", p.hasUnread)
         .put("own", JSONArray(p.ownSessionIds))
+        .put("icon", p.icon ?: JSONObject.NULL)
+        .put("color", p.color ?: JSONObject.NULL)
 
     /**
      * The claude.ai thread behind the row [key], from [snapshot]: the thread itself for a thread's

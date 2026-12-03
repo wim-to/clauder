@@ -75,11 +75,19 @@ class RemoteThreadsTest {
     @Test
     fun `projects keep their chat and activity marks`() {
         val body = """{"data":[{"id":"chan_1","name":"Clauder","last_activity_at":"2026-11-23T11:00:00Z","archived_at":null,
-            "last_timeline_seq":42,"last_message_seq":99,"has_unread":true}]}"""
+            "last_timeline_seq":42,"last_message_seq":99,"has_unread":true,"icon":"calendar","color":"green"}]}"""
         val p = RemoteThreads.projects(body, now).single()
         assertEquals("42", p.chatMark)
         assertEquals("2026-11-23T11:00:00Z/99", p.threadsMark)
         assertTrue(p.hasUnread)
+        assertEquals("calendar", p.icon)
+        assertEquals("green", p.color)
+        // A thread's row carries its project's icon and colour, and they survive a restart.
+        val snapshot = RemoteSnapshot(RemoteThreads.threads(threads, p), now, GOOD, listOf(p))
+        val row = RemoteThreads.rows(snapshot, includeInactive = true).first { it.projectId == "chan_1" }
+        assertEquals("calendar", row.projectIcon)
+        assertEquals("green", row.projectColor)
+        assertEquals(snapshot, RemoteThreads.snapshotFromJson(RemoteThreads.snapshotToJson(snapshot)))
     }
 
     @Test

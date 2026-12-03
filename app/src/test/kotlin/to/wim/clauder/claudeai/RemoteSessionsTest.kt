@@ -243,6 +243,10 @@ class RemoteSessionsTest {
         val thread = rows.single { it.key == "claudeai:t1" }
         assertEquals(SessionState.Waiting, thread.state)
         assertEquals("Which colour?", thread.need)
+        assertEquals(
+            to.wim.clauder.tasks.Decision("Which colour?", listOf(to.wim.clauder.tasks.DecisionOption("A", "a")), 0),
+            thread.decision,
+        )
         assertEquals("https://p", thread.link)
         assertEquals("claude-sonnet-5-5", thread.model)
         assertEquals(to.wim.clauder.tasks.Doing.Kind.RateLimited, thread.doing?.kind)
@@ -250,10 +254,30 @@ class RemoteSessionsTest {
         // A plain session has no decision cards: it shows the reply.
         val plain = rows.single { it.key == "claudeai:session:session_plain" }
         assertEquals("Pick a colour on the card.", plain.need)
+        assertNull(plain.decision)
         // With the decision answered, the thread shows the reply instead.
         val answered = snapshot.copy(threads = snapshot.threads.map { it.copy(openDecisions = 0) })
         assertEquals("Pick a colour on the card.", RemoteThreads.rows(answered).single { it.key == "claudeai:t1" }.need)
+        assertNull(RemoteThreads.rows(answered).single { it.key == "claudeai:t1" }.decision)
         // All of it survives a restart.
         assertEquals(snapshot.copy(dismissed = snapshot.dismissed), RemoteThreads.snapshotFromJson(RemoteThreads.snapshotToJson(snapshot)))
+    }
+
+    @Test
+    fun `decision options keep their label, consequence and the recommended one`() {
+        val body = """{"data":[{"event_id":"d","event_type":"message","sequence_num":1,"payload":{"content":[
+            {"type":"tool_use","name":"mcp__hearthbot__request_decision","input":{"question":"Ship?",
+             "options":[{"label":"Yes","consequence":"It ships."},{"consequence":"no label"},{"label":"Wait"}],"recommended":1}}
+        ]}}]}"""
+        val progress = RemoteSessions.progress(body)
+        assertEquals("Ship?", progress.question)
+        assertEquals(
+            listOf(to.wim.clauder.tasks.DecisionOption("Yes", "It ships."), to.wim.clauder.tasks.DecisionOption("Wait", null)),
+            progress.decisionOptions,
+        )
+        assertEquals(1, progress.decisionRecommended)
+        // A recommendation outside the options is dropped.
+        assertNull(RemoteSessions.progress(body.replace("\"recommended\":1", "\"recommended\":5")).decisionRecommended)
+        assertEquals(emptyList<to.wim.clauder.tasks.DecisionOption>(), RemoteSessions.decisionOptions(null))
     }
 }

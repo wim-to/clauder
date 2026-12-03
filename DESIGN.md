@@ -262,12 +262,17 @@ app apart from their package (and `R` import) lines. Copy a change to the other 
   that it is done. It always sits beside the state in words. It matches the segmented Live Update
   notification.
 - **Navigation:** a bottom navigation bar with Sessions, Projects and Notes. Settings, sign-in, a
-  thread's details, a project's threads and a note are child pages. Sessions are list rows (ring, serif
-  title, sans meta line, an open-in-Claude button at the end) in sections named as in the Claude
-  app, with sans labels: Waiting on you (in the primary colour), Working (one `surfaceContainerLow`
-  panel with 24dp corners and a slow glow), Ready for review, Failed (in the error colour), Idle and
-  Resolved (folded). A tap opens the details page; Settings uses list
-  rows. Projects show a ring per project (a segment per open thread). The widgets follow the app:
+  thread's details, a project's page and a note are child pages. Sessions, Projects and a project's page
+  follow the Claude app: a large serif title with round icon buttons on `surfaceContainer`, the
+  content on a `surface` sheet with 28dp top corners. Sessions are list rows (ring, serif title with
+  its short time at the end, a preview line, tags for the pull request and outputs, buttons at the
+  end) in sections named as in the Claude app, with sans headers "Label · count" and a chevron that
+  folds the section: Waiting on you (in the primary colour, rows on `primaryContainer`), Working
+  (one `surfaceContainerLow` panel with 24dp corners and a slow glow), Ready for review, Failed (in
+  the error colour), Idle and Resolved (newest five, then "Show N more"). A tap opens the details
+  page; Settings uses list rows. Projects show the icon and colour picked in claude.ai in a rounded
+  square; a project's page has Threads, Library and Pull requests tabs. A decision card on the
+  details page lists every option and marks the recommended one. The widgets follow the app:
   Waiting on you, Working and Ready for review with the ring on every thread, the same card colour (`surfaceContainerLow`,
   because terracotta text on `surfaceVariant` misses WCAG AA), a serif header with a refresh
   button, and a 2×2 widget with the two counts.
