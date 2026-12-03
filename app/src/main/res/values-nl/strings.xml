@@ -213,4 +213,23 @@
         <item quantity="one">%d als gelezen gemarkeerd</item>
         <item quantity="other">%d als gelezen gemarkeerd</item>
     </plurals>
+    <string name="nav_notes">Notities</string>
+    <string name="notes_new">Nieuwe notitie</string>
+    <string name="notes_filter_all">Alles</string>
+    <string name="notes_loose">Los</string>
+    <string name="notes_empty_title">Nog geen notities</string>
+    <string name="notes_empty_body">Schrijf op wat je later wilt opvolgen. Notities in een project komen in een bestand dat Claude in dat project kan lezen.</string>
+    <string name="note_title_hint">Titel</string>
+    <string name="note_body_hint">Notitie</string>
+    <string name="note_project">Project</string>
+    <string name="note_untitled">Zonder titel</string>
+    <string name="action_delete">Verwijderen</string>
+    <string name="cancel">Annuleren</string>
+    <string name="note_delete_title">Deze notitie verwijderen?</string>
+    <string name="note_loose_hint">Alleen op deze telefoon. Kies een project zodat Claude ze kan lezen.</string>
+    <string name="note_project_hint">Claude kan dit lezen in het projectbestand clauder-notes.md.</string>
+    <string name="notes_claude_reads">Claude kan deze lezen in clauder-notes.md</string>
+    <string name="notes_claude_pending">Claudes kopie bijwerken…</string>
+    <string name="notes_claude_failed">Claudes kopie is niet bijgewerkt: %1$s</string>
+    <string name="notes_claude_signed_out">Log in bij claude.ai zodat Claude deze kan lezen</string>
 </resources>

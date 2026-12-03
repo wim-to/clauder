@@ -283,6 +283,23 @@ push service.
   the organization and the project chat marks in `claude_ai_login` (not backed up). See
   `settings/SettingsStore.kt` and `claudeai/ClaudeAiLogin.kt`.
 
+## Notes
+The Notes tab keeps things to follow up on later, loose or filed under a claude.ai project.
+
+- **Stored** in `backed_up_settings` (key `notes`, one JSON list, `notes/Notes`), since they are
+  the user's own writing. A note emptied out is removed.
+- **Claude reads them** from one file per project, `clauder-notes.md` in the project's files
+  (`/mnt/project-files/clauder-notes.md` in a thread). `notes/NotesFile` writes the Markdown; loose
+  notes never leave the phone. `ClauderApp.uploadNotes` runs 3 seconds after the notes stop changing
+  (and once at start): `notes/NotesSync.plan` lists the projects whose file text differs from the
+  last upload (a project whose last note went away gets a file saying there are none), and
+  `claudeai/NotesUpload` writes each one the way the Claude app's Files page does: `files:beginUpload`
+  `{"count":1}`, the file store's `createFile` (multipart `params` + file, Bearer `filestore_jwt`),
+  then `files:write` `{"files":[{"path","staged_upload_path"}]}`. The shapes come from the Claude
+  app's code (claude-1.261120.19); the name of the file part (`file`) is a guess.
+- **Upload state** (fingerprint, time, last problem per project) is kept on this phone only
+  (`device_state`, key `notes_sync`); the Notes tab shows it under each project's name.
+
 ## Structure
 ```
 app/src/main/kotlin/<package>/
@@ -306,9 +323,9 @@ scripts/                   Release helpers (Python/Java) with their own tests.
 - **UI state**: small screens use `rememberSaveable`. When a screen gets real logic or data,
   add a `ViewModel` (`androidx.lifecycle:lifecycle-viewmodel-compose`) that exposes a
   `StateFlow<UiState>` and calls into the plain-Kotlin logic. Record it in `decisions.md`.
-- **Navigation**: two top-level destinations in a bottom `NavigationBar`, Sessions and Projects
-  (`ui/ClauderRoot.kt`, a saved tab). Settings, the claude.ai sign-in and a project's thread list
-  are child pages with a back arrow and no navigation bar (saved flags and `BackHandler`; Back on
+- **Navigation**: three top-level destinations in a bottom `NavigationBar`, Sessions, Projects and
+  Notes (`ui/ClauderRoot.kt`, a saved tab). Settings, the claude.ai sign-in, a project's thread list
+  and a note are child pages with a back arrow and no navigation bar (saved flags and `BackHandler`; Back on
   Projects returns to Sessions). Pages change with Material's shared-axis X transition, instantly
   when animations are off. With more screens, use Navigation Compose.
 - **Persistence**: Jetpack DataStore (version already in the catalog). Wrap it behind a small

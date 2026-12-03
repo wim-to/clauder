@@ -11,8 +11,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import to.wim.clauder.notes.Note
+import to.wim.clauder.notes.Notes
+import to.wim.clauder.notes.NotesSync
 
-/** Backed up by Android (see res/xml/data_extraction_rules.xml): theme and notification style. */
+/** Backed up by Android (see res/xml/data_extraction_rules.xml): theme, notification style and notes. */
 private val Context.backedUp: DataStore<Preferences> by preferencesDataStore(name = "backed_up_settings")
 
 /** Never backed up: which sessions are muted. */
@@ -34,6 +37,8 @@ class SettingsStore(context: Context) {
         val registeredFcmToken = stringPreferencesKey("registered_fcm_token")
         val sessions = stringPreferencesKey("sessions_cache")
         val muted = stringSetPreferencesKey("muted_sessions")
+        val notes = stringPreferencesKey("notes")
+        val notesSync = stringPreferencesKey("notes_sync")
     }
 
     val settings: Flow<Settings> = backedUp.data.map { b ->
@@ -69,4 +74,17 @@ class SettingsStore(context: Context) {
     val muted: Flow<Set<String>> = deviceOnly.data.map { it[Keys.muted].orEmpty() }
 
     suspend fun setMuted(keys: Set<String>) = deviceOnly.edit { it[Keys.muted] = keys }
+
+    /** Notes for later. Backed up: they are the user's own writing. */
+    val notes: Flow<List<Note>> = backedUp.data.map { Notes.fromJson(it[Keys.notes]) }
+
+    /** Changes the notes in one step, so two quick saves can't undo each other. */
+    suspend fun updateNotes(change: (List<Note>) -> List<Note>) =
+        backedUp.edit { it[Keys.notes] = Notes.toJson(change(Notes.fromJson(it[Keys.notes]))) }
+
+    /** Which notes file each project last got. This phone only: a new phone uploads them again. */
+    val notesSync: Flow<Map<String, NotesSync.State>> = deviceOnly.data.map { NotesSync.fromJson(it[Keys.notesSync]) }
+
+    suspend fun updateNotesSync(change: (Map<String, NotesSync.State>) -> Map<String, NotesSync.State>) =
+        deviceOnly.edit { it[Keys.notesSync] = NotesSync.toJson(change(NotesSync.fromJson(it[Keys.notesSync]))) }
 }

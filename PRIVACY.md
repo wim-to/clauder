@@ -31,6 +31,10 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
   checklist, to-dos, question, reply start, link, model and pause are saved there too, the same way,
   and so are the outputs' links and the pull requests. Nothing of it is sent anywhere.
+  When you file a note under a project on the **Notes** tab, Clauder writes that project's notes
+  (titles, text and when each changed) to a file named `clauder-notes.md` in the project's files on
+  claude.ai, so Claude can read them in that project's threads. It rewrites the file a few seconds
+  after you change, move or delete a note there. Loose notes are never sent.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
   id and project id, nothing else), the same as Resolve in the Claude app. When you mark a thread or session
   as read, it asks claude.ai to mark it read (for a project thread its id, its project id and the
@@ -62,12 +66,13 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 
 ## Stored on the phone
 
-Your theme and notification choices are included in Android's own backup (to your Google
+Your notes, theme and notification choices are included in Android's own backup (to your Google
 account, if you turned that on) and in a transfer to a new phone. The sessions you muted stay on
 this phone only. So does the claude.ai sign-in, encrypted with a key that never leaves this
 phone's Android Keystore; the sign-in page's own cookies are cleared once it is copied. Which
 threads last made a sound, and when, also stays on this phone only (so a thread doesn't alert twice
-for the same thing); signing out deletes it. Earlier
+for the same thing); signing out deletes it. Which notes file each project last got stays on this
+phone only too. Earlier
 versions also kept a Worker address and token, a Firebase token and the sessions the Worker sent;
 this version deletes them from the phone the first time it starts.
 
