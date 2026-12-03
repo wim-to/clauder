@@ -185,7 +185,7 @@
     <string name="status_idle">Inactief</string>
     <string name="status_paused">Gepauzeerd</string>
     <string name="status_failed">Mislukt</string>
-    <string name="status_resolved">Afgerond</string>
+    <string name="status_resolved">Opgelost</string>
     <string name="status_completed">Voltooid</string>
     <string name="status_archived">Gearchiveerd</string>
     <string name="section_waiting_on_you">Wacht op jou</string>
@@ -232,4 +232,23 @@
     <string name="notes_claude_pending">Claudes kopie bijwerken…</string>
     <string name="notes_claude_failed">Claudes kopie is niet bijgewerkt: %1$s</string>
     <string name="notes_claude_signed_out">Log in bij claude.ai zodat Claude deze kan lezen</string>
+    <!-- Claude app style (3 Dec 2026) -->
+    <string name="time_now">nu</string>
+    <string name="time_minutes">%dm</string>
+    <string name="time_hours">%du</string>
+    <string name="time_days">%dd</string>
+    <string name="show_more">Toon nog %d</string>
+    <string name="section_count">%1$s · %2$d</string>
+    <string name="tab_threads">Threads</string>
+    <string name="tab_library">Bibliotheek</string>
+    <string name="tab_prs">PR\'s</string>
+    <string name="library_empty">Nog niets opgeleverd. Bestanden, links en artefacten uit threads komen hier.</string>
+    <string name="prs_empty">Nog geen pull requests.</string>
+    <string name="decision_recommended">Aanbevolen</string>
+    <string name="action_answer_in_claude">Antwoorden in Claude</string>
+    <plurals name="outputs_count">
+        <item quantity="one">%d artefact</item>
+        <item quantity="other">%d artefacten</item>
+    </plurals>
+    <string name="thread_open">Thread openen</string>
 </resources>

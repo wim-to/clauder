@@ -181,40 +181,61 @@ push service.
   away or after a working spell never sounds by itself.
 - **Screens:** Sessions (`ui/tasks/TasksScreen`), a thread's details (`ui/tasks/ThreadScreen`) and
   Settings (claude.ai sign-in, notifications, appearance), with the claude.ai sign-in page as a
-  child of Settings. The Sessions screen has the Claude app's own sections, in its order
+  child of Settings. Sessions, Projects and a project's page follow the Claude app's look
+  (`ui/theme/Sheet.kt`): a large serif title with round icon buttons on `surfaceContainer`, and the
+  content on a `surface` sheet with 28dp top corners under it; the title shrinks to one line while
+  the list scrolls. The Sessions screen has the Claude app's own sections, in its order
   (`tasks/SessionsLayout`, `ThreadStatus.Section`): Waiting on you (Needs you and Requires action),
   Working (one panel), Ready for review, Failed, Idle (Idle and Paused) and Resolved (Resolved and
-  Completed, folded). Newest first in each; a time that can't be read counts as recent. Empty
-  sections are left out. Section labels are sans serif with a count; thread titles are serif.
+  Completed). Newest first in each; a time that can't be read counts as recent. Empty sections are
+  left out. Every section has a header "Label · count" with a chevron: a tap folds it or opens it
+  again (kept while the screen turns). Resolved shows its newest five, then "Show N more".
+  Section labels are sans serif; thread titles are serif.
   Every thread shows the status ring (`tasks/StatusRing`, drawn by `ui/tasks/StatusRingGlyph`): the
   app icon's segmented ring with one segment per step (or task), at most eight; longer lists scale
   down, rounded so the ring never looks further along than the list. Done segments are filled, the
   step Claude is on pulses (still when animations are off), and the middle holds a dot when the thread
   waits for you or a check when it is done. An error turns it red; a thread that ended early or went
   quiet is grey. The ring is decorative: the row always says the state in words.
-  A Waiting on you or Ready for review row shows the ring, title, what Claude asks (two lines) and
-  "project · time · PR". Working is one panel on `surfaceContainerLow` (24dp corners) with a soft
-  glow in the primary colour drifting behind it (`RunningGlow`, `GlowMotion`; still when animations
-  are off); each row shows the current step (else the summary or the tool running) and "Step x of
-  y · project". Rows in the other sections show the status, PR, project and time. A tap on a row opens
-  its details; the buttons at its end mark it read (while unread), resolve it (while open) and open it in the Claude app.
-  The details page is a child page: the large ring with the state and time, the serif title and
-  project; while it waits, a "Claude asks" card with Answer (opens the Claude app); else what it is doing or its summary. Then the steps (and Claude Code's tasks,
-  folded), "From this thread" (the pull request with its CI and review, the workflow run, the pages
-  it delivered), and the model and usage, with Unmute when muted. Under the title sit Mark as read
-  (marks it read in place) and Resolve, which returns to Sessions and resolves the thread through
-  the same Undo snackbar as a row's Resolve. claude.ai doesn't
-  give the project's icon or colour to the session.
+  Rows (`ui/tasks/ThreadRows.kt`, shared by Sessions and a project's page) show the ring (smaller
+  for Idle and Resolved), the serif title with its short time at the end ("now", "4m", "2h", "3d",
+  then the date; `tasks/ShortTime`), a preview line and tags. The preview is what Claude asks (two
+  lines, Waiting on you and Ready for review), "Step x of y · what it does" (Working), why it
+  stopped (Failed) or nothing (Idle, Resolved); on Sessions the project's name comes first. Tags show
+  the pull request ("#92", coloured by its checks: green when they pass or once merged, red when
+  they failed), how many outputs the thread delivered (`tasks/ProjectLibrary.delivered`) and Muted.
+  Waiting on you rows sit on `primaryContainer`. Working is one panel on `surfaceContainerLow`
+  (24dp corners) with a soft glow in the primary colour drifting behind it (`RunningGlow`,
+  `GlowMotion`; still when animations are off). A tap on a row opens its details; the buttons at
+  its end mark it read (while unread), resolve it (while open) and open it in the Claude app.
+  The details page is a child page with a one-line header: back, the project's icon and name, and
+  open in Claude. Then the large ring with the state and time, the serif title and the pull request
+  tag; while a decision card is open (claude.ai's `open_decisions`), the question with every option
+  and what it would do, the recommended one marked, and "Answer in Claude" (Clauder only reads, so
+  the answer is given in the Claude app; the options come from the `request_decision` call in the
+  session's events). Other waits get the "Claude asks" card with Answer; else what it is doing or
+  its summary. Then the steps (and Claude Code's tasks, folded), "From this thread" (the pull
+  request with its CI and review, the workflow run, the pages it delivered), and the model and
+  usage, with Unmute when muted. Under the title sit Mark as read (marks it read in place) and
+  Resolve, which returns to the page the thread was opened from (Sessions or the project's page)
+  and resolves the thread through the same Undo snackbar as a row's Resolve.
 - **Projects tab** (`ui/projects/ProjectsScreen.kt`): one row per claude.ai project from the
-  last read (`claudeai/ProjectOverview`), with a ring (`StatusRing.forProject`: a segment per open
-  thread, at most eight, filled for the ones that wait or work, a dot while one waits), the serif name, how many threads wait for you (in the
-  primary colour), how many are working, and how many are open. Projects with a waiting thread
-  come first, then those with a working one, then by latest activity. A tap opens the project's
-  threads in the Sessions screen's section order, each with a one-segment ring for its status
-  (`StatusRing.forStatus`), and a tap on a thread opens it in the Claude app.
+  last read (`claudeai/ProjectOverview`), with the icon and colour picked for it in claude.ai (the
+  channel's `icon` and `color`, mapped to one of Clauder's shapes and tints by `tasks/ProjectLook`:
+  the words of the icon name pick the shape, unknown ones get a folder; a colour name or hex code
+  picks the nearest tint), the serif name with the unread dot, when it last changed, and how many
+  threads wait for you (in the primary colour), work and are open. Projects with a waiting thread
+  come first, then those with a working one, then by latest activity. claude.ai pins projects
+  through its protobuf API, not the JSON one Clauder reads, so there are no Pinned/All groups.
+  A tap opens the project's page: its icon and name over three tabs. Threads lists the project's
+  threads with the Sessions screen's sections, rows, buttons and selection, and a tap opens the
+  thread's details (back returns to the project). Library lists what its threads delivered (pages,
+  artifacts, files; newest thread first, each once), Pull requests their pull requests with checks
+  and review (`tasks/ProjectLibrary`). A tap opens the item; the arrow at its end opens the thread
+  it came from.
 - **Sign-in:** until Clauder is signed in to claude.ai, Sessions and Projects show what it reads,
   the warning about private endpoints and a Sign in button that opens the sign-in page directly.
-- **Refresh:** the Sessions and Projects app bars and the widget header have a refresh button
+- **Refresh:** the Sessions, Projects and project page headers and the widget header have a refresh button
   (pull-to-refresh still works on Sessions). They all go through `claudeai/ClaudeAiRefresh`, which
   reads claude.ai now and shows a spinner while it runs; the widget's button is
   `widget/RefreshAction`.

@@ -3,6 +3,7 @@ package to.wim.clauder.claudeai
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import to.wim.clauder.tasks.DecisionOption
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskItem
 import to.wim.clauder.tasks.TaskStatus
@@ -44,6 +45,9 @@ data class RemoteSession(
     /** How many background tasks (a test run, a build, a subagent) the session's latest list of
      * them names, read from the events; null when the events read had no such list. */
     val backgroundTasks: Int? = null,
+    /** The options of the latest decision card and the index Claude recommends, read with [question]. */
+    val decisionOptions: List<DecisionOption> = emptyList(),
+    val decisionRecommended: Int? = null,
 ) {
     /** This session with what was read from the events of [other] (an earlier read of the same session). */
     fun withProgressOf(other: RemoteSession?): RemoteSession =
@@ -52,6 +56,7 @@ data class RemoteSession(
             question = other.question, reply = other.reply, link = other.link, linkTitle = other.linkTitle,
             model = other.model, rateLimitUntil = other.rateLimitUntil, prRef = other.prRef,
             backgroundTasks = other.backgroundTasks,
+            decisionOptions = other.decisionOptions, decisionRecommended = other.decisionRecommended,
         )
 
     /** This session with what [progress] read from its events, marked as read at [lastEventAt]. */
@@ -60,6 +65,7 @@ data class RemoteSession(
         question = progress.question, reply = progress.reply, link = progress.link, linkTitle = progress.linkTitle,
         model = progress.model, rateLimitUntil = progress.rateLimitUntil, prRef = progress.prRef,
         backgroundTasks = progress.backgroundTasks,
+        decisionOptions = progress.decisionOptions, decisionRecommended = progress.decisionRecommended,
     )
 
     /** True while the latest rate limit event still holds the session at [nowMillis]. */
@@ -118,6 +124,9 @@ object RemoteSessions {
     private const val MAX_ITEMS = 30
     private const val MAX_TEXT = 120
 
+    /** A decision option's consequence is shown in full on the details page. */
+    private const val MAX_CONSEQUENCE = 300
+
     /** The sessions in a session list answer. */
     fun sessions(body: String): List<RemoteSession> = try {
         val data = JSONObject(body).optJSONArray("data") ?: JSONArray()
@@ -156,6 +165,8 @@ object RemoteSessions {
         val rateLimitUntil: Long? = null,
         val prRef: String? = null,
         val backgroundTasks: Int? = null,
+        val decisionOptions: List<DecisionOption> = emptyList(),
+        val decisionRecommended: Int? = null,
     )
 
     /**
@@ -172,6 +183,8 @@ object RemoteSessions {
         var checklist: String? = null
         var todos: JSONArray? = null
         var question: String? = null
+        var options: List<DecisionOption> = emptyList()
+        var recommended: Int? = null
         var reply: String? = null
         var link: Pair<String, String?>? = null
         var model: String? = null
@@ -185,7 +198,11 @@ object RemoteSessions {
                 when (name) {
                     CHECKLIST_TOOL -> input.text("text")?.let { checklist = it }
                     TODO_TOOL -> input.optJSONArray("todos")?.let { todos = it }
-                    DECISION_TOOL -> input.text("question")?.let { question = clip(it) }
+                    DECISION_TOOL -> input.text("question")?.let {
+                        question = clip(it)
+                        options = decisionOptions(input.optJSONArray("options"))
+                        recommended = input.opt("recommended").let { r -> (r as? Number)?.toInt()?.takeIf { i -> i in options.indices } }
+                    }
                     REPLY_TOOL -> {
                         reply = input.text("text")?.let { ProjectChat.text(it) }
                         link = outputLink(input.optJSONArray("attached_outputs"))
@@ -204,8 +221,17 @@ object RemoteSessions {
         return Progress(
             parsed?.first, parsed?.second.orEmpty(), todos?.let(::parseTodos).orEmpty(),
             question, reply, link?.first, link?.second, model, rateLimitUntil, (watched ?: linked)?.key,
-            backgroundTasks,
+            backgroundTasks, options, recommended,
         )
+    }
+
+    /** A decision card's options: each one's `label` and `consequence`. Options without a label
+     * are left out. */
+    fun decisionOptions(array: JSONArray?): List<DecisionOption> {
+        if (array == null) return emptyList()
+        return (0 until array.length()).mapNotNull { array.optJSONObject(it) }.mapNotNull { o ->
+            o.text("label")?.let { DecisionOption(clip(it), o.text("consequence")?.let { c -> clip(c, MAX_CONSEQUENCE) }) }
+        }
     }
 
     /** The task list of a [BACKGROUND_TASKS_EVENT] (an object with that subtype and a `tasks`
@@ -363,6 +389,11 @@ object RemoteSessions {
         .put("rateLimitUntil", s.rateLimitUntil ?: JSONObject.NULL)
         .put("prRef", s.prRef ?: JSONObject.NULL)
         .put("backgroundTasks", s.backgroundTasks ?: JSONObject.NULL)
+        .put(
+            "decisionOptions",
+            JSONArray(s.decisionOptions.map { JSONObject().put("label", it.label).put("consequence", it.consequence ?: JSONObject.NULL) }),
+        )
+        .put("decisionRecommended", s.decisionRecommended ?: JSONObject.NULL)
 
     fun fromJson(o: JSONObject): RemoteSession? {
         val id = o.text("id") ?: return null
@@ -388,6 +419,8 @@ object RemoteSessions {
             rateLimitUntil = if (o.isNull("rateLimitUntil")) null else o.optLong("rateLimitUntil").takeIf { it > 0 },
             prRef = o.text("prRef"),
             backgroundTasks = if (o.isNull("backgroundTasks")) null else o.optInt("backgroundTasks"),
+            decisionOptions = decisionOptions(o.optJSONArray("decisionOptions")),
+            decisionRecommended = if (o.isNull("decisionRecommended")) null else o.optInt("decisionRecommended"),
         )
     }
 

@@ -1,47 +1,39 @@
 package to.wim.clauder.ui.projects
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.setValue
-import to.wim.clauder.claudeai.RemoteThreads
-import to.wim.clauder.tasks.RowAction
-import to.wim.clauder.tasks.TaskList
-import to.wim.clauder.ui.tasks.RowButtons
-import to.wim.clauder.ui.tasks.RowSelection
-import to.wim.clauder.ui.tasks.SelectionMark
-import to.wim.clauder.ui.tasks.SelectionTopBar
-import to.wim.clauder.ui.tasks.rememberRowSelection
-import to.wim.clauder.ui.tasks.rememberRowActions
-import to.wim.clauder.ui.tasks.rowGestures
-import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,8 +42,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,21 +54,35 @@ import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.ProjectOverview
 import to.wim.clauder.links.ClaudeApp
-import to.wim.clauder.tasks.SessionState
+import to.wim.clauder.tasks.ProjectLibrary
+import to.wim.clauder.tasks.RowAction
+import to.wim.clauder.tasks.RowActions
+import to.wim.clauder.tasks.SessionsLayout
+import to.wim.clauder.ui.tasks.InfoTag
+import to.wim.clauder.ui.tasks.ProjectBadge
 import to.wim.clauder.ui.tasks.RefreshButton
+import to.wim.clauder.ui.tasks.RowContext
+import to.wim.clauder.ui.tasks.SelectionTopBar
 import to.wim.clauder.ui.tasks.SessionsLoading
-import to.wim.clauder.ui.tasks.statusLabelRes
-import to.wim.clauder.ui.tasks.RingSize
 import to.wim.clauder.ui.tasks.SignInState
-import to.wim.clauder.ui.tasks.StatusRingGlyph
+import to.wim.clauder.ui.tasks.ThreadSections
 import to.wim.clauder.ui.tasks.UnreadDot
+import to.wim.clauder.ui.tasks.prTag
+import to.wim.clauder.ui.tasks.rememberNow
+import to.wim.clauder.ui.tasks.rememberRowActions
+import to.wim.clauder.ui.tasks.rememberRowSelection
+import to.wim.clauder.ui.tasks.rememberSectionFolds
+import to.wim.clauder.ui.tasks.reviewLabel
 import to.wim.clauder.ui.tasks.rowTitleStyle
-import to.wim.clauder.tasks.StatusRing
+import to.wim.clauder.ui.tasks.shortTimeLabel
 import to.wim.clauder.ui.theme.EmptyState
+import to.wim.clauder.ui.theme.RoundIconButton
+import to.wim.clauder.ui.theme.SheetScaffold
 import to.wim.clauder.ui.theme.readableWidth
 
-/** Every claude.ai project of the last week: what waits for you, what runs, and how many threads
- * are open. A tap opens the project's threads. */
+/** Every claude.ai project of the last week, each with the icon and colour picked for it in
+ * claude.ai: what waits for you, what runs, how many threads are open and when it last changed.
+ * A tap opens the project's page. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectsScreen(
@@ -94,37 +98,31 @@ fun ProjectsScreen(
     val connected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
     val refreshing by ClaudeAiRefresh.running.collectAsState()
     val scope = rememberCoroutineScope()
+    val now = rememberNow()
 
-    Scaffold(
+    SheetScaffold(
+        title = { Text(stringResource(R.string.nav_projects)) },
         modifier = modifier,
         contentWindowInsets = contentWindowInsets,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.nav_projects)) },
-                actions = {
-                    if (connected) RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(painterResource(R.drawable.ic_settings_outlined), contentDescription = stringResource(R.string.settings_title))
-                    }
-                },
-            )
+        actions = {
+            if (connected) RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } }
+            RoundIconButton(R.drawable.ic_settings_outlined, stringResource(R.string.settings_title), onOpenSettings)
         },
     ) { padding ->
-        val inner = Modifier.padding(padding)
         when {
-            !connected -> SignInState(onSignIn, inner)
+            !connected -> SignInState(onSignIn)
             else -> PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
-                modifier = inner.fillMaxSize(),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 when {
                     projects.isNotEmpty() -> LazyColumn(
                         Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 8.dp),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + padding.calculateBottomPadding()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        items(projects, key = { it.id }) { ProjectRow(it, onClick = { onOpenProject(it.id) }) }
+                        items(projects, key = { it.id }) { ProjectRow(it, now, onClick = { onOpenProject(it.id) }) }
                     }
                     remote == null -> SessionsLoading()
                     else -> EmptyState(
@@ -138,10 +136,10 @@ fun ProjectsScreen(
     }
 }
 
-/** A project: its ring (a segment per open thread, filled while busy), its name, then what waits for you (in the primary colour), what runs and how many
- * threads are open. */
+/** A project: its icon on its colour, its name with the unread dot and when it last changed, then
+ * what waits for you (in the primary colour), what runs and how many threads are open. */
 @Composable
-private fun ProjectRow(project: ProjectOverview.Project, onClick: () -> Unit) {
+private fun ProjectRow(project: ProjectOverview.Project, now: Long, onClick: () -> Unit) {
     val waiting = project.waiting.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_waiting, it, it) }
     val rest = listOfNotNull(
         project.working.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_working, it, it) },
@@ -155,133 +153,260 @@ private fun ProjectRow(project: ProjectOverview.Project, onClick: () -> Unit) {
         }
         append(rest)
     }
-    ListItem(
-        leadingContent = {
-            StatusRingGlyph(StatusRing.forProject(project.waiting, project.working, project.open), RingSize.Large)
-        },
-        headlineContent = { RowTitle(project.name, project.unread) },
-        supportingContent = { Text(line, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .readableWidth()
             .clip(MaterialTheme.shapes.large)
-            .clickable(role = Role.Button, onClick = onClick),
-    )
-}
-
-/** A serif title with claude.ai's "not read yet" dot after it, as on the Sessions screen. */
-@Composable
-private fun RowTitle(title: String, unread: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = rowTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        if (unread) UnreadDot(Modifier.padding(start = 8.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+    ) {
+        ProjectBadge(project.look)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(project.name, style = rowTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (project.unread) UnreadDot(Modifier.padding(start = 8.dp))
+                Spacer(Modifier.weight(0.0001f).width(8.dp))
+                project.lastActivityMillis?.let {
+                    Text(
+                        shortTimeLabel(it, now),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+            Text(
+                line,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
-/** One project's threads, newest first within waiting, working, idle and finished. A tap opens the
- * thread's session in the Claude app; its buttons mark it read or resolve it, and a long press starts
- * a selection, as on the Sessions screen. A child page: back arrow, no navigation bar. */
+/** The tabs of a project's page. */
+private enum class ProjectTab { Threads, Library, PullRequests }
+
+/**
+ * One project's page, as in the Claude app: its icon and name over three tabs. Threads lists its
+ * threads in the same folding sections as the Sessions screen (a tap opens the thread's details);
+ * Library lists the pages and files its threads delivered; Pull requests lists theirs. A child page:
+ * back arrow, no navigation bar. [resolveRequest] is a thread its details page asked to resolve:
+ * it goes through the same Undo as a row's Resolve, then [onResolveHandled] clears it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProjectScreen(app: ClauderApp, projectId: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ProjectScreen(
+    app: ClauderApp,
+    projectId: String,
+    onBack: () -> Unit,
+    onOpenThread: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    resolveRequest: String? = null,
+    onResolveHandled: () -> Unit = {},
+) {
     val remote by ClaudeAiSync.snapshot.collectAsState()
     val project = remember(remote, projectId) { ProjectOverview.project(remote, projectId) }
     val snackbar = remember { SnackbarHostState() }
     val actions = rememberRowActions(app, snackbar)
-    val threads = remember(remote, projectId, actions.closing) {
-        ProjectOverview.threads(remote, projectId).filter { RemoteThreads.KEY_PREFIX + it.id !in actions.closing }
+    val all = remember(remote, projectId) { ProjectOverview.threads(remote, projectId) }
+    val threads = remember(all, actions.closing) { RowActions.hidden(all, actions.closing) }
+    val folds = rememberSectionFolds(projectId)
+    val collapsed = folds.collapsed
+    val rows = remember(threads, collapsed, folds.allResolved) {
+        SessionsLayout.rows(SessionsLayout.layout(threads), collapsed, folds.allResolved)
     }
-    val rows = remember(threads) { threads.map { it.row } }
-    val selection = rememberRowSelection(rows.map { it.key })
+    val shown = remember(rows) { SessionsLayout.shownLists(rows) }
+    val selection = rememberRowSelection(shown.map { it.key })
+    val outputs = remember(all) { ProjectLibrary.outputs(all) }
+    val prs = remember(all) { ProjectLibrary.pullRequests(all) }
+    val muted by app.store.muted.collectAsState(emptySet())
     val refreshing by ClaudeAiRefresh.running.collectAsState()
     val scope = rememberCoroutineScope()
+    var tab by rememberSaveable(projectId) { mutableIntStateOf(ProjectTab.Threads.ordinal) }
+    LaunchedEffect(resolveRequest) {
+        val key = resolveRequest ?: return@LaunchedEffect
+        threads.firstOrNull { it.key == key }?.let { actions.onAction(it, RowAction.Resolve) }
+        onResolveHandled()
+    }
 
-    Scaffold(
+    SheetScaffold(
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                project?.let { ProjectBadge(it.look, size = 36.dp, modifier = Modifier.padding(end = 12.dp)) }
+                Text(project?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            if (selection.active) {
-                SelectionTopBar(rows, selection, actions.onBulk)
-                return@Scaffold
-            }
-            TopAppBar(
-                title = { Text(project?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = { RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } } },
-            )
+        topBar = if (selection.active) {
+            { SelectionTopBar(shown, selection, actions.onBulk) }
+        } else {
+            null
         },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+            }
+        },
+        actions = { RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } } },
     ) { padding ->
-        PullToRefreshBox(
-            isRefreshing = refreshing,
-            onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
-            modifier = Modifier.padding(padding).fillMaxSize(),
-        ) {
-            if (threads.isEmpty()) {
-                EmptyState(icon = R.drawable.ic_inbox, title = stringResource(R.string.project_threads_empty))
-            } else {
-                LazyColumn(
-                    Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Top,
-                ) {
-                    items(threads, key = { it.id }) { thread -> ProjectThreadRow(thread, selection, actions.onAction) }
+        Column(Modifier.fillMaxSize()) {
+            PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface) {
+                ProjectTab.entries.forEach { t ->
+                    Tab(
+                        selected = tab == t.ordinal,
+                        onClick = { tab = t.ordinal },
+                        text = {
+                            Text(
+                                when (t) {
+                                    ProjectTab.Threads -> stringResource(R.string.tab_threads)
+                                    ProjectTab.Library -> stringResource(R.string.tab_library)
+                                    ProjectTab.PullRequests -> stringResource(R.string.tab_prs)
+                                },
+                                maxLines = 1,
+                            )
+                        },
+                    )
+                }
+            }
+            PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                when (ProjectTab.entries[tab]) {
+                    ProjectTab.Threads -> if (threads.isEmpty()) {
+                        EmptyState(icon = R.drawable.ic_inbox, title = stringResource(R.string.project_threads_empty))
+                    } else {
+                        ThreadSections(
+                            rows,
+                            RowContext(selection, onOpenThread, actions.onAction, showProject = false, muted = muted),
+                            onToggleSection = folds::toggle,
+                            onShowMore = folds::showAll,
+                            contentPadding = padding,
+                        )
+                    }
+                    ProjectTab.Library -> if (outputs.isEmpty()) {
+                        EmptyState(icon = R.drawable.ic_output, title = stringResource(R.string.library_empty))
+                    } else {
+                        LinkList(
+                            outputs.map { LinkRow(it.link.title ?: stringResource(R.string.action_open_link), it.thread.title, it.link.url, it.thread.key) },
+                            padding,
+                            onOpenThread,
+                        )
+                    }
+                    ProjectTab.PullRequests -> if (prs.isEmpty()) {
+                        EmptyState(icon = R.drawable.ic_pull_request, title = stringResource(R.string.prs_empty))
+                    } else {
+                        PrList(prs, padding, onOpenThread)
+                    }
                 }
             }
         }
     }
 }
 
-/** One thread of a project: its ring, title and state. */
+private data class LinkRow(val title: String, val thread: String, val url: String, val threadKey: String)
+
+/** What the project's threads delivered: a tap opens it, the thread's name under it opens the thread. */
 @Composable
-private fun ProjectThreadRow(thread: ProjectOverview.Thread, selection: RowSelection, onAction: (TaskList, RowAction) -> Unit) {
+private fun LinkList(rows: List<LinkRow>, padding: PaddingValues, onOpenThread: (String) -> Unit) {
     val context = LocalContext.current
-    val row = thread.row
-    val waiting = thread.state == SessionState.Waiting
-    val selected = row.key in selection.selected
-    ListItem(
-        leadingContent = {
-            if (selection.active) {
-                SelectionMark(selected)
-            } else {
-                StatusRingGlyph(StatusRing.forStatus(thread.status), RingSize.Small)
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + padding.calculateBottomPadding()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        items(rows, key = { it.url }) { row ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .readableWidth()
+                    .heightIn(min = 64.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .clickable(role = Role.Button) { ClaudeApp.openAny(context, row.url) }
+                    .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_output),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(row.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        row.thread,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                ThreadButton { onOpenThread(row.threadKey) }
             }
-        },
-        headlineContent = { RowTitle(thread.title, thread.unread) },
-        supportingContent = {
-            Text(
-                stringResource(statusLabelRes(thread.status)),
-                color = if (waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        trailingContent = if (selection.active) {
-            null
-        } else {
-            {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RowButtons(row, onAction)
-                    if (thread.url != null) {
-                        Icon(
-                            painterResource(R.drawable.ic_open_in_new),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 4.dp).size(20.dp),
-                        )
+        }
+    }
+}
+
+/** The project's pull requests with their checks, newest first. */
+@Composable
+private fun PrList(prs: List<ProjectLibrary.Pr>, padding: PaddingValues, onOpenThread: (String) -> Unit) {
+    val context = LocalContext.current
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + padding.calculateBottomPadding()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        items(prs, key = { it.pr.url }) { item ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .readableWidth()
+                    .heightIn(min = 64.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .clickable(role = Role.Button) { ClaudeApp.openAny(context, item.pr.url) }
+                    .padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        item.thread.title,
+                        style = rowTitleStyle,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        InfoTag(prTag(item.pr))
+                        item.pr.review?.let {
+                            Text(
+                                reviewLabel(it),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
                     }
                 }
+                ThreadButton { onOpenThread(item.thread.key) }
             }
-        },
-        colors = ListItemDefaults.colors(
-            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-        ),
-        modifier = Modifier
-            .readableWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .rowGestures(row, selection, onOpen = { thread.url?.let { ClaudeApp.open(context, it) } }, onAction = onAction),
-    )
+        }
+    }
+}
+
+/** Opens the thread something came from. */
+@Composable
+private fun ThreadButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = stringResource(R.string.thread_open),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

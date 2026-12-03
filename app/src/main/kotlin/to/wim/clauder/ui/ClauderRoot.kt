@@ -55,7 +55,8 @@ private enum class Tab(@StringRes val label: Int, @DrawableRes val selected: Int
 
 /**
  * Sessions, Projects and Notes in a navigation bar at the bottom. Settings (from any top app bar), a
- * thread's details, a project's threads, a note and the claude.ai sign-in page are child pages without the bar. Pages change
+ * thread's details, a project's page, a note and the claude.ai sign-in page are child pages without the bar; a
+ * thread opened from a project's page goes back to it. Pages change
  * with Material's shared-axis X transition.
  */
 @Composable
@@ -71,26 +72,31 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
     // A thread the details page asked to resolve: Sessions shows its Undo, then clears this.
     var resolveRequest by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // How deep the shown page is, so the transition knows whether it goes forward or back.
+    // How deep the shown page is, so the transition knows whether it goes forward or back. A thread
+    // opened from a project's page sits on top of it.
     val depth = when {
         showClaudeAiLogin -> 2
+        openThread != null && openProject != null -> 2
         showSettings || openProject != null || openThread != null || openNote != null -> 1
         else -> 0
     }
-    BackHandler(enabled = depth == 1) {
-        showSettings = false
-        openProject = null
-        openThread = null
-        openNote = null
+    BackHandler(enabled = depth >= 1 && !showClaudeAiLogin) {
+        if (openThread != null) {
+            openThread = null
+        } else {
+            showSettings = false
+            openProject = null
+            openNote = null
+        }
     }
     BackHandler(enabled = depth == 0 && tab != Tab.Sessions) { tab = Tab.Sessions }
 
     val page = when {
         showClaudeAiLogin -> "login"
         showSettings -> "settings"
-        openProject != null -> "project"
         openThread != null -> "thread"
         openNote != null -> "note"
+        openProject != null -> "project"
         else -> "tab"
     }
     val reduced = rememberReducedMotion()
@@ -118,16 +124,24 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
                 onBack = { showSettings = false },
                 onConnectClaudeAi = { showClaudeAiLogin = true },
             )
-            "project" -> ProjectScreen(app, openProject.orEmpty(), onBack = { openProject = null })
+            "project" -> ProjectScreen(
+                app,
+                openProject.orEmpty(),
+                onBack = { openProject = null },
+                onOpenThread = { openThread = it },
+                resolveRequest = resolveRequest,
+                onResolveHandled = { resolveRequest = null },
+            )
             "note" -> NoteScreen(app, openNote.orEmpty(), newNoteProject, onBack = { openNote = null })
             "thread" -> ThreadScreen(
                 app,
                 openThread.orEmpty(),
                 onBack = { openThread = null },
+                // Resolve goes back to the page the thread was opened from, which offers Undo.
                 onResolve = {
                     resolveRequest = it
                     openThread = null
-                    tab = Tab.Sessions
+                    if (openProject == null) tab = Tab.Sessions
                 },
             )
             else -> Tabs(

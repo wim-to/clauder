@@ -23,6 +23,13 @@ data class PullRequest(val number: Int, val url: String, val state: PrState, val
 /** A page or file link a thread delivered (claude.ai's thread outputs) that the phone can open. */
 data class OutputLink(val url: String, val title: String?)
 
+/** A decision card Claude posted: its [question], its [options] and the one Claude recommends
+ * ([recommended], an index into [options]). */
+data class Decision(val question: String, val options: List<DecisionOption>, val recommended: Int? = null)
+
+/** One answer on a decision card, and what happens if the person picks it. */
+data class DecisionOption(val label: String, val consequence: String?)
+
 /** A workflow run the session started itself, such as a release, and how it is doing (from
  * GitHub webhooks). */
 data class WorkflowRun(val name: String, val url: String, val state: CiState)
@@ -76,6 +83,11 @@ data class TaskList(
     val unread: Boolean = false,
     /** claude.ai's own status for it (see [ThreadStatus]); null when only [state] is known. */
     val status: ThreadStatus? = null,
+    /** The open decision card Claude asks the person to answer, with its options. */
+    val decision: Decision? = null,
+    /** The project's icon and colour as claude.ai names them (see [ProjectLook]). */
+    val projectIcon: String? = null,
+    val projectColor: String? = null,
 ) {
     /** The status every label, section and notification shows: claude.ai's own, else the one
      * [state] stands for. A status that no longer fits [state] (after a copy that changed only the

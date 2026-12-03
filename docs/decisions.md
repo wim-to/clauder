@@ -2,6 +2,21 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-03: Screens restyled after the new Claude app
+
+Wim shared screenshots of the new Claude Android app as inspiration and approved the mockup. Sessions,
+Projects and a project's page now use its layout: a large serif title over a rounded sheet with round
+icon buttons, sections "Working · 2" that all fold, Resolved showing its newest five with "Show N
+more", rows with a short time ("4m"), a preview line and tags (pull request coloured by its checks,
+outputs). Projects show the icon and colour picked in claude.ai, read from the channel's `icon` and
+`color` and mapped to built-in shapes and tints, because claude.ai names its own icon set and Clauder
+can't load it. A project's page gets the app's tabs (Threads, Library, Pull requests), and a thread
+opened there returns to it. The details page shows a decision card with its options, read from the
+`request_decision` call in the session's events; answering stays in the Claude app because Clauder
+only reads. The Dutch label for resolved is now "Opgelost", the app's own word. Rejected: the app's
+drawer (the bottom bar stays), its spinner and check glyphs (the segmented ring stays), the artifact
+carousel, and Pinned/All for projects (pinning lives in claude.ai's protobuf API, not the JSON one).
+
 ## 2026-12-03: Statuses, sections and labels follow claude.ai and the Claude app literally
 
 Wim asked for Clauder's wording to match the endpoints: "Earlier today", "Older", "Your turn" and the

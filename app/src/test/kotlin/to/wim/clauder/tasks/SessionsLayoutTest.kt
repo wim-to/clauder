@@ -53,7 +53,7 @@ class SessionsLayoutTest {
     }
 
     @Test
-    fun `rows follow the section order, put working in one panel and fold resolved`() {
+    fun `rows follow the section order, with a header per section and working in one panel`() {
         val waiting = list("w", ThreadStatus.NeedsYou, "2026-12-02T14:00:00Z")
         val running = list("r", ThreadStatus.Working, "2026-12-02T14:00:00Z")
         val review = list("v", ThreadStatus.ReadyForReview, "2026-12-02T14:00:00Z")
@@ -63,22 +63,68 @@ class SessionsLayoutTest {
             listOf(
                 SessionsLayout.Row.Header(Section.WaitingOnYou, 1),
                 SessionsLayout.Row.Thread(Section.WaitingOnYou, waiting),
+                SessionsLayout.Row.Header(Section.Working, 1),
                 SessionsLayout.Row.WorkingPanel(listOf(running)),
                 SessionsLayout.Row.Header(Section.ReadyForReview, 1),
                 SessionsLayout.Row.Thread(Section.ReadyForReview, review),
-                SessionsLayout.Row.Header(Section.Resolved, 1, open = false),
+                SessionsLayout.Row.Header(Section.Resolved, 1),
+                SessionsLayout.Row.Thread(Section.Resolved, done),
             ),
-            SessionsLayout.rows(layout, foldedOpen = false),
+            SessionsLayout.rows(layout),
         )
-        assertEquals(SessionsLayout.Row.Thread(Section.Resolved, done), SessionsLayout.rows(layout, foldedOpen = true).last())
+    }
+
+    @Test
+    fun `any section folds to its header`() {
+        val waiting = list("w", ThreadStatus.NeedsYou, "2026-12-02T14:00:00Z")
+        val running = list("r", ThreadStatus.Working, "2026-12-02T14:00:00Z")
+        val layout = SessionsLayout.layout(listOf(waiting, running))
+        val collapsed = SessionsLayout.toggle(emptySet(), Section.Working)
+        assertEquals(
+            listOf(
+                SessionsLayout.Row.Header(Section.WaitingOnYou, 1),
+                SessionsLayout.Row.Thread(Section.WaitingOnYou, waiting),
+                SessionsLayout.Row.Header(Section.Working, 1, open = false),
+            ),
+            SessionsLayout.rows(layout, collapsed),
+        )
+        assertEquals(emptySet<Section>(), SessionsLayout.toggle(collapsed, Section.Working))
+    }
+
+    @Test
+    fun `resolved shows its newest five, then show more`() {
+        val resolved = (1..8).map { list("d$it", ThreadStatus.Resolved, "2026-12-0${9 - it}T10:00:00Z") }
+        val layout = SessionsLayout.layout(resolved.shuffled())
+        val rows = SessionsLayout.rows(layout)
+        assertEquals(SessionsLayout.Row.Header(Section.Resolved, 8), rows.first())
+        assertEquals(listOf("d1", "d2", "d3", "d4", "d5"), SessionsLayout.shownLists(rows).map { it.key })
+        assertEquals(SessionsLayout.Row.More(Section.Resolved, 3), rows.last())
+        val all = SessionsLayout.rows(layout, allResolved = true)
+        assertEquals(8, SessionsLayout.shownLists(all).size)
+        assertTrue(all.none { it is SessionsLayout.Row.More })
+    }
+
+    @Test
+    fun `exactly five resolved threads need no show more`() {
+        val resolved = (1..5).map { list("d$it", ThreadStatus.Resolved, "2026-12-0${it}T10:00:00Z") }
+        assertTrue(SessionsLayout.rows(SessionsLayout.layout(resolved)).none { it is SessionsLayout.Row.More })
+    }
+
+    @Test
+    fun `folded sections survive as text`() {
+        val collapsed = setOf(Section.Resolved, Section.Working)
+        assertEquals(collapsed, SessionsLayout.decode(SessionsLayout.encode(collapsed)))
+        assertEquals(emptySet<Section>(), SessionsLayout.decode(""))
+        assertEquals(setOf(Section.Idle), SessionsLayout.decode("Idle,Gone"))
     }
 
     @Test
     fun `keys are unique`() {
         val layout = SessionsLayout.layout(
-            listOf(list("a", ThreadStatus.NeedsYou, "2026-12-02T14:00:00Z"), list("b", ThreadStatus.Resolved, "2026-12-02T14:00:00Z")),
+            listOf(list("a", ThreadStatus.NeedsYou, "2026-12-02T14:00:00Z")) +
+                (1..7).map { list("b$it", ThreadStatus.Resolved, "2026-12-02T1$it:00:00Z") },
         )
-        val keys = SessionsLayout.rows(layout, foldedOpen = true).map(SessionsLayout::key)
+        val keys = SessionsLayout.rows(layout).map(SessionsLayout::key)
         assertEquals(keys.size, keys.toSet().size)
         assertTrue(SessionsLayout.layout(emptyList()).isEmpty)
     }
@@ -90,11 +136,11 @@ class SessionsLayoutTest {
         val run2 = list("run2", ThreadStatus.Working, "2026-12-02T14:40:00Z")
         val done = list("done", ThreadStatus.Resolved, "2026-12-02T09:00:00Z")
         val layout = SessionsLayout.layout(listOf(wait, run1, run2, done))
-        val folded = SessionsLayout.rows(layout, foldedOpen = false)
+        val folded = SessionsLayout.rows(layout, setOf(Section.Resolved))
         assertEquals(listOf("wait", "run1", "run2"), SessionsLayout.shownLists(folded).map { it.key })
         assertEquals(listOf("run1", "run2"), SessionsLayout.sectionKeys(folded, Section.Working))
         assertEquals(emptyList<String>(), SessionsLayout.sectionKeys(folded, Section.Resolved))
-        val open = SessionsLayout.rows(layout, foldedOpen = true)
+        val open = SessionsLayout.rows(layout)
         assertEquals(listOf("done"), SessionsLayout.sectionKeys(open, Section.Resolved))
         assertEquals(4, SessionsLayout.shownLists(open).size)
     }
