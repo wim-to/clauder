@@ -14,7 +14,8 @@ import org.json.JSONObject
  * - it has never alerted, or it was resolved since;
  * - it worked for at least [WORK_MS] in one go since its last alert (a real new turn, such as one
  *   the person started by replying);
- * - it now asks for a permission and the last alert wasn't for one;
+ * - it now waits more urgently than when it last alerted (see [NotificationPlan.urgency]): a
+ *   question after a result to review, or a permission after either;
  * - or its last alert is older than [RENOTIFY_MS].
  */
 data class AlertMark(
@@ -55,13 +56,28 @@ object AlertLedger {
                 val alert = !stillWaiting && (
                     m.status == null ||
                         worked ||
-                        (status == ThreadStatus.RequiresAction && m.status != ThreadStatus.RequiresAction) ||
+                        NotificationPlan.urgency(status) > NotificationPlan.urgency(m.status) ||
                         nowMillis - m.atMillis >= RENOTIFY_MS
                     )
                 alert to if (alert) AlertMark(status, nowMillis) else m.copy(workingSince = null)
             }
         }
     }
+
+    /**
+     * True when [next] is a project thread with a result to review (Ready for review) that has a
+     * reply [previous] didn't: claude.ai's `last_reply_at` moved. Such a reply goes on the quiet
+     * "Updates" channel again, also when it was swiped away, while the "Waiting on you" sound keeps
+     * to [decide]'s once per hand-over. A plain session has no reply time, so it never counts.
+     */
+    fun newReply(previous: TaskList?, next: TaskList): Boolean =
+        previous != null &&
+            next.apiStatus == ThreadStatus.ReadyForReview &&
+            !next.key.startsWith(TaskList.CLAUDE_AI_KEY_PREFIX + PLAIN_SESSION_PART) &&
+            next.updatedAt != previous.updatedAt
+
+    /** The part of a row key that marks a plain Code session rather than a project thread. */
+    private const val PLAIN_SESSION_PART = "session:"
 
     /** [marks] without the threads last touched more than [FORGET_MS] ago. */
     fun prune(marks: Map<String, AlertMark>, nowMillis: Long): Map<String, AlertMark> =

@@ -11,8 +11,8 @@
     <string name="channel_progress_description">De voortgang van elke Claude-sessie, live</string>
     <string name="channel_waiting">Wacht op jou</string>
     <string name="channel_waiting_description">Als Claude stopt en op je antwoord wacht</string>
-    <string name="channel_replies">Antwoorden van Claude in projectchats</string>
-    <string name="channel_replies_description">Als Claude je antwoordt in een projectchat</string>
+    <string name="channel_updates">Updates</string>
+    <string name="channel_updates_description">Resultaten en antwoorden die niet meteen iets van je vragen. Zonder geluid, tenzij je er een kiest.</string>
     <string name="channel_prs">Pull requests</string>
     <string name="channel_prs_description">Als CI mislukt op een pull request van Claude, of als die samengevoegd is</string>
     <string name="chat_reply_label">Projectchat</string>
@@ -62,6 +62,8 @@
     <string name="waiting_alert_body">Kies het geluid, de trilling en de pop-up voor ‘Wacht op jou’.</string>
     <string name="waiting_alert_setting_summary">Zet uit als de Claude-app je al een melding stuurt. De voortgang blijft zichtbaar.</string>
     <string name="action_change_alert">Melding aanpassen</string>
+    <string name="action_change_updates">Updates aanpassen</string>
+    <string name="updates_setting_body">Resultaten om na te kijken en antwoorden in projectchats komen hier binnen zonder geluid. Geef ze hier een geluid als je wilt.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactieve sessie</item>
         <item quantity="other">%d inactieve sessies</item>

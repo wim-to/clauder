@@ -91,9 +91,40 @@ object NotificationPlan {
         return !prefs.summary || (prefs.waitingAlerts && list.state == SessionState.Waiting)
     }
 
-    /** True when a session's notification goes on the "Waiting on you" channel and makes a sound;
-     * otherwise it is a quiet progress notification that still shows its status. */
-    fun alerts(status: LiveUpdate.Status, prefs: NotifyPrefs): Boolean = prefs.waitingAlerts && status == LiveUpdate.Status.Waiting
+    /** The notification channels a session's notification can go on. */
+    enum class Channel {
+        /** "Waiting on you": Claude needs your input or a permission. It makes a sound. */
+        Urgent,
+
+        /** "Updates": a result or reply that needs no answer right away (Ready for review). It
+         * shows up without a sound. */
+        Quiet,
+
+        /** The silent progress channel, for everything else. */
+        Progress,
+    }
+
+    /** How urgent claude.ai's [status] is: a permission (`requires_action`) above a question
+     * (`needs_input`, an open decision), above a result to review (`review_ready`), above the
+     * rest. A wait alerts again when it gets more urgent than the one that last alerted. */
+    fun urgency(status: ThreadStatus?): Int = when (status) {
+        ThreadStatus.RequiresAction -> 3
+        ThreadStatus.NeedsYou -> 2
+        ThreadStatus.ReadyForReview -> 1
+        else -> 0
+    }
+
+    /** True when claude.ai's [status] asks the person to act now: Needs you or Requires action. */
+    fun urgent(status: ThreadStatus?): Boolean = urgency(status) >= urgency(ThreadStatus.NeedsYou)
+
+    /** The channel for a session with [status] (coarse) and [threadStatus] (claude.ai's own). A
+     * session that waits for you goes on "Waiting on you" when it needs an answer or permission, and
+     * on "Updates" when it only has a result for you; with the waiting alerts off, on neither. */
+    fun channel(status: LiveUpdate.Status, threadStatus: ThreadStatus, prefs: NotifyPrefs): Channel = when {
+        !prefs.waitingAlerts || status != LiveUpdate.Status.Waiting -> Channel.Progress
+        urgent(threadStatus) -> Channel.Urgent
+        else -> Channel.Quiet
+    }
 }
 
 /** Short numbers for tokens and cost, such as "1.2M tokens · ≈ $4.10". */

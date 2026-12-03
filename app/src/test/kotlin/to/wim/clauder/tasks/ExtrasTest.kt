@@ -87,10 +87,21 @@ class ExtrasTest {
     }
 
     @Test
-    fun `only a session that waits for you alerts, and only while the alerts are on`() {
-        assertTrue(NotificationPlan.alerts(LiveUpdate.Status.Waiting, NotifyPrefs()))
-        assertFalse(NotificationPlan.alerts(LiveUpdate.Status.Waiting, NotifyPrefs(waitingAlerts = false)))
-        assertFalse(NotificationPlan.alerts(LiveUpdate.Status.Tasks, NotifyPrefs()))
+    fun `only a session that needs an answer or permission goes on the waiting channel`() {
+        val waiting = LiveUpdate.Status.Waiting
+        assertEquals(NotificationPlan.Channel.Urgent, NotificationPlan.channel(waiting, ThreadStatus.NeedsYou, NotifyPrefs()))
+        assertEquals(NotificationPlan.Channel.Urgent, NotificationPlan.channel(waiting, ThreadStatus.RequiresAction, NotifyPrefs()))
+        assertEquals(NotificationPlan.Channel.Progress, NotificationPlan.channel(waiting, ThreadStatus.NeedsYou, NotifyPrefs(waitingAlerts = false)))
+        assertEquals(NotificationPlan.Channel.Progress, NotificationPlan.channel(LiveUpdate.Status.Tasks, ThreadStatus.Working, NotifyPrefs()))
+    }
+
+    @Test
+    fun `a result to review goes on the quiet updates channel`() {
+        val waiting = LiveUpdate.Status.Waiting
+        assertEquals(NotificationPlan.Channel.Quiet, NotificationPlan.channel(waiting, ThreadStatus.ReadyForReview, NotifyPrefs()))
+        assertEquals(NotificationPlan.Channel.Progress, NotificationPlan.channel(waiting, ThreadStatus.ReadyForReview, NotifyPrefs(waitingAlerts = false)))
+        assertFalse(NotificationPlan.urgent(ThreadStatus.ReadyForReview))
+        assertTrue(NotificationPlan.urgent(ThreadStatus.NeedsYou))
     }
 
     @Test

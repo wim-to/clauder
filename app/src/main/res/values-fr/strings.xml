@@ -11,8 +11,8 @@
     <string name="channel_progress_description">Progression en direct de chaque session Claude</string>
     <string name="channel_waiting">Vous attend</string>
     <string name="channel_waiting_description">Quand Claude s’arrête et attend votre réponse</string>
-    <string name="channel_replies">Réponses de Claude dans les discussions de projet</string>
-    <string name="channel_replies_description">Quand Claude vous répond dans la discussion d’un projet</string>
+    <string name="channel_updates">Mises à jour</string>
+    <string name="channel_updates_description">Résultats et réponses qui ne demandent rien tout de suite. Sans son, sauf si vous en choisissez un.</string>
     <string name="channel_prs">Pull requests</string>
     <string name="channel_prs_description">Quand la CI échoue sur une pull request de Claude, ou qu’elle est fusionnée</string>
     <string name="chat_reply_label">Discussion du projet</string>
@@ -64,6 +64,8 @@
     <string name="waiting_alert_body">Choisissez le son, la vibration et la fenêtre pour « Vous attend ».</string>
     <string name="waiting_alert_setting_summary">Désactivez-la si l’app Claude vous prévient déjà. La progression reste visible.</string>
     <string name="action_change_alert">Modifier l’alerte</string>
+    <string name="action_change_updates">Modifier les mises à jour</string>
+    <string name="updates_setting_body">Les résultats à vérifier et les réponses dans les discussions de projet arrivent ici sans son. Ajoutez-en un ici si vous voulez.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d session inactive</item>
         <item quantity="other">%d sessions inactives</item>
