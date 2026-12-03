@@ -56,6 +56,24 @@ object SessionsLayout {
         }
     }
 
+    /** The threads [rows] show, in order: what Select all picks (folded ones are left out). */
+    fun shownLists(rows: List<Row>): List<TaskList> = rows.flatMap { row ->
+        when (row) {
+            is Row.Thread -> listOf(row.list)
+            is Row.WorkingPanel -> row.lists
+            is Row.Header -> emptyList()
+        }
+    }
+
+    /** The keys of [section]'s threads that [rows] show: what its header's checkbox selects. */
+    fun sectionKeys(rows: List<Row>, section: Section): List<String> = rows.flatMap { row ->
+        when {
+            row is Row.Thread && row.section == section -> listOf(row.list.key)
+            row is Row.WorkingPanel && section == Section.Working -> row.lists.map { it.key }
+            else -> emptyList()
+        }
+    }
+
     /** A stable key per row, for lazy lists. */
     fun key(row: Row): String = when (row) {
         is Row.Header -> "header:${row.section}"

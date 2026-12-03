@@ -17,7 +17,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +54,8 @@ import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.MuteList
+import to.wim.clauder.tasks.RowAction
+import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.TaskNotifier
@@ -92,9 +96,6 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
                     }
                 },
                 actions = {
-                    if (list != null && !list.isFinished) {
-                        TextButton(onClick = { onResolve(list.key) }) { Text(stringResource(R.string.action_resolve)) }
-                    }
                     if (list != null) OpenInClaudeButton(list)
                 },
             )
@@ -119,6 +120,16 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
         ) {
             Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 Hero(list, now)
+                val markReadFailed = stringResource(R.string.mark_read_failed)
+                ActionButtons(
+                    list,
+                    onMarkRead = {
+                        scope.launch {
+                            if (!app.markRead(list.key)) snackbar.showSnackbar(markReadFailed)
+                        }
+                    },
+                    onResolve = { onResolve(list.key) },
+                )
                 if (list.state == SessionState.Waiting) {
                     AskCard(
                         list,
@@ -168,6 +179,26 @@ private fun Hero(list: TaskList, now: Long) {
             if (list.unread) UnreadDot(Modifier.padding(start = 12.dp))
         }
         list.group?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+/** Mark as read (while unread) and Resolve (while open), side by side under the title. */
+@Composable
+private fun ActionButtons(list: TaskList, onMarkRead: () -> Unit, onResolve: () -> Unit) {
+    val actions = RowActions.buttons(list)
+    if (actions.isEmpty()) return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        actions.forEach { action ->
+            val label: @Composable () -> Unit = {
+                Icon(painterResource(rowActionIcon(action)), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(rowActionLabel(action)))
+            }
+            when (action) {
+                RowAction.MarkRead -> OutlinedButton(onClick = onMarkRead, modifier = Modifier.weight(1f)) { label() }
+                RowAction.Resolve -> FilledTonalButton(onClick = onResolve, modifier = Modifier.weight(1f)) { label() }
+            }
+        }
     }
 }
 

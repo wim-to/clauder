@@ -59,7 +59,7 @@ push service.
   shows next to the state; a pause shows as "Paused by a rate limit until 14:30" (a `Doing` of
   kind `RateLimited`) until the reset. **Unread:** a thread (or plain session) whose `has_unread`
   (`unread`) is true gets a dot after its title, and a project gets one when it or one of its
-  threads is unread; straight from claude.ai, Clauder never calls `mark_read`. A project whose
+  threads is unread; straight from claude.ai. Clauder calls `mark_read` only when the person taps Mark as read (below), never on its own. A project whose
   `has_unread` changed, or that has an unread thread, has its thread list read again even when its
   activity marks didn't move (`RemoteThreads.keepsThreads`), because reading a thread in the Claude
   app clears its flag without moving them.
@@ -197,12 +197,13 @@ push service.
   glow in the primary colour drifting behind it (`RunningGlow`, `GlowMotion`; still when animations
   are off); each row shows the current step (else the summary or the tool running) and "Step x of
   y · project". Rows in the other sections show the status, PR, project and time. A tap on a row opens
-  its details; the button at its end opens it in the Claude app.
+  its details; the buttons at its end mark it read (while unread), resolve it (while open) and open it in the Claude app.
   The details page is a child page: the large ring with the state and time, the serif title and
   project; while it waits, a "Claude asks" card with Answer (opens the Claude app); else what it is doing or its summary. Then the steps (and Claude Code's tasks,
   folded), "From this thread" (the pull request with its CI and review, the workflow run, the pages
-  it delivered), and the model and usage, with Unmute when muted. Its Resolve action returns to
-  Sessions, which resolves the thread through the same Undo snackbar as a swipe. claude.ai doesn't
+  it delivered), and the model and usage, with Unmute when muted. Under the title sit Mark as read
+  (marks it read in place) and Resolve, which returns to Sessions and resolves the thread through
+  the same Undo snackbar as a row's Resolve. claude.ai doesn't
   give the project's icon or colour to the session.
 - **Projects tab** (`ui/projects/ProjectsScreen.kt`): one row per claude.ai project from the
   last read (`claudeai/ProjectOverview`), with a ring (`StatusRing.forProject`: a segment per open
@@ -254,12 +255,21 @@ push service.
   session with no thread is set aside on the phone only (`RemoteSnapshot.dismissed`: session id and
   its `last_event_at`), and the resolved thread's sessions are set aside the same way, so neither
   comes back as a waiting row until claude.ai reports a newer event.
-- **Swipe and long press (Sessions screen and a project's thread list):** a swipe to the left on a
-  row resolves it (only while it isn't
-  finished), and a long press opens a menu with the same action (`tasks/RowActions`,
-  `ui/tasks/RowActionsUi`). Screen readers get the actions as custom actions. Resolve hides the row and shows a
-  snackbar with Undo; the resolve call (above) goes out only when the snackbar times out, so Undo
-  needs no claude.ai call. The details page's Resolve uses the same Undo. Both screens share
+- **Row buttons and selection (Sessions screen and a project's thread list):** each row has Mark
+  as read (only while claude.ai says it is unread) and Resolve (only while it isn't finished)
+  buttons (`tasks/RowActions`, `ui/tasks/RowActionsUi`). A long press starts a selection
+  (`tasks/Selection`): checkboxes take the rings' place, a tap selects, a section header (Sessions)
+  selects or clears its section, and the top bar shows the count with Select all, Mark as read and
+  Resolve for the selected rows each fits. Back or the close button ends it. Screen readers get the
+  buttons as custom actions. Resolve hides the rows and shows one snackbar with Undo; the resolve
+  calls (above) go out only when it times out, one per thread, so Undo needs no claude.ai call. The
+  details page's Resolve uses the same Undo. **Mark as read** (`claudeai/ReadMarks`) sends what the
+  Claude app sends when a thread is opened: for a thread, it reads the thread
+  (`channels/{ch}/threads/{t}?limit=50`) for its newest message and posts
+  `channels/{ch}/mark_read` with `thread_id` and `last_read_message_id`; for a plain session, it
+  reads the newest event and posts `sessions/{id}/mark_read` with `event_id`. The bodies are the
+  Claude app's own request types (`MarkChannelThreadReadRequest`, `MarkSessionReadRequest`). The dot
+  goes at once and the next read confirms it. Both screens share
   `rememberRowActions`; a project page row is `ProjectOverview.Thread.row`, so idle threads can be
   resolved there too.
 - **No shortcuts:** Clauder had app shortcuts, pinned links and a Shortcuts widget, removed on

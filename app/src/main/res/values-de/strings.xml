@@ -168,7 +168,6 @@
     <string name="action_retry">Wiederholen</string>
     <string name="resolved_done">Erledigt</string>
     <string name="action_undo">Rückgängig</string>
-    <string name="row_more_actions">Weitere Aktionen</string>
     <string name="thread_claude_asks">Claude fragt</string>
     <string name="action_answer">Antworten</string>
     <string name="thread_steps">Schritte</string>
@@ -195,5 +194,23 @@
     <plurals name="chip_review">
         <item quantity="one">%d bereit zur Prüfung</item>
         <item quantity="other">%d bereit zur Prüfung</item>
+    </plurals>
+    <string name="action_select">Auswählen</string>
+    <string name="action_mark_read">Als gelesen markieren</string>
+    <string name="mark_read_failed">Als gelesen markieren hat nicht geklappt. Versuche es noch einmal.</string>
+    <string name="action_select_all">Alle auswählen</string>
+    <string name="action_stop_selecting">Auswahl beenden</string>
+    <string name="select_section">Alle in %1$s auswählen</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d ausgewählt</item>
+        <item quantity="other">%d ausgewählt</item>
+    </plurals>
+    <plurals name="resolved_count">
+        <item quantity="one">%d erledigt</item>
+        <item quantity="other">%d erledigt</item>
+    </plurals>
+    <plurals name="marked_read_count">
+        <item quantity="one">%d als gelesen markiert</item>
+        <item quantity="other">%d als gelesen markiert</item>
     </plurals>
 </resources>

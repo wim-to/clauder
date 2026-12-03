@@ -117,6 +117,16 @@ object ClaudeAi {
             "v1/code/channels/${encode(channelId)}/threads/${encode(threadId)}/outputs"
 
         /** POST archives a Code session, as the Claude app's Archive does. */
+        /** One thread with its newest replies, to find the message a read mark goes up to. */
+        fun threadMessages(channelId: String, threadId: String, limit: Int = 50) =
+            "v1/code/channels/${encode(channelId)}/threads/${encode(threadId)}?limit=$limit"
+
+        /** Marks a thread read, as the Claude app does when a thread is opened (see [ReadMarks]). */
+        fun markThreadRead(channelId: String) = "v1/code/channels/${encode(channelId)}/mark_read"
+
+        /** Marks a plain session read, as the Claude app does when a session is opened (see [ReadMarks]). */
+        fun markSessionRead(sessionId: String) = "v1/code/sessions/${encode(sessionId)}/mark_read"
+
         fun archiveSession(sessionId: String) = "v1/code/sessions/${encode(sessionId)}/archive"
 
         private fun encode(id: String) = URLEncoder.encode(id, "UTF-8")

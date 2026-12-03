@@ -175,7 +175,6 @@
     <string name="action_retry">Retry</string>
     <string name="resolved_done">Resolved</string>
     <string name="action_undo">Undo</string>
-    <string name="row_more_actions">More actions</string>
     <string name="thread_claude_asks">Claude asks</string>
     <string name="action_answer">Answer</string>
     <string name="thread_steps">Steps</string>
@@ -202,5 +201,23 @@
     <plurals name="chip_review">
         <item quantity="one">%d ready for review</item>
         <item quantity="other">%d ready for review</item>
+    </plurals>
+    <string name="action_select">Select</string>
+    <string name="action_mark_read">Mark as read</string>
+    <string name="mark_read_failed">Couldn\'t mark it as read. Try again.</string>
+    <string name="action_select_all">Select all</string>
+    <string name="action_stop_selecting">Stop selecting</string>
+    <string name="select_section">Select all in %1$s</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="resolved_count">
+        <item quantity="one">%d resolved</item>
+        <item quantity="other">%d resolved</item>
+    </plurals>
+    <plurals name="marked_read_count">
+        <item quantity="one">%d marked as read</item>
+        <item quantity="other">%d marked as read</item>
     </plurals>
 </resources>

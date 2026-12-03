@@ -512,6 +512,12 @@ object RemoteThreads {
         },
     )
 
+    /** [snapshot] with [threadId] and the plain session [sessionId] read, so the dot goes before the next read confirms it. */
+    fun read(snapshot: RemoteSnapshot, threadId: String?, sessionId: String?): RemoteSnapshot = snapshot.copy(
+        threads = snapshot.threads.map { if (it.id == threadId) it.copy(hasUnread = false) else it },
+        sessions = snapshot.sessions.map { if (sessionId != null && sameSession(it.id, sessionId)) it.copy(unread = false) else it },
+    )
+
     /** True for a row only claude.ai knows about. */
     fun isRemoteOnly(list: TaskList): Boolean = list.key.startsWith(KEY_PREFIX)
 

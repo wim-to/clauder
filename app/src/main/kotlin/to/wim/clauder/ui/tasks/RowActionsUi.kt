@@ -1,43 +1,41 @@
 package to.wim.clauder.ui.tasks
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
@@ -45,162 +43,205 @@ import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
+import to.wim.clauder.tasks.Selection
 import to.wim.clauder.tasks.TaskList
 
 @StringRes
 internal fun rowActionLabel(action: RowAction): Int = when (action) {
-    RowAction.Close -> R.string.action_resolve
+    RowAction.MarkRead -> R.string.action_mark_read
+    RowAction.Resolve -> R.string.action_resolve
 }
 
 @DrawableRes
-private fun rowActionIcon(action: RowAction): Int = when (action) {
-    RowAction.Close -> R.drawable.ic_check_circle
+internal fun rowActionIcon(action: RowAction): Int = when (action) {
+    RowAction.MarkRead -> R.drawable.ic_mark_read
+    RowAction.Resolve -> R.drawable.ic_task_alt
+}
+
+/** A row's own buttons: Mark as read while it is unread, Resolve while it isn't finished. */
+@Composable
+internal fun RowButtons(list: TaskList, onAction: (TaskList, RowAction) -> Unit) {
+    RowActions.buttons(list).forEach { action ->
+        IconButton(onClick = { onAction(list, action) }) {
+            Icon(
+                painterResource(rowActionIcon(action)),
+                contentDescription = stringResource(rowActionLabel(action)),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** The rows selected on a screen. While any is, a tap selects instead of opening. */
+internal class RowSelection(val selected: Set<String>, val onChange: (Set<String>) -> Unit) {
+    val active: Boolean get() = selected.isNotEmpty()
+    fun toggle(key: String) = onChange(Selection.toggle(selected, key))
+    fun toggleAll(keys: Collection<String>) = onChange(Selection.toggleAll(selected, keys))
+    fun clear() = onChange(emptySet())
 }
 
 /**
- * A session row that a swipe to the left resolves (see [RowActions]). While it moves, the action
- * shows behind it on its own colour. [shape] is the row's.
+ * Remembers a screen's selection, keeping only rows that are still [shown]. Back ends a selection
+ * before it leaves the screen.
  */
 @Composable
-internal fun SwipeActions(
-    list: TaskList,
-    shape: Shape,
-    onAction: (TaskList, RowAction) -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val left = RowActions.swipeLeft(list)
-    if (left == null) {
-        Box(modifier) { content() }
-        return
-    }
-    val state = rememberSwipeToDismissBoxState()
-    val scope = rememberCoroutineScope()
-    SwipeToDismissBox(
-        state = state,
-        modifier = modifier,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true,
-        onDismiss = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onAction(list, left)
-            // A resolved row hides while its Undo shows. Slide it back for when it returns.
-            scope.launch { state.reset() }
-        },
-        backgroundContent = {
-            val direction = state.dismissDirection
-            if (direction != SwipeToDismissBoxValue.EndToStart) return@SwipeToDismissBox
-            val action = left
-            val container = MaterialTheme.colorScheme.primaryContainer
-            val onContainer = MaterialTheme.colorScheme.onPrimaryContainer
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(shape)
-                    .background(container)
-                    .padding(horizontal = 24.dp),
-            ) {
-                Icon(painterResource(rowActionIcon(action)), contentDescription = null, tint = onContainer, modifier = Modifier.size(24.dp))
-                Text(
-                    stringResource(rowActionLabel(action)),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = onContainer,
-                    modifier = Modifier.padding(start = 12.dp),
-                )
-            }
-        },
-    ) { content() }
+internal fun rememberRowSelection(shown: List<String>): RowSelection {
+    var raw by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val selected = Selection.prune(raw.toSet(), shown)
+    val selection = RowSelection(selected) { raw = it.toList() }
+    BackHandler(enabled = selection.active) { selection.clear() }
+    return selection
 }
 
 /**
- * A tap opens the session; a long press opens a menu with [RowActions.menu]. Screen readers get the
- * same actions as custom actions, since they can't swipe the row.
+ * A tap opens the row, or selects it while a selection is going; a long press starts one. Screen
+ * readers get the row's buttons as custom actions too.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.rowGestures(
     list: TaskList,
+    selection: RowSelection,
     onOpen: () -> Unit,
-    onMenu: () -> Unit,
     onAction: (TaskList, RowAction) -> Unit,
 ): Modifier {
-    val actions = RowActions.menu(list)
+    val actions = if (selection.active) emptyList() else RowActions.buttons(list)
     val labels = actions.map { stringResource(rowActionLabel(it)) }
+    val isSelected = list.key in selection.selected
     return this
         .combinedClickable(
-            onClickLabel = stringResource(R.string.session_open),
-            onLongClickLabel = stringResource(R.string.row_more_actions).takeIf { actions.isNotEmpty() },
+            onClickLabel = stringResource(if (selection.active) R.string.action_select else R.string.session_open),
+            onLongClickLabel = stringResource(R.string.action_select),
             role = Role.Button,
-            onLongClick = onMenu.takeIf { actions.isNotEmpty() },
-            onClick = onOpen,
+            onLongClick = { selection.toggle(list.key) },
+            onClick = { if (selection.active) selection.toggle(list.key) else onOpen() },
         )
         .semantics {
+            if (selection.active) selected = isSelected
             customActions = actions.zip(labels) { action, label ->
                 CustomAccessibilityAction(label) { onAction(list, action); true }
             }
         }
 }
 
-/** The long-press menu of a row, anchored where the row is. Shows nothing without actions. */
+/** The checkbox that takes a row's ring place while a selection is going. The row handles the tap. */
 @Composable
-internal fun RowMenu(list: TaskList, expanded: Boolean, onDismiss: () -> Unit, onAction: (TaskList, RowAction) -> Unit) {
-    val actions = RowActions.menu(list)
-    if (actions.isEmpty()) return
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        actions.forEach { action ->
-            DropdownMenuItem(
-                text = { Text(stringResource(rowActionLabel(action))) },
-                leadingIcon = { Icon(painterResource(rowActionIcon(action)), contentDescription = null) },
-                onClick = {
-                    onDismiss()
-                    onAction(list, action)
-                },
-            )
-        }
-    }
+internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
+    Checkbox(checked = selected, onCheckedChange = null, modifier = modifier)
 }
 
-/** Remembers whether a row's long-press menu is open. */
+/** A section header's checkbox: all, some or none of its rows selected. The header handles the tap. */
 @Composable
-internal fun rememberMenuState() = remember { mutableStateOf(false) }
+internal fun SectionMark(state: Selection.State, modifier: Modifier = Modifier) {
+    TriStateCheckbox(
+        state = when (state) {
+            Selection.State.All -> ToggleableState.On
+            Selection.State.Some -> ToggleableState.Indeterminate
+            Selection.State.None -> ToggleableState.Off
+        },
+        onClick = null,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The top bar while rows are selected: how many, Select all, and Mark as read and Resolve for the
+ * selected rows they fit. [lists] are all rows on the screen.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SelectionTopBar(
+    lists: List<TaskList>,
+    selection: RowSelection,
+    onBulk: (List<TaskList>, RowAction) -> Unit,
+) {
+    TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        navigationIcon = {
+            IconButton(onClick = selection::clear) {
+                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.action_stop_selecting))
+            }
+        },
+        title = {
+            val count = selection.selected.size
+            Text(pluralStringResource(R.plurals.selection_count, count, count))
+        },
+        actions = {
+            IconButton(onClick = { selection.toggleAll(lists.map { it.key }) }) {
+                Icon(painterResource(R.drawable.ic_select_all), contentDescription = stringResource(R.string.action_select_all))
+            }
+            listOf(RowAction.MarkRead, RowAction.Resolve).forEach { action ->
+                val targets = RowActions.targets(lists, selection.selected, action)
+                IconButton(
+                    onClick = {
+                        selection.clear()
+                        onBulk(targets, action)
+                    },
+                    enabled = targets.isNotEmpty(),
+                ) {
+                    Icon(painterResource(rowActionIcon(action)), contentDescription = stringResource(rowActionLabel(action)))
+                }
+            }
+        },
+    )
+}
 
 /** A screen's row actions: the keys of rows being resolved (they hide while their Undo shows), and
- * what a swipe, long-press item or screen-reader action does. */
-internal class RowActionHandler(val closing: Set<String>, val onAction: (TaskList, RowAction) -> Unit)
+ * what a button does for one row ([onAction]) or for a selection ([onBulk]). */
+internal class RowActionHandler(
+    val closing: Set<String>,
+    val onBulk: (List<TaskList>, RowAction) -> Unit,
+) {
+    val onAction: (TaskList, RowAction) -> Unit = { list, action -> onBulk(listOf(list), action) }
+}
 
 /**
  * The row actions of a screen that shows its messages in [snackbar], the same on every screen with
- * session or thread rows. Resolve waits until its Undo times out.
+ * session or thread rows. Mark as read goes out at once; Resolve waits until its Undo times out,
+ * with one Undo for a whole selection.
  */
 @Composable
 internal fun rememberRowActions(app: ClauderApp, snackbar: SnackbarHostState): RowActionHandler {
     var closing by remember { mutableStateOf(emptySet<String>()) }
     val scope = rememberCoroutineScope()
-    val resolveFailed = stringResource(R.string.resolve_failed)
-    val resolvedText = stringResource(R.string.resolved_done)
-    val undoText = stringResource(R.string.action_undo)
-    val onAction: (TaskList, RowAction) -> Unit = { list, action ->
-        when (action) {
-            RowAction.Close -> scope.launch {
-                closing = closing + list.key
+    val resources = LocalResources.current
+    val onBulk: (List<TaskList>, RowAction) -> Unit = { lists, action ->
+        if (lists.isNotEmpty()) when (action) {
+            RowAction.MarkRead -> scope.launch {
+                // One after the other: claude.ai has no call for several at once.
+                val failed = lists.count { !app.markRead(it.key) }
+                when {
+                    failed > 0 -> snackbar.showSnackbar(resources.getString(R.string.mark_read_failed))
+                    lists.size > 1 -> snackbar.showSnackbar(resources.getQuantityString(R.plurals.marked_read_count, lists.size, lists.size))
+                }
+            }
+            RowAction.Resolve -> scope.launch {
+                val keys = lists.map { it.key }
+                closing = closing + keys
                 // A new Undo replaces the one showing, which then goes ahead.
                 snackbar.currentSnackbarData?.dismiss()
+                val text = if (keys.size == 1) {
+                    resources.getString(R.string.resolved_done)
+                } else {
+                    resources.getQuantityString(R.plurals.resolved_count, keys.size, keys.size)
+                }
                 val result = try {
-                    snackbar.showSnackbar(resolvedText, actionLabel = undoText, duration = SnackbarDuration.Short)
+                    snackbar.showSnackbar(text, actionLabel = resources.getString(R.string.action_undo), duration = SnackbarDuration.Short)
                 } catch (e: CancellationException) {
-                    // The screen closed before the Undo timed out: resolve it anyway.
-                    app.scope.launch { app.resolveThread(list.key) }
+                    // The screen closed before the Undo timed out: resolve them anyway.
+                    app.scope.launch { keys.forEach { app.resolveThread(it) } }
                     throw e
                 }
-                if (result == SnackbarResult.Dismissed && !app.resolveThread(list.key)) {
-                    closing = closing - list.key
-                    snackbar.showSnackbar(resolveFailed)
+                if (result == SnackbarResult.Dismissed) {
+                    val failed = keys.filterNot { app.resolveThread(it) }
+                    closing = closing - keys.toSet()
+                    if (failed.isNotEmpty()) snackbar.showSnackbar(resources.getString(R.string.resolve_failed))
                 } else {
-                    closing = closing - list.key
+                    closing = closing - keys.toSet()
                 }
             }
         }
     }
-    return RowActionHandler(closing, onAction)
+    return RowActionHandler(closing, onBulk)
 }

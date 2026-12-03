@@ -103,6 +103,29 @@ object ClaudeAiSync {
     }
 
     /**
+     * Marks the thread or plain session behind the row [key] read on claude.ai, as the Claude app
+     * does when it is opened (see [ReadMarks]). Returns the snapshot with it read (to save and show),
+     * or null when claude.ai doesn't list it or refused.
+     */
+    suspend fun markRead(calls: ClaudeAiCalls, organization: String?, key: String): RemoteSnapshot? {
+        val current = snapshotFlow.value ?: return null
+        calls.organization = organization ?: current.organization
+        val sessionId = RemoteThreads.sessionIdOf(key)
+        val thread = RemoteThreads.threadFor(current, key)
+        if (thread != null) {
+            val answer = calls.get(ClaudeAi.Paths.threadMessages(thread.project.id, thread.id))
+            val last = if (answer.ok) ReadMarks.latestMessageId(answer.body, thread.id) else thread.id
+            if (!calls.post(ClaudeAi.Paths.markThreadRead(thread.project.id), ReadMarks.threadBody(thread.id, last)).ok) return null
+        } else {
+            if (sessionId == null || current.sessions.none { RemoteThreads.sameSession(it.id, sessionId) }) return null
+            val events = calls.get(ClaudeAi.Paths.sessionEvents(sessionId, 1))
+            val event = events.takeIf { it.ok }?.let { ReadMarks.latestEventId(it.body) } ?: return null
+            if (!calls.post(ClaudeAi.Paths.markSessionRead(sessionId), ReadMarks.sessionBody(event)).ok) return null
+        }
+        return snapshotFlow.updateAndGet { now -> now?.let { RemoteThreads.read(it, thread?.id, sessionId) } }
+    }
+
+    /**
      * One read, or null when claude.ai didn't answer the projects call for any organization. A
      * project keeps the threads read before when [RemoteThreads.keepsThreads] says nothing in it can
      * have changed; otherwise its thread list is read again.

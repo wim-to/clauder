@@ -715,3 +715,16 @@ on-phone logic to copy, and the inbox endpoints it reads (`v1/code/notifications
 (`AlertLedger`): a thread sounds when it first hands over to the person and again only after a real
 new turn (2 minutes of work in one go), a new permission request, being resolved, or 6 hours. All
 other posts are silent.
+
+## 2026-12-03: Buttons and multi-select instead of swipes; Mark as read is back
+
+Wim asked for Mark as read and Resolve as buttons on each row and on the Thread details page, with
+a selection (Select all, and per section) to act on many threads at once. Swipes are gone: they were
+hidden and did one thing. A long press now starts a selection, the usual Android pattern.
+The endpoint map (3 Dec) said never to call `mark_read`. That rule is about Clauder calling it on
+its own while it reads claude.ai, which would mark everything read. A button the person taps does
+what opening the thread in the Claude app does, so `has_unread` stays honest. The Claude app's code
+gives the real bodies: `thread_id` plus `last_read_message_id` for a thread ("thread read ack"),
+`event_id` for a session. PR #79 had guessed them without the message id, which is likely why it
+never seemed to work. Resolve already matched the app (`PATCH threads/{t}` with `resolved`). There
+is no bulk endpoint, so a selection sends one call per thread.
