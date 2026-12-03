@@ -133,8 +133,8 @@ push service.
   with the ones before (`RemoteThreads.changes`) and updates the notification of each session whose
   shown state changed, and cancels the ones that are gone. The first read after signing in is silent.
 - **Project chat replies** (`claudeai/ProjectChat`): each read also reads the project chat
-  (`timeline`) of every project whose `last_timeline_seq` changed, and alerts on the "Claude's
-  replies in project chats" channel when Claude posted a top-level message after the person's latest
+  (`timeline`) of every project whose `last_timeline_seq` changed, and alerts on the quiet "Updates"
+  channel when Claude posted a top-level message after the person's latest
   one there, newer than anything seen before and at most 2 hours old (cards without text don't
   count). Title: the project's name; text: the reply's start as plain text; tap: the project on
   claude.ai. One alert per project: only the first reply to a message sounds, later ones update it
@@ -157,7 +157,7 @@ push service.
   Update. "Alert when Claude waits" (`Settings.waitingAlerts`, backed up, on by default) can be
   turned off for people who rely on the Claude app's own notifications: a session that waits for
   you then goes on the quiet progress channel, still saying its status (or, in summary mode,
-  shows only in the summary) (`NotifyPrefs`, `NotificationPlan.alerts`). On Android 16 the summary's
+  shows only in the summary) (`NotifyPrefs`, `NotificationPlan.channel`). On Android 16 the summary's
   progress bar has one block per session (`SummaryBar`), waiting on you or working, each in its own
   colour (`res/values*/colors.xml`), with a dot at how far that session is. Its status bar chip
   (`Chip`) reads "1 waiting on you" when any thread is in Waiting on you, else "1 ready for review",
@@ -168,13 +168,22 @@ push service.
   session, what Claude is on or asks; for the summary, the sessions' projects (else repository, else
   thread title) in the blocks' order, each once with "x2" when it has several sessions (or, with one
   session, what that session is doing), with the steps done as sub text.
-- **Waiting alert:** "Waiting on you" uses its own channel (`waiting`, default importance), so it
-  can alert while progress stays quiet. Settings opens that channel's system settings. Whether it
+- **Two kinds of alert:** `NotificationPlan.channel` sends a thread that needs an answer or a
+  permission (Needs you, Requires action) to "Waiting on you" (`waiting`, default importance), and
+  one that only has a result for you (Ready for review, the `review_ready` bucket) to "Updates"
+  (`updates`, low importance: in the shade, no sound), as are project chat replies. So there is one
+  channel for needs-action and one for FYI, and Settings opens either one's system settings. They
+  also look different: needs-action is titled "Claude needs your input/permission", tinted in the
+  "waiting on you" colour and has an Answer button; FYI keeps the thread's title with "Ready for
+  review" in the header, is tinted grey and has no Answer button. A new reply in a thread that is
+  Ready for review (its `last_reply_at` moved, `AlertLedger.newReply`) posts its Updates notification
+  again, also after it was swiped away; plain sessions, which have no reply time, don't count.
+  The old "Claude's replies in project chats" channel (`chat_replies`) is deleted. Whether it
   sounds is decided per thread by `AlertLedger`, which remembers (device-only, `alert_marks` in the
   claude.ai sign-in store) the status each thread last alerted with and since when it works. A
   thread sounds when it first waits on you (Needs you, Requires action or Ready for review), and
-  again only after it worked for 2 minutes in one go (a real new turn), when it asks for a
-  permission it didn't ask before, after it was resolved, or 6 hours after its last alert. Short
+  again only after it worked for 2 minutes in one go (a real new turn), when it waits more urgently
+  than when it last alerted (a question after a result, a permission after either), after it was resolved, or 6 hours after its last alert. Short
   wakes that go Working and back, idle flaps, a new reply in a waiting thread and a switch between
   waiting statuses update the notification silently. Every other post is silent too
   (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped

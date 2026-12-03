@@ -11,8 +11,8 @@
     <string name="channel_progress_description">Progreso en directo de cada sesión de Claude</string>
     <string name="channel_waiting">Te está esperando</string>
     <string name="channel_waiting_description">Cuando Claude se detiene y espera tu respuesta</string>
-    <string name="channel_replies">Respuestas de Claude en los chats de proyecto</string>
-    <string name="channel_replies_description">Cuando Claude te responde en el chat de un proyecto</string>
+    <string name="channel_updates">Novedades</string>
+    <string name="channel_updates_description">Resultados y respuestas que no necesitan nada de ti ahora mismo. Sin sonido, salvo que elijas uno.</string>
     <string name="channel_prs">Pull requests</string>
     <string name="channel_prs_description">Cuando la CI falla en una pull request de Claude o se fusiona</string>
     <string name="chat_reply_label">Chat del proyecto</string>
@@ -64,6 +64,8 @@
     <string name="waiting_alert_body">Elige el sonido, la vibración y la ventana emergente de «Te está esperando».</string>
     <string name="waiting_alert_setting_summary">Desactívalo si la app de Claude ya te avisa. El progreso sigue a la vista.</string>
     <string name="action_change_alert">Cambiar aviso</string>
+    <string name="action_change_updates">Cambiar novedades</string>
+    <string name="updates_setting_body">Los resultados para revisar y las respuestas en los chats de proyecto llegan aquí sin sonido. Ponles uno aquí si quieres.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d sesión inactiva</item>
         <item quantity="other">%d sesiones inactivas</item>
