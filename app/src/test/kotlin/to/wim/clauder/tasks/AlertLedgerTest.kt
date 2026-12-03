@@ -66,15 +66,37 @@ class AlertLedgerTest {
     }
 
     @Test
-    fun `switching between waiting statuses stays quiet, except for a new permission`() {
+    fun `a wait alerts again only when it gets more urgent`() {
         val result = sounds(
             working to 0,
             review to 5 * minute,
             row(ThreadStatus.NeedsYou, "Which one?") to 6 * minute,
             row(ThreadStatus.RequiresAction, "Allow git push?") to 7 * minute,
             row(ThreadStatus.RequiresAction, "Allow git push?") to 8 * minute,
+            row(ThreadStatus.NeedsYou, "Which one?") to 9 * minute,
+            review to 10 * minute,
         )
-        assertEquals(listOf(false, true, false, true, false), result)
+        assertEquals(listOf(false, true, true, true, false, false, false), result)
+    }
+
+    @Test
+    fun `a question after a result alerts even though the result already did`() {
+        val result = sounds(working to 0, review to 5 * minute, working to 6 * minute, row(ThreadStatus.NeedsYou, "Which one?") to 6 * minute + 20_000)
+        assertEquals(listOf(false, true, false, true), result)
+    }
+
+    @Test
+    fun `a new reply to review is one with a later reply time`() {
+        val later = review.copy(updatedAt = "2026-12-03T10:05:00Z")
+        assertTrue(AlertLedger.newReply(review, later))
+        assertTrue(AlertLedger.newReply(working, later))
+        assertFalse(AlertLedger.newReply(review, review))
+        assertFalse(AlertLedger.newReply(null, later))
+        // Only a result to review: a question is the urgent channel's, decided by decide().
+        assertFalse(AlertLedger.newReply(review, row(ThreadStatus.NeedsYou).copy(updatedAt = "2026-12-03T10:05:00Z")))
+        // A plain session's time is its last event, not a reply.
+        val session = later.copy(key = "claudeai:session:s1")
+        assertFalse(AlertLedger.newReply(review.copy(key = "claudeai:session:s1"), session))
     }
 
     @Test

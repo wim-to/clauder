@@ -754,3 +754,17 @@ files, which every thread can read. Notes are stored in the backed-up DataStore;
 last stays on the phone. Writing to claude.ai without a tap is fine here because it only ever
 rewrites this one file, with the person's own notes, after they change them. Project memory was
 ruled out: the phone can't reach it.
+
+## 2026-12-03: Two alert channels, needs-action and FYI
+
+Wim asked for a channel for replies that don't need him right away. Android channels live in the
+app, so no endpoint is needed; the split follows claude.ai's own statuses. Needs you
+(`thread_status` needs_input, an open decision) and Requires action (`worker_status`
+requires_action) stay on "Waiting on you" with a sound. Ready for review (`status_bucket`
+review_ready) and project chat replies go on a new low-importance "Updates" channel, which replaced
+the project chat replies channel (Wim's choice, so there are two: urgent and FYI). Wim also wanted
+the difference visible in the notification itself, so FYI ones keep the thread's title with "Ready
+for review" in the header, a grey tint and no Answer button. Because a result now alerts quietly,
+`AlertLedger` lets a wait that gets more urgent (a question after a result) sound again; before,
+only a new permission did. A new reply while a thread is Ready for review shows up again on Updates,
+decided by `last_reply_at`, the thread's own reply time.

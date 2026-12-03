@@ -174,6 +174,12 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
                     onClick = { context.startActivity(TaskNotifier.waitingChannelSettings(context)) },
                 )
             }
+            SettingItem(
+                title = stringResource(R.string.action_change_updates),
+                summary = stringResource(R.string.updates_setting_body),
+                trailing = R.drawable.ic_open_in_new,
+                onClick = { context.startActivity(TaskNotifier.updatesChannelSettings(context)) },
+            )
         }
     }
 }

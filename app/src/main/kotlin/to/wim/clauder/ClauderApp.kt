@@ -198,7 +198,9 @@ class ClauderApp : Application() {
         changes.shown.forEach { (previous, list) ->
             val (sound, mark) = AlertLedger.decide(previous, list, marks[list.key], now)
             marks[list.key] = mark
-            TaskNotifier.apply(this, list, board, muted, prefs, alert = before != null && sound)
+            // A new reply to a result shows up again on the quiet "Updates" channel.
+            val reply = prefs.waitingAlerts && AlertLedger.newReply(previous, list)
+            TaskNotifier.apply(this, list, board, muted, prefs, alert = before != null && (sound || reply))
         }
         claudeAiLogin.saveAlertMarks(AlertLedger.prune(marks, now))
         Widgets.updateTasks(this)
