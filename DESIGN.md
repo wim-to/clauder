@@ -261,8 +261,8 @@ app apart from their package (and `R` import) lines. Copy a change to the other 
   segments are steps done, the current one pulses, a centre dot means it waits for you and a check
   that it is done. It always sits beside the state in words. It matches the segmented Live Update
   notification.
-- **Navigation:** a bottom navigation bar with Sessions and Projects. Settings, sign-in, a
-  thread's details and a project's threads are child pages. Sessions are list rows (ring, serif
+- **Navigation:** a bottom navigation bar with Sessions, Projects and Notes. Settings, sign-in, a
+  thread's details, a project's threads and a note are child pages. Sessions are list rows (ring, serif
   title, sans meta line, an open-in-Claude button at the end) in sections named as in the Claude
   app, with sans labels: Waiting on you (in the primary colour), Working (one `surfaceContainerLow`
   panel with 24dp corners and a slow glow), Ready for review, Failed (in the error colour), Idle and
@@ -271,3 +271,7 @@ app apart from their package (and `R` import) lines. Copy a change to the other 
   Waiting on you, Working and Ready for review with the ring on every thread, the same card colour (`surfaceContainerLow`,
   because terracotta text on `surfaceVariant` misses WCAG AA), a serif header with a refresh
   button, and a 2×2 widget with the two counts.
+- **Notes:** list rows with a serif title and two lines of text, loose notes first, then a section
+  per project (sans label in the primary colour, with a line on whether Claude's copy is up to
+  date). Filter chips above, an extended FAB "New note". A note's page has a project chip, a serif
+  title field and the text, saved as you type; Delete asks first.

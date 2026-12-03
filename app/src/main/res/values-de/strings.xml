@@ -213,4 +213,23 @@
         <item quantity="one">%d als gelesen markiert</item>
         <item quantity="other">%d als gelesen markiert</item>
     </plurals>
+    <string name="nav_notes">Notizen</string>
+    <string name="notes_new">Neue Notiz</string>
+    <string name="notes_filter_all">Alle</string>
+    <string name="notes_loose">Lose</string>
+    <string name="notes_empty_title">Noch keine Notizen</string>
+    <string name="notes_empty_body">Schreib auf, worum du dich später kümmern willst. Notizen in einem Projekt landen in einer Datei, die Claude in diesem Projekt lesen kann.</string>
+    <string name="note_title_hint">Titel</string>
+    <string name="note_body_hint">Notiz</string>
+    <string name="note_project">Projekt</string>
+    <string name="note_untitled">Ohne Titel</string>
+    <string name="action_delete">Löschen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="note_delete_title">Diese Notiz löschen?</string>
+    <string name="note_loose_hint">Nur auf diesem Handy. Wähl ein Projekt, damit Claude sie lesen kann.</string>
+    <string name="note_project_hint">Claude kann das in der Projektdatei clauder-notes.md lesen.</string>
+    <string name="notes_claude_reads">Claude kann sie in clauder-notes.md lesen</string>
+    <string name="notes_claude_pending">Claudes Kopie wird aktualisiert…</string>
+    <string name="notes_claude_failed">Claudes Kopie wurde nicht aktualisiert: %1$s</string>
+    <string name="notes_claude_signed_out">Melde dich bei claude.ai an, damit Claude sie lesen kann</string>
 </resources>

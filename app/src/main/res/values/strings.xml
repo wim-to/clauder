@@ -220,4 +220,23 @@
         <item quantity="one">%d marked as read</item>
         <item quantity="other">%d marked as read</item>
     </plurals>
+    <string name="nav_notes">Notes</string>
+    <string name="notes_new">New note</string>
+    <string name="notes_filter_all">All</string>
+    <string name="notes_loose">Loose</string>
+    <string name="notes_empty_title">No notes yet</string>
+    <string name="notes_empty_body">Write down what you want to follow up on later. Notes in a project go into a file Claude can read in that project.</string>
+    <string name="note_title_hint">Title</string>
+    <string name="note_body_hint">Note</string>
+    <string name="note_project">Project</string>
+    <string name="note_untitled">Untitled</string>
+    <string name="action_delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="note_delete_title">Delete this note?</string>
+    <string name="note_loose_hint">Only on this phone. Pick a project so Claude can read it.</string>
+    <string name="note_project_hint">Claude can read this in the project\'s file clauder-notes.md.</string>
+    <string name="notes_claude_reads">Claude can read these in clauder-notes.md</string>
+    <string name="notes_claude_pending">Updating Claude\'s copy…</string>
+    <string name="notes_claude_failed">Claude\'s copy wasn\'t updated: %1$s</string>
+    <string name="notes_claude_signed_out">Sign in to claude.ai so Claude can read these</string>
 </resources>

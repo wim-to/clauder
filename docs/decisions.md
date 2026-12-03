@@ -728,3 +728,14 @@ gives the real bodies: `thread_id` plus `last_read_message_id` for a thread ("th
 `event_id` for a session. PR #79 had guessed them without the message id, which is likely why it
 never seemed to work. Resolve already matched the app (`PATCH threads/{t}` with `resolved`). There
 is no bulk endpoint, so a selection sends one call per thread.
+
+## 2026-12-03: Notes tab, read by Claude through a project file
+
+Wim asked for a third tab with notes to follow up on later, loose and per project, and for Claude
+to read them if possible. The Claude app has three ways to hand text to Claude: post to the project
+chat, a composer draft, and the project's files. Wim chose only the file, kept up to date by
+Clauder on its own, without a tap. So each project with notes gets `clauder-notes.md` in its project
+files, which every thread can read. Notes are stored in the backed-up DataStore; which file went up
+last stays on the phone. Writing to claude.ai without a tap is fine here because it only ever
+rewrites this one file, with the person's own notes, after they change them. Project memory was
+ruled out: the phone can't reach it.

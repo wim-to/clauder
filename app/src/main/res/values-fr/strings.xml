@@ -227,4 +227,23 @@
         <item quantity="other">%d marqués comme lus</item>
         <item quantity="many">%d marqués comme lus</item>
     </plurals>
+    <string name="nav_notes">Notes</string>
+    <string name="notes_new">Nouvelle note</string>
+    <string name="notes_filter_all">Toutes</string>
+    <string name="notes_loose">Libres</string>
+    <string name="notes_empty_title">Aucune note</string>
+    <string name="notes_empty_body">Notez ce que vous voulez reprendre plus tard. Les notes d’un projet vont dans un fichier que Claude peut lire dans ce projet.</string>
+    <string name="note_title_hint">Titre</string>
+    <string name="note_body_hint">Note</string>
+    <string name="note_project">Projet</string>
+    <string name="note_untitled">Sans titre</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="cancel">Annuler</string>
+    <string name="note_delete_title">Supprimer cette note ?</string>
+    <string name="note_loose_hint">Uniquement sur ce téléphone. Choisissez un projet pour que Claude puisse la lire.</string>
+    <string name="note_project_hint">Claude peut la lire dans le fichier clauder-notes.md du projet.</string>
+    <string name="notes_claude_reads">Claude peut les lire dans clauder-notes.md</string>
+    <string name="notes_claude_pending">Mise à jour de la copie de Claude…</string>
+    <string name="notes_claude_failed">La copie de Claude n’a pas été mise à jour : %1$s</string>
+    <string name="notes_claude_signed_out">Connectez-vous à claude.ai pour que Claude puisse les lire</string>
 </resources>
