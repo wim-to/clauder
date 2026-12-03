@@ -2,28 +2,12 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
-## 2026-12-03: Project marks shared with the Assistant app
+## 2026-12-03: Assistant integration removed again
 
-Wim wanted Assistant's widget to show exactly the same per-project dots and indicators as
-claude.ai's projects page. The status provider now also has a `projects` path: one row per project
-(name, id, icon, colour, last activity, link, waiting and working counts, unread) with the mark
-already decided by Clauder (`SharedProject.markOf`: waiting count, else working spinner, else unread
-dot, else none, claude.ai's own order), so both apps can never disagree on it. This shares project
-names with Assistant, which the first version left out; it stays on the phone and behind the
-signature permission. Rejected: letting Assistant work out the mark from the counts (two copies of
-the rule), and sharing thread titles (not needed for the marks).
-
-## 2026-12-03: Status counts shared with the Assistant app
-
-Wim wanted Assistant's widget (his app launcher for AI assistants, wimvdon/assistant) to show a
-Clauder status row while Clauder keeps doing all the reading of claude.ai. Clauder now has a
-read-only content provider (`share/StatusProvider`) with three counts: Waiting on you, Working and
-Ready for review, the same numbers as the status widget and the tile (muted sessions left out). No
-titles, names or ids. It is protected by a signature permission, so only apps signed with Clauder's
-own key (Wim's apps) can read it. When the counts change, Clauder sends Assistant a broadcast with no
-data in it, and Assistant reads the provider again. Rejected: putting Clauder's widget inside
-Assistant's (Android widgets can't host other widgets), and a full sessions list in Assistant (two
-widgets doing the same job).
+Wim decided to take out the status sharing with the Assistant app (PR #97, 0.4.13) and the
+per-project marks that followed it (PR #99, 0.4.14). The `share/` content provider, its
+permission and manifest entries, the tests, `docs/shared-status.md` and the PRIVACY.md wording
+are gone, so no other app can read Clauder's counts or marks any more.
 
 ## 2026-12-03: Emulator tests, started by hand when a change needs them
 
