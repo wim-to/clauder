@@ -138,6 +138,8 @@
     <string name="claude_ai_sync_note">Finché una sessione lavora o ti aspetta, Clauder segue claude.ai in diretta, ogni 15 secondi, con una notifica silenziosa. Altrimenti controlla circa ogni 15 minuti. Ti avvisa quando Claude ti risponde in una chat di progetto.</string>
     <string name="action_test_claude_ai">Prova</string>
     <string name="action_sign_out">Esci</string>
+    <string name="sign_out_title">Uscire da claude.ai?</string>
+    <string name="sign_out_body">Clauder dimentica il tuo accesso e ciò che ha letto su claude.ai. Le tue note restano su questo telefono.</string>
     <string name="claude_ai_testing">Prova in corso, circa 20 secondi…</string>
     <string name="claude_ai_unreadable">L’accesso non è più leggibile su questo telefono. Esci e collegati di nuovo.</string>
     <string name="claude_ai_report_help">Copia questo resoconto nel thread di Claude che lo ha chiesto. Contiene solo nomi di campi, conteggi e codici di stato.</string>
@@ -258,8 +260,9 @@
     <string name="tab_threads">Thread</string>
     <string name="tab_library">Libreria</string>
     <string name="tab_prs">PRs</string>
-    <string name="library_empty">Ancora nulla di consegnato. File, link e artefatti dei thread compaiono qui.</string>
-    <string name="prs_empty">Ancora nessuna pull request.</string>
+    <string name="library_empty">Ancora nulla di consegnato</string>
+    <string name="library_empty_body">File, link e artefatti dei thread compaiono qui.</string>
+    <string name="prs_empty">Ancora nessuna pull request</string>
     <string name="decision_recommended">Consigliato</string>
     <string name="action_answer_in_claude">Rispondi in Claude</string>
     <plurals name="outputs_count">

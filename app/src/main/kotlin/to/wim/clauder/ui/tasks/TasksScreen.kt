@@ -31,20 +31,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
@@ -52,6 +49,7 @@ import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.RemoteThreads
+import to.wim.clauder.tasks.ReadState
 import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.SessionsLayout
@@ -59,6 +57,7 @@ import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.RoundIconButton
 import to.wim.clauder.ui.theme.SheetScaffold
 import to.wim.clauder.ui.theme.readableWidth
+import to.wim.clauder.ui.theme.rememberReducedMotion
 
 /**
  * The Sessions tab, in the Claude app's style: a large serif title over a rounded sheet, then one
@@ -68,13 +67,14 @@ import to.wim.clauder.ui.theme.readableWidth
  * open it in the Claude app. A long press starts a selection.
  *
  * [resolveRequest] is a thread the details page asked to resolve: it goes through the same Undo
- * as a row's Resolve, then [onResolveHandled] clears it.
+ * as a row's Resolve, then [onResolveHandled] clears it. [firstReadDone] says the read started
+ * when the app opened has finished, so a missing answer shows as an error.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
     app: ClauderApp,
-    resumes: Int,
+    firstReadDone: Boolean,
     onOpenSettings: () -> Unit,
     onOpenThread: (String) -> Unit,
     onSignIn: () -> Unit,
@@ -105,15 +105,7 @@ fun TasksScreen(
         sessions.firstOrNull { it.key == key }?.let { onAction(it, RowAction.Resolve) }
         onResolveHandled()
     }
-    // Whether the first read since the screen opened has finished, so an empty answer can show as
-    // an error instead of placeholders forever.
-    var firstReadDone by rememberSaveable { mutableStateOf(false) }
     val refreshing by ClaudeAiRefresh.running.collectAsState()
-
-    LaunchedEffect(resumes) {
-        ClaudeAiRefresh.run(app, now = false)
-        firstReadDone = true
-    }
 
     SheetScaffold(
         title = { Text(stringResource(R.string.tasks_title)) },
@@ -137,23 +129,17 @@ fun TasksScreen(
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
                 modifier = Modifier.fillMaxSize(),
             ) {
-                when {
-                    sessions.isNotEmpty() -> ThreadSections(
+                when (if (sessions.isNotEmpty()) null else ReadState.of(remote != null, firstReadDone, refreshing)) {
+                    null -> ThreadSections(
                         rows,
                         RowContext(selection, onOpenThread, onAction, showProject = true, muted = muted),
                         onToggleSection = folds::toggle,
                         onShowMore = folds::showAll,
                         contentPadding = padding,
                     )
-                    remote == null && (!firstReadDone || refreshing) -> SessionsLoading()
-                    remote == null -> EmptyState(
-                        icon = R.drawable.ic_cloud_off,
-                        title = stringResource(R.string.tasks_error_title),
-                        body = stringResource(R.string.tasks_error_body),
-                        actionLabel = stringResource(R.string.action_retry),
-                        onAction = { scope.launch { ClaudeAiRefresh.run(app) } },
-                    )
-                    else -> EmptyState(
+                    ReadState.Loading -> SessionsLoading()
+                    ReadState.Failed -> ReadFailedState { scope.launch { ClaudeAiRefresh.run(app) } }
+                    ReadState.Empty -> EmptyState(
                         icon = R.drawable.ic_inbox,
                         title = stringResource(R.string.tasks_empty_title),
                         body = stringResource(R.string.tasks_empty_body),
@@ -177,6 +163,18 @@ internal fun SignInState(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
     )
 }
 
+/** claude.ai didn't answer and there is nothing kept to show: what to check, and Retry. */
+@Composable
+internal fun ReadFailedState(onRetry: () -> Unit) {
+    EmptyState(
+        icon = R.drawable.ic_cloud_off,
+        title = stringResource(R.string.tasks_error_title),
+        body = stringResource(R.string.tasks_error_body),
+        actionLabel = stringResource(R.string.action_retry),
+        onAction = onRetry,
+    )
+}
+
 /** Reads claude.ai now. While a read runs, a small spinner takes the icon's place. */
 @Composable
 internal fun RefreshButton(refreshing: Boolean, onRefresh: () -> Unit) {
@@ -191,7 +189,8 @@ internal fun RefreshButton(refreshing: Boolean, onRefresh: () -> Unit) {
         modifier = Modifier.padding(horizontal = 4.dp),
     ) {
         if (refreshing) {
-            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            val loading = stringResource(R.string.loading)
+            CircularProgressIndicator(Modifier.size(20.dp).semantics { contentDescription = loading }, strokeWidth = 2.dp)
         } else {
             Icon(painterResource(R.drawable.ic_refresh), contentDescription = stringResource(R.string.action_refresh))
         }
@@ -244,11 +243,7 @@ private fun PlaceholderLine(fraction: Float, height: androidx.compose.ui.unit.Dp
 /** A slow fade between 0.5 and 1 for placeholders; 1 when the user turned animations off. */
 @Composable
 private fun placeholderAlpha(): Float {
-    val context = LocalContext.current
-    val reduced = remember {
-        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
-    if (reduced) return 1f
+    if (rememberReducedMotion()) return 1f
     val pulse by rememberInfiniteTransition(label = "placeholder").animateFloat(
         initialValue = 0.5f,
         targetValue = 1f,

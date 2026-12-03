@@ -1,6 +1,5 @@
 package to.wim.clauder.ui.tasks
 
-import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -10,23 +9,18 @@ import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import to.wim.clauder.ui.theme.rememberReducedMotion
 
 /** The shared loop for the glow behind running cards, 0..1. It stands still when the user turned
  * animations off (Settings, Accessibility, Remove animations). */
 @Composable
 fun rememberGlowPhase(): State<Float>? {
-    val context = LocalContext.current
-    val animates = remember(context) {
-        GlowMotion.animates(Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f))
-    }
-    if (!animates) return null
+    if (rememberReducedMotion()) return null
     return rememberInfiniteTransition(label = "runningGlow").animateFloat(
         initialValue = 0f,
         targetValue = 1f,

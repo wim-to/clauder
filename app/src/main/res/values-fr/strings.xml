@@ -138,6 +138,8 @@
     <string name="claude_ai_sync_note">Tant qu’une session travaille ou vous attend, Clauder suit claude.ai en direct, toutes les 15 secondes, avec une notification discrète. Sinon, il consulte environ toutes les 15 minutes. Vous êtes averti quand Claude vous répond dans une discussion de projet.</string>
     <string name="action_test_claude_ai">Tester</string>
     <string name="action_sign_out">Se déconnecter</string>
+    <string name="sign_out_title">Se déconnecter de claude.ai ?</string>
+    <string name="sign_out_body">Clauder oublie votre connexion et ce qu’il a lu sur claude.ai. Vos notes restent sur ce téléphone.</string>
     <string name="claude_ai_testing">Test en cours, environ 20 secondes…</string>
     <string name="claude_ai_unreadable">La connexion n’est plus lisible sur ce téléphone. Déconnectez-vous et connectez-vous à nouveau.</string>
     <string name="claude_ai_report_help">Copiez ce rapport dans le fil Claude qui l’a demandé. Il ne contient que des noms de champs, des nombres et des codes d’état.</string>
@@ -258,8 +260,9 @@
     <string name="tab_threads">Fils</string>
     <string name="tab_library">Bibliothèque</string>
     <string name="tab_prs">PRs</string>
-    <string name="library_empty">Rien de livré pour l’instant. Les fichiers, liens et artefacts des fils apparaissent ici.</string>
-    <string name="prs_empty">Aucune pull request pour l’instant.</string>
+    <string name="library_empty">Rien de livré pour l’instant</string>
+    <string name="library_empty_body">Les fichiers, liens et artefacts des fils apparaissent ici.</string>
+    <string name="prs_empty">Aucune pull request pour l’instant</string>
     <string name="decision_recommended">Recommandé</string>
     <string name="action_answer_in_claude">Répondre dans Claude</string>
     <plurals name="outputs_count">

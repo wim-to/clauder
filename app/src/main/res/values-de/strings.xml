@@ -130,6 +130,8 @@
     <string name="claude_ai_sync_note">Solange eine Sitzung arbeitet oder auf dich wartet, verfolgt Clauder claude.ai live, alle 15 Sekunden, mit einer stillen Benachrichtigung. Sonst schaut es etwa alle 15 Minuten nach. Du bekommst eine Benachrichtigung, wenn Claude dir in einem Projektchat antwortet.</string>
     <string name="action_test_claude_ai">Testen</string>
     <string name="action_sign_out">Abmelden</string>
+    <string name="sign_out_title">Von claude.ai abmelden?</string>
+    <string name="sign_out_body">Clauder vergisst deine Anmeldung und was es von claude.ai gelesen hat. Deine Notizen bleiben auf diesem Telefon.</string>
     <string name="claude_ai_testing">Wird getestet, das dauert etwa 20 Sekunden…</string>
     <string name="claude_ai_unreadable">Die Anmeldung lässt sich auf diesem Telefon nicht mehr lesen. Melde dich ab und verbinde dich neu.</string>
     <string name="claude_ai_report_help">Kopiere diesen Bericht in den Claude-Thread, der danach gefragt hat. Er enthält nur Feldnamen, Anzahlen und Statuscodes.</string>
@@ -244,8 +246,9 @@
     <string name="tab_threads">Threads</string>
     <string name="tab_library">Bibliothek</string>
     <string name="tab_prs">PRs</string>
-    <string name="library_empty">Noch nichts geliefert. Dateien, Links und Artefakte aus Threads erscheinen hier.</string>
-    <string name="prs_empty">Noch keine Pull-Requests.</string>
+    <string name="library_empty">Noch nichts geliefert</string>
+    <string name="library_empty_body">Dateien, Links und Artefakte aus Threads erscheinen hier.</string>
+    <string name="prs_empty">Noch keine Pull-Requests</string>
     <string name="decision_recommended">Empfohlen</string>
     <string name="action_answer_in_claude">In Claude antworten</string>
     <plurals name="outputs_count">

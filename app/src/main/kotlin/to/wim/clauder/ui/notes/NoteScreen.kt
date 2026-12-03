@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import to.wim.clauder.ui.tasks.rowTitleStyle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -266,7 +265,7 @@ private fun ProjectPicker(
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
         ) {
-            Text(stringResource(R.string.note_pick_project), style = rowTitleStyle.copy(fontSize = 22.sp), modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.note_pick_project), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             Text(
                 stringResource(R.string.note_pick_project_order),
                 style = MaterialTheme.typography.bodySmall,

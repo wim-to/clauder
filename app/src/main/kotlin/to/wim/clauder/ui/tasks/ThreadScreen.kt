@@ -1,6 +1,7 @@
 package to.wim.clauder.ui.tasks
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,20 +17,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,10 +49,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
+import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.links.ClaudeApp
+import to.wim.clauder.tasks.Decision
 import to.wim.clauder.tasks.MuteList
+import to.wim.clauder.tasks.ProjectLook
+import to.wim.clauder.tasks.ReadState
 import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.SessionState
@@ -62,20 +65,17 @@ import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.SheetScaffold
-import to.wim.clauder.tasks.Decision
-import to.wim.clauder.tasks.ProjectLook
-import androidx.compose.foundation.border
-import androidx.compose.material3.TopAppBarDefaults
 import to.wim.clauder.ui.theme.readableWidth
 
 /**
  * One thread in full: its ring and state, what Claude asks with the buttons to answer it, the
  * steps, what the thread delivered (pull request, runs, pages) and its model and usage. Resolve
- * goes back to Sessions through [onResolve], which offers Undo there.
+ * goes back to Sessions through [onResolve], which offers Undo there. Until claude.ai has been read
+ * ([firstReadDone]) a thread that isn't known yet shows placeholders, not "Thread not found".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (String) -> Unit) {
+fun ThreadScreen(app: ClauderApp, key: String, firstReadDone: Boolean, onBack: () -> Unit, onResolve: (String) -> Unit) {
     val context = LocalContext.current
     val remote by ClaudeAiSync.snapshot.collectAsState()
     val now by produceState(System.currentTimeMillis()) {
@@ -89,6 +89,7 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
     val muted by app.store.muted.collectAsState(emptySet())
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    val refreshing by ClaudeAiRefresh.running.collectAsState()
 
     SheetScaffold(
         title = { if (list != null) ProjectTitle(list) },
@@ -105,11 +106,15 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
         },
     ) { padding ->
         if (list == null) {
-            EmptyState(
-                icon = R.drawable.ic_inbox,
-                title = stringResource(R.string.thread_gone_title),
-                body = stringResource(R.string.thread_gone_body),
-            )
+            when (ReadState.of(remote != null, firstReadDone, refreshing)) {
+                ReadState.Loading -> SessionsLoading(rows = 2)
+                ReadState.Failed -> ReadFailedState { scope.launch { ClaudeAiRefresh.run(app) } }
+                ReadState.Empty -> EmptyState(
+                    icon = R.drawable.ic_inbox,
+                    title = stringResource(R.string.thread_gone_title),
+                    body = stringResource(R.string.thread_gone_body),
+                )
+            }
             return@SheetScaffold
         }
         Column(
@@ -283,7 +288,7 @@ private fun AskCard(list: TaskList, onAnswer: () -> Unit) {
         Text(stringResource(R.string.thread_claude_asks), style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
         val ask = list.need ?: list.summary ?: stringResource(statusLabelRes(list))
         Text(ask, style = MaterialTheme.typography.bodyLarge, color = colors.onPrimaryContainer)
-        Button(onClick = onAnswer) { Text(stringResource(R.string.action_answer)) }
+        Button(onClick = onAnswer) { Text(stringResource(R.string.action_answer_in_claude)) }
     }
 }
 

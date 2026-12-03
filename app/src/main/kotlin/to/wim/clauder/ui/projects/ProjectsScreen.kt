@@ -60,11 +60,13 @@ import to.wim.clauder.ui.notes.NewNoteFab
 import to.wim.clauder.ui.notes.noteItems
 import to.wim.clauder.ui.notes.rememberNoteStatus
 import to.wim.clauder.tasks.ProjectLibrary
+import to.wim.clauder.tasks.ReadState
 import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.SessionsLayout
 import to.wim.clauder.ui.tasks.InfoTag
 import to.wim.clauder.ui.tasks.ProjectBadge
+import to.wim.clauder.ui.tasks.ReadFailedState
 import to.wim.clauder.ui.tasks.RefreshButton
 import to.wim.clauder.ui.tasks.RowContext
 import to.wim.clauder.ui.tasks.SelectionTopBar
@@ -87,11 +89,13 @@ import to.wim.clauder.ui.theme.readableWidth
 
 /** Every claude.ai project of the last week, each with the icon and colour picked for it in
  * claude.ai: what waits for you, what runs, how many threads are open, how many notes it has and
- * when it last changed. A tap opens the project's page; the FAB starts a new note. */
+ * when it last changed. A tap opens the project's page; the button at a row's end starts a note in
+ * it. [firstReadDone] says the read started when the app opened has finished. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectsScreen(
     app: ClauderApp,
+    firstReadDone: Boolean,
     onOpenProject: (String) -> Unit,
     onNewNote: (projectId: String) -> Unit,
     onOpenSettings: () -> Unit,
@@ -124,16 +128,17 @@ fun ProjectsScreen(
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
                 modifier = Modifier.fillMaxSize(),
             ) {
-                when {
-                    projects.isNotEmpty() -> LazyColumn(
+                when (if (projects.isNotEmpty()) null else ReadState.of(remote != null, firstReadDone, refreshing)) {
+                    null -> LazyColumn(
                         Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + padding.calculateBottomPadding()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         items(projects, key = { it.id }) { ProjectRow(it, noteCounts[it.id] ?: 0, now, onClick = { onOpenProject(it.id) }, onAddNote = { onNewNote(it.id) }) }
                     }
-                    remote == null -> SessionsLoading()
-                    else -> EmptyState(
+                    ReadState.Loading -> SessionsLoading()
+                    ReadState.Failed -> ReadFailedState { scope.launch { ClaudeAiRefresh.run(app) } }
+                    ReadState.Empty -> EmptyState(
                         icon = R.drawable.ic_folder_outlined,
                         title = stringResource(R.string.projects_empty_title),
                         body = stringResource(R.string.projects_empty_body),
@@ -228,6 +233,7 @@ fun ProjectScreen(
     onOpenThread: (String) -> Unit,
     onOpenNote: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    firstReadDone: Boolean = true,
     resolveRequest: String? = null,
     onResolveHandled: () -> Unit = {},
 ) {
@@ -310,7 +316,11 @@ fun ProjectScreen(
             ) {
                 when (ProjectTab.entries[tab]) {
                     ProjectTab.Threads -> if (threads.isEmpty()) {
-                        EmptyState(icon = R.drawable.ic_inbox, title = stringResource(R.string.project_threads_empty))
+                        when (ReadState.of(remote != null, firstReadDone, refreshing)) {
+                            ReadState.Loading -> SessionsLoading()
+                            ReadState.Failed -> ReadFailedState { scope.launch { ClaudeAiRefresh.run(app) } }
+                            ReadState.Empty -> EmptyState(icon = R.drawable.ic_inbox, title = stringResource(R.string.project_threads_empty))
+                        }
                     } else {
                         ThreadSections(
                             rows,
@@ -340,7 +350,11 @@ fun ProjectScreen(
                         }
                     }
                     ProjectTab.Library -> if (outputs.isEmpty()) {
-                        EmptyState(icon = R.drawable.ic_output, title = stringResource(R.string.library_empty))
+                        EmptyState(
+                            icon = R.drawable.ic_output,
+                            title = stringResource(R.string.library_empty),
+                            body = stringResource(R.string.library_empty_body),
+                        )
                     } else {
                         LinkList(
                             outputs.map { LinkRow(it.link.title ?: stringResource(R.string.action_open_link), it.thread.title, it.link.url, it.thread.key) },

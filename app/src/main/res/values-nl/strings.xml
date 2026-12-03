@@ -130,6 +130,8 @@
     <string name="claude_ai_sync_note">Zolang een sessie werkt of op je wacht, volgt Clauder claude.ai live, elke 15 seconden, met een stille melding. Anders kijkt het ongeveer elke 15 minuten. Je krijgt een melding als Claude je antwoordt in een projectchat.</string>
     <string name="action_test_claude_ai">Testen</string>
     <string name="action_sign_out">Uitloggen</string>
+    <string name="sign_out_title">Uitloggen bij claude.ai?</string>
+    <string name="sign_out_body">Clauder vergeet je login en wat het van claude.ai las. Je notities blijven op deze telefoon.</string>
     <string name="claude_ai_testing">Bezig met testen, dat duurt zo’n 20 seconden…</string>
     <string name="claude_ai_unreadable">De login is op deze telefoon niet meer te lezen. Log uit en verbind opnieuw.</string>
     <string name="claude_ai_report_help">Kopieer dit verslag naar de Claude-thread die erom vroeg. Er staan alleen veldnamen, aantallen en statuscodes in.</string>
@@ -176,7 +178,7 @@
     <string name="thread_delivered">Uit deze thread</string>
     <string name="step_of">Stap %1$d van %2$d</string>
     <string name="thread_gone_title">Thread niet gevonden</string>
-    <string name="thread_gone_body">Misschien is hij afgehandeld of gearchiveerd op claude.ai.</string>
+    <string name="thread_gone_body">Misschien is hij opgelost of gearchiveerd op claude.ai.</string>
     <string name="widget_counts_title">Clauder-status</string>
     <string name="widget_counts_description">Wat op je wacht en wat bezig is, met een knop Nieuwe notitie</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
@@ -244,8 +246,9 @@
     <string name="tab_threads">Threads</string>
     <string name="tab_library">Bibliotheek</string>
     <string name="tab_prs">PR\'s</string>
-    <string name="library_empty">Nog niets opgeleverd. Bestanden, links en artefacten uit threads komen hier.</string>
-    <string name="prs_empty">Nog geen pull requests.</string>
+    <string name="library_empty">Nog niets opgeleverd</string>
+    <string name="library_empty_body">Bestanden, links en artefacten uit threads komen hier.</string>
+    <string name="prs_empty">Nog geen pull requests</string>
     <string name="decision_recommended">Aanbevolen</string>
     <string name="action_answer_in_claude">Antwoorden in Claude</string>
     <plurals name="outputs_count">
