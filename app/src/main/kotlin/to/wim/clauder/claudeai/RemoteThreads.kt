@@ -41,8 +41,6 @@ data class RemoteThread(
     val project: RemoteProject,
     val title: String?,
     val status: String,
-    val waitsOnPrompt: Boolean,
-    val anyWorking: Boolean,
     val sessionIds: List<String>,
     val updatedAt: String?,
     /** claude.ai's own flag: a reply in the thread the person hasn't seen yet. */
@@ -61,21 +59,19 @@ data class RemoteThread(
     val buckets: List<String> = emptyList(),
 ) {
     /**
-     * claude.ai's status for it, with `thread_status` as the main source (claude.ai's own values:
-     * idle, working, needs_input, resolved, archived). A bound session's bucket adds what the
-     * thread status leaves out: failed, and review_ready (a result waiting for the person). A
-     * bucket never overrules resolved, because claude.ai can leave one standing after that. An open
-     * decision card is a question for the person. Null for a thread status Clauder doesn't know (a
-     * new one, say).
+     * claude.ai's status for it, as the Claude app's thread chip shows it (see [ThreadStatus]):
+     * `thread_status`, plus the `status_bucket` of its bound sessions for what the thread status
+     * has no value for (blocked, review_ready). Resolved and archived come first, because claude.ai
+     * can leave a bucket standing after that. Null for a thread status Clauder doesn't know (a new
+     * one, say).
      */
     val apiStatus: ThreadStatus?
         get() = when {
             status == "resolved" -> ThreadStatus.Resolved
             status == "archived" -> ThreadStatus.Archived
             status == FAILED_BUCKET || FAILED_BUCKET in buckets -> ThreadStatus.Failed
-            status == "needs_input" || waitsOnPrompt -> ThreadStatus.NeedsYou
-            status == "working" || anyWorking -> ThreadStatus.Working
-            (openDecisions ?: 0) > 0 -> ThreadStatus.NeedsYou
+            status == "needs_input" || BLOCKED_BUCKET in buckets -> ThreadStatus.NeedsYou
+            status == "working" || WORKING_BUCKET in buckets -> ThreadStatus.Working
             REVIEW_BUCKET in buckets -> ThreadStatus.ReadyForReview
             status == "idle" -> ThreadStatus.Idle
             else -> null
@@ -86,6 +82,8 @@ data class RemoteThread(
 
     companion object {
         const val FAILED_BUCKET = "failed"
+        const val BLOCKED_BUCKET = "blocked"
+        const val WORKING_BUCKET = "working"
         const val REVIEW_BUCKET = "review_ready"
     }
 }
@@ -152,8 +150,6 @@ object RemoteThreads {
             project = project,
             title = sessions.firstNotNullOfOrNull { it.text("title") } ?: root.text("thread_preview"),
             status = root.text("thread_status") ?: sectionStatus ?: "",
-            waitsOnPrompt = root.optBoolean("thread_waits_on_live_prompt", false),
-            anyWorking = root.optBoolean("thread_any_session_working", false),
             sessionIds = sessions.mapNotNull { it.text("id") },
             updatedAt = root.text("last_reply_at") ?: root.text("created_at"),
             hasUnread = root.optBoolean("has_unread", false),
@@ -227,7 +223,7 @@ object RemoteThreads {
         val sessionById = sessions.associateBy { id(it.id) }
         val added = threads
             .map { t -> t to t.sessionIds.mapNotNull { sessionById[id(it)] } }
-            .map { (t, bound) -> Triple(t, bound, threadStatus(t, bound)) }
+            .map { (t, bound) -> Triple(t, bound, threadStatus(t)) }
             .filter { (_, _, status) -> shows(status ?: ThreadStatus.Idle, includeInactive) }
             .map { (t, bound, status) ->
                 val session = bound.firstOrNull()
@@ -267,26 +263,11 @@ object RemoteThreads {
         return (added + plain).sortedByDescending { millis(it.updatedAt) ?: 0 }
     }
 
-    /**
-     * The status a project thread's row shows: the thread's own ([RemoteThread.apiStatus]). Its
-     * [bound] sessions, from the session list, only add two things the thread root doesn't carry:
-     * a worker that waits on the person (`requires_action`, such as a permission), and background
-     * tasks that still run after the turn ended (claude.ai calls the thread idle then; see
-     * [RemoteSession.backgroundTasks]).
-     */
-    fun threadStatus(thread: RemoteThread, bound: List<RemoteSession>): ThreadStatus? {
-        val own = thread.apiStatus
-        return when {
-            own?.state == SessionState.Done || own?.state == SessionState.Ended -> own
-            bound.any { it.worker == RemoteSession.REQUIRES_ACTION } -> ThreadStatus.RequiresAction
-            own == ThreadStatus.NeedsYou || own == ThreadStatus.Working || own == ThreadStatus.ReadyForReview -> own
-            bound.any { it.runsInBackground } -> ThreadStatus.Working
-            else -> own
-        }
-    }
+    /** The status a project thread's row shows: the thread's own ([RemoteThread.apiStatus]). */
+    fun threadStatus(thread: RemoteThread): ThreadStatus? = thread.apiStatus
 
     /** The coarse state of [threadStatus]. */
-    fun threadState(thread: RemoteThread, bound: List<RemoteSession>): SessionState? = threadStatus(thread, bound)?.state
+    fun threadState(thread: RemoteThread): SessionState? = threadStatus(thread)?.state
 
     /** Whether a row with [status] is listed: one that waits or works always, any other but an
      * archived one only with [includeInactive]. */
@@ -377,8 +358,6 @@ object RemoteThreads {
                         .put("project", t.project.id)
                         .put("title", t.title ?: JSONObject.NULL)
                         .put("status", t.status)
-                        .put("waits", t.waitsOnPrompt)
-                        .put("working", t.anyWorking)
                         .put("sessions", JSONArray(t.sessionIds))
                         .put("updatedAt", t.updatedAt ?: JSONObject.NULL)
                         .put("unread", t.hasUnread)
@@ -416,8 +395,6 @@ object RemoteThreads {
                 project = project,
                 title = t.text("title"),
                 status = t.optString("status"),
-                waitsOnPrompt = t.optBoolean("waits"),
-                anyWorking = t.optBoolean("working"),
                 sessionIds = (0 until sessions.length()).map { sessions.optString(it) }.filter { it.isNotBlank() },
                 updatedAt = t.text("updatedAt"),
                 hasUnread = t.optBoolean("unread"),
@@ -523,7 +500,7 @@ object RemoteThreads {
     /** [snapshot] with [threadId] resolved, so the row shows Done before the next read confirms it. */
     fun resolved(snapshot: RemoteSnapshot, threadId: String): RemoteSnapshot = snapshot.copy(
         threads = snapshot.threads.map {
-            if (it.id == threadId) it.copy(status = "resolved", waitsOnPrompt = false, anyWorking = false) else it
+            if (it.id == threadId) it.copy(status = "resolved") else it
         },
     )
 

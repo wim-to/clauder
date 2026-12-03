@@ -42,7 +42,7 @@ screen with `uiautomator` (`scripts/emulator_ui.py`, tested in `scripts/tests/`)
 - notes: write one, turn the phone to landscape and back (the text stays), go back (it is listed),
   close and reopen the app (it is still there), Delete asks first (Cancel keeps it, Delete removes it);
 - the app-icon shortcuts New note and Sessions;
-- Settings: the sections, the "Alert when Claude waits" switch (it hides and shows "Change alert"),
+- Settings: the sections, the "Alert when Claude waits" switch, the "Notification channels" row,
   and the theme choice being stored;
 - dark mode, the largest font size (tabs, New note and Settings still reachable) and Dutch as the app's language;
 - no crash or freeze in the log, and the app still runs at the end.

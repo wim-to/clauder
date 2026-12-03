@@ -31,9 +31,8 @@ object ProjectOverview {
     /** Projects with a thread waiting for you first, then ones with work running, then by latest activity. */
     fun projects(snapshot: RemoteSnapshot?): List<Project> {
         snapshot ?: return emptyList()
-        val sessions = sessionsById(snapshot)
         return snapshot.projects.map { p ->
-            val states = snapshot.threads.filter { it.project.id == p.id }.map { statusOf(it, sessions).state }
+            val states = snapshot.threads.filter { it.project.id == p.id }.map { statusOf(it).state }
             Project(
                 id = p.id,
                 name = p.name,
@@ -59,12 +58,8 @@ object ProjectOverview {
     fun threads(snapshot: RemoteSnapshot?, projectId: String): List<TaskList> =
         RemoteThreads.rows(snapshot, includeInactive = true).filter { it.projectId == projectId }
 
-    private fun statusOf(thread: RemoteThread, sessions: Map<String, RemoteSession>): ThreadStatus =
-        RemoteThreads.threadStatus(thread, thread.sessionIds.mapNotNull { sessions[id(it)] }) ?: ThreadStatus.Idle
-
-    private fun sessionsById(snapshot: RemoteSnapshot) = snapshot.sessions.associateBy { id(it.id) }
-
-    private fun id(sessionId: String): String = sessionId.substringAfter('_')
+    private fun statusOf(thread: RemoteThread): ThreadStatus =
+        RemoteThreads.threadStatus(thread) ?: ThreadStatus.Idle
 
     private fun millis(text: String?): Long? = try {
         text?.let { java.time.Instant.parse(it).toEpochMilli() }

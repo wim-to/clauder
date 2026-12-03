@@ -15,7 +15,7 @@ class ProjectOverviewTest {
     private val asking = RemoteProject("chan_a", "Asking", "2026-11-30T09:00:00Z")
 
     private fun thread(id: String, project: RemoteProject, status: String, sessions: List<String> = emptyList(), at: String? = null, unread: Boolean = false, buckets: List<String> = emptyList()) =
-        RemoteThread(id, project, "Thread $id", status, waitsOnPrompt = false, anyWorking = false, sessionIds = sessions, updatedAt = at, hasUnread = unread, buckets = buckets)
+        RemoteThread(id, project, "Thread $id", status, sessionIds = sessions, updatedAt = at, hasUnread = unread, buckets = buckets)
 
     private val snapshot = RemoteSnapshot(
         threads = listOf(

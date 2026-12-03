@@ -283,12 +283,11 @@ check_text sections "Notifications" 10
 check_text sign-in "so Clauder can see the state of every thread"
 scroll_down
 check_text appearance "Appearance"
-# Turning the alert off hides the row that changes it; turning it on brings it back.
-check_text change-alert "Change alert"
+# The row to the notification channels (one per status) stays whether the alert is on or off.
+check_text channels "Notification channels"
 check_tap alerts-off "Alert when Claude waits" --contains
-check_gone change-alert-gone "Change alert"
+check_text channels-alerts-off "Notification channels"
 check_tap alerts-on "Alert when Claude waits" --contains
-check_text change-alert-back "Change alert"
 # The theme choice is stored (docs/architecture.md, "Backup").
 check_tap theme-dark "Dark" --contains
 sleep 1.5

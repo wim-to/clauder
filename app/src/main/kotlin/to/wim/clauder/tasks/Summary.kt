@@ -91,39 +91,59 @@ object NotificationPlan {
         return !prefs.summary || (prefs.waitingAlerts && list.state == SessionState.Waiting)
     }
 
-    /** The notification channels a session's notification can go on. */
-    enum class Channel {
-        /** "Waiting on you": Claude needs your input or a permission. It makes a sound. */
+    /**
+     * The notification channel of each claude.ai status: every status that gets a notification has
+     * a channel of its own, named with the Claude app's word for it, so its sound, vibration and
+     * pop-up can be set apart in the system settings. Needs you and Needs input make a sound, Ready
+     * for review shows without one, Working is the silent Live Update. Idle, failed, resolved,
+     * completed and archived threads get no notification of their own (as in the Claude app); should
+     * one ever be posted, it goes on [SUMMARY_CHANNEL].
+     */
+    fun channelId(status: ThreadStatus): String = when (status) {
+        ThreadStatus.NeedsYou -> "needs_you"
+        ThreadStatus.NeedsInput -> "needs_input"
+        ThreadStatus.ReadyForReview -> "ready_for_review"
+        ThreadStatus.Working -> "working"
+        else -> SUMMARY_CHANNEL
+    }
+
+    /** The statuses with a channel of their own, in the Sessions screen's order. */
+    val CHANNEL_STATUSES = listOf(ThreadStatus.NeedsYou, ThreadStatus.NeedsInput, ThreadStatus.ReadyForReview, ThreadStatus.Working)
+
+    /** The channel of the one notification for all sessions, and of the shade's bundles. */
+    const val SUMMARY_CHANNEL = "all_sessions"
+
+    /** How a session's notification looks and sounds. */
+    enum class Kind {
+        /** Claude needs your answer (Needs you, Needs input): a sound, the "waiting on you" colour
+         * and an Answer button. */
         Urgent,
 
-        /** "Updates": a result or reply that needs no answer right away (Ready for review). It
-         * shows up without a sound. */
+        /** A result that needs no answer right away (Ready for review): no sound, a quiet grey. */
         Quiet,
 
-        /** The silent progress channel, for everything else. */
+        /** Everything else, and every wait while "Alert when Claude waits" is off: silent. */
         Progress,
     }
 
-    /** How urgent claude.ai's [status] is: a permission (`requires_action`) above a question
-     * (`needs_input`, an open decision), above a result to review (`review_ready`), above the
-     * rest. A wait alerts again when it gets more urgent than the one that last alerted. */
+    /** How urgent claude.ai's [status] is: a question (Needs you, Needs input) above a result to
+     * review, above the rest. A wait alerts again when it gets more urgent than the one that last
+     * alerted. */
     fun urgency(status: ThreadStatus?): Int = when (status) {
-        ThreadStatus.RequiresAction -> 3
-        ThreadStatus.NeedsYou -> 2
+        ThreadStatus.NeedsYou, ThreadStatus.NeedsInput -> 2
         ThreadStatus.ReadyForReview -> 1
         else -> 0
     }
 
-    /** True when claude.ai's [status] asks the person to act now: Needs you or Requires action. */
-    fun urgent(status: ThreadStatus?): Boolean = urgency(status) >= urgency(ThreadStatus.NeedsYou)
+    /** True when claude.ai's [status] asks the person to act now: Needs you or Needs input. */
+    fun urgent(status: ThreadStatus?): Boolean = urgency(status) >= 2
 
-    /** The channel for a session with [status] (coarse) and [threadStatus] (claude.ai's own). A
-     * session that waits for you goes on "Waiting on you" when it needs an answer or permission, and
-     * on "Updates" when it only has a result for you; with the waiting alerts off, on neither. */
-    fun channel(status: LiveUpdate.Status, threadStatus: ThreadStatus, prefs: NotifyPrefs): Channel = when {
-        !prefs.waitingAlerts || status != LiveUpdate.Status.Waiting -> Channel.Progress
-        urgent(threadStatus) -> Channel.Urgent
-        else -> Channel.Quiet
+    /** The kind of a session's notification with [status] (coarse) and [threadStatus] (claude.ai's
+     * own). With the waiting alerts off, every one is silent. */
+    fun kind(status: LiveUpdate.Status, threadStatus: ThreadStatus, prefs: NotifyPrefs): Kind = when {
+        !prefs.waitingAlerts || status != LiveUpdate.Status.Waiting -> Kind.Progress
+        urgent(threadStatus) -> Kind.Urgent
+        else -> Kind.Quiet
     }
 }
 

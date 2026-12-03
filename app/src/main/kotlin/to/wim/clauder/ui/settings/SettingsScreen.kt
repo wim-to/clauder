@@ -166,19 +166,11 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
                 checked = settings.waitingAlerts,
                 onChange = { on -> scope.launch { app.store.setWaitingAlerts(on) } },
             )
-            if (settings.waitingAlerts) {
-                SettingItem(
-                    title = stringResource(R.string.action_change_alert),
-                    summary = stringResource(R.string.waiting_alert_body),
-                    trailing = R.drawable.ic_open_in_new,
-                    onClick = { context.startActivity(TaskNotifier.waitingChannelSettings(context)) },
-                )
-            }
             SettingItem(
-                title = stringResource(R.string.action_change_updates),
-                summary = stringResource(R.string.updates_setting_body),
+                title = stringResource(R.string.action_notification_channels),
+                summary = stringResource(R.string.notification_channels_body),
                 trailing = R.drawable.ic_open_in_new,
-                onClick = { context.startActivity(TaskNotifier.updatesChannelSettings(context)) },
+                onClick = { context.startActivity(TaskNotifier.channelSettings(context)) },
             )
         }
     }

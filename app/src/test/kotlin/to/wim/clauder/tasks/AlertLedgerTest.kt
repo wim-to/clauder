@@ -71,12 +71,11 @@ class AlertLedgerTest {
             working to 0,
             review to 5 * minute,
             row(ThreadStatus.NeedsYou, "Which one?") to 6 * minute,
-            row(ThreadStatus.RequiresAction, "Allow git push?") to 7 * minute,
-            row(ThreadStatus.RequiresAction, "Allow git push?") to 8 * minute,
+            row(ThreadStatus.NeedsYou, "Which one?") to 7 * minute,
+            review to 8 * minute,
             row(ThreadStatus.NeedsYou, "Which one?") to 9 * minute,
-            review to 10 * minute,
         )
-        assertEquals(listOf(false, true, true, true, false, false, false), result)
+        assertEquals(listOf(false, true, true, false, false, false), result)
     }
 
     @Test

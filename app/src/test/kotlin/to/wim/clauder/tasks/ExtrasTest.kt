@@ -87,19 +87,27 @@ class ExtrasTest {
     }
 
     @Test
-    fun `only a session that needs an answer or permission goes on the waiting channel`() {
+    fun `only a session that needs an answer alerts with a sound`() {
         val waiting = LiveUpdate.Status.Waiting
-        assertEquals(NotificationPlan.Channel.Urgent, NotificationPlan.channel(waiting, ThreadStatus.NeedsYou, NotifyPrefs()))
-        assertEquals(NotificationPlan.Channel.Urgent, NotificationPlan.channel(waiting, ThreadStatus.RequiresAction, NotifyPrefs()))
-        assertEquals(NotificationPlan.Channel.Progress, NotificationPlan.channel(waiting, ThreadStatus.NeedsYou, NotifyPrefs(waitingAlerts = false)))
-        assertEquals(NotificationPlan.Channel.Progress, NotificationPlan.channel(LiveUpdate.Status.Tasks, ThreadStatus.Working, NotifyPrefs()))
+        assertEquals(NotificationPlan.Kind.Urgent, NotificationPlan.kind(waiting, ThreadStatus.NeedsYou, NotifyPrefs()))
+        assertEquals(NotificationPlan.Kind.Urgent, NotificationPlan.kind(waiting, ThreadStatus.NeedsInput, NotifyPrefs()))
+        assertEquals(NotificationPlan.Kind.Progress, NotificationPlan.kind(waiting, ThreadStatus.NeedsYou, NotifyPrefs(waitingAlerts = false)))
+        assertEquals(NotificationPlan.Kind.Progress, NotificationPlan.kind(LiveUpdate.Status.Tasks, ThreadStatus.Working, NotifyPrefs()))
     }
 
     @Test
-    fun `a result to review goes on the quiet updates channel`() {
+    fun `every status that notifies has a channel of its own`() {
+        val ids = NotificationPlan.CHANNEL_STATUSES.map { NotificationPlan.channelId(it) }
+        assertEquals(listOf("needs_you", "needs_input", "ready_for_review", "working"), ids)
+        assertEquals(NotificationPlan.SUMMARY_CHANNEL, NotificationPlan.channelId(ThreadStatus.Idle))
+        assertEquals(NotificationPlan.SUMMARY_CHANNEL, NotificationPlan.channelId(ThreadStatus.Resolved))
+    }
+
+    @Test
+    fun `a result to review shows quietly`() {
         val waiting = LiveUpdate.Status.Waiting
-        assertEquals(NotificationPlan.Channel.Quiet, NotificationPlan.channel(waiting, ThreadStatus.ReadyForReview, NotifyPrefs()))
-        assertEquals(NotificationPlan.Channel.Progress, NotificationPlan.channel(waiting, ThreadStatus.ReadyForReview, NotifyPrefs(waitingAlerts = false)))
+        assertEquals(NotificationPlan.Kind.Quiet, NotificationPlan.kind(waiting, ThreadStatus.ReadyForReview, NotifyPrefs()))
+        assertEquals(NotificationPlan.Kind.Progress, NotificationPlan.kind(waiting, ThreadStatus.ReadyForReview, NotifyPrefs(waitingAlerts = false)))
         assertFalse(NotificationPlan.urgent(ThreadStatus.ReadyForReview))
         assertTrue(NotificationPlan.urgent(ThreadStatus.NeedsYou))
     }

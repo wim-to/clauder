@@ -819,3 +819,20 @@ for review" in the header, a grey tint and no Answer button. Because a result no
 `AlertLedger` lets a wait that gets more urgent (a question after a result) sound again; before,
 only a new permission did. A new reply while a thread is Ready for review shows up again on Updates,
 decided by `last_reply_at`, the thread's own reply time.
+
+## 2026-12-03: Statuses read literally, one notification channel per status
+
+Wim found the app still mixed its own logic into the states and asked to use the endpoints
+literally: the word Claude shows is the word Clauder shows, and each status gets its own
+notification channel. So a status now comes from one field: a project thread from `thread_status`
+plus its bound sessions' `status_bucket` on the thread root (for blocked, review_ready and failed,
+which the thread status has no value for), a plain session from its `status_bucket` alone. Dropped:
+Requires action (from `worker_status`), Paused (session `status`), Working from background tasks
+(`background_tasks_changed`, added on 2 Dec in PR #84; claude.ai calls such a session idle, and so
+does Clauder now), Working from a running worker or `thread_any_session_working`, and Needs you from
+an open decision or `thread_waits_on_live_prompt`. A plain session that waits is "Needs input", the
+Claude app's word in its session filter; a thread that waits is "Needs you", its thread chip.
+The two alert channels of the entry above ("Waiting on you" and "Updates") and the progress channel
+are replaced by Needs you, Needs input, Ready for review and Working, plus All sessions (summary),
+Project chat, Pull requests and Live connection. Needs-action still looks different from FYI (tint,
+title, Answer button).

@@ -14,30 +14,25 @@ push service.
   chat or overview) that does. A row's key always starts with `claudeai:` (`claudeai:<thread id>`, or
   `claudeai:session:<session id>` for a plain session). The Sessions screen also lists idle,
   failed, resolved and completed threads (`includeInactive`); archived ones never show.
-- **Status** (`tasks/ThreadStatus`): every row carries one status named after claude.ai's own values
-  and the Claude app's own words: Needs you (`needs_input`, `blocked`), Requires action
-  (`worker_status` `requires_action`), Ready for review (`review_ready`), Working, Idle, Paused
-  (session `status` paused), Failed, Resolved, Completed (bucket `completed`) and Archived. Each
-  status has a coarse `SessionState` and a Sessions screen section. The screens, the widgets, the
-  status bar chip, the summary and the notifications all read their words and grouping from it
-  (`statusLabelRes`, `sectionLabelRes`), so they always agree.
-- **States** (`tasks/SessionState`, `RemoteThread.state`, `RemoteSession.state`):
-  - A **thread** follows Wim's endpoint map of 3 Dec 2026, with `thread_status` from the timeline
-    as the main source: `resolved` is Done, `archived` is Ended, a bound session's `status_bucket`
-    `failed` is Ended, `needs_input` or a live prompt it waits on is Waiting (Needs you), `working` or
-    `thread_any_session_working` is Running, open decisions or a bound session's bucket
-    `review_ready` is Waiting, `idle` is Idle. A bucket never overrules `resolved` (claude.ai can
-    leave `blocked` standing after that). From the session list a thread only takes a
-    `worker_status` of `requires_action` (Waiting) and background tasks (Running, see below).
-  - A **plain session**: `status` archived or failed, or bucket failed, is Ended; `status_bucket`
-    blocked or review_ready, or `worker_status` requires_action, is Waiting; completed is Done;
-    working, or a running worker that is connected, is Running; anything else is Idle. A session whose latest `background_tasks_changed`
-    event (read from its events) still lists tasks, such as a test run started in the background,
-    is Running even when claude.ai calls it idle or completed, unless it waits for the person,
-    is archived or its connection closed. This applies to a thread's sessions too.
-  - The phone shows what claude.ai reports, literally: no guessing from silence or from the steps
-    (until 3 Dec 2026 a session silent for 12 hours showed as Idle, and an idle one with a step in
-    progress as Running).
+- **Status** (`tasks/ThreadStatus`): every row carries one status, read literally from one
+  claude.ai field and named with the word the Claude app itself shows for that value. The screens,
+  the widgets, the status bar chip, the summary, the notification channels and the alerts all read
+  their words and grouping from it (`statusLabelRes`, `sectionLabelRes`), so they always agree.
+  Clauder has no states of its own: nothing is guessed from silence, the steps, the worker, the
+  connection or background tasks (since 3 Dec 2026; before, a worker that required action showed
+  as "Requires action", a paused session as "Paused", and a session with a background test run as
+  Working although claude.ai called it idle).
+  - A **project thread** (the Claude app's thread chips): `thread_status` from the timeline, and
+    the `status_bucket` of its `bound_sessions` on the same thread root for the values the thread
+    status lacks. In this order: `resolved` is Resolved and `archived` Archived (a bucket can linger
+    after those), `failed` (status or bucket) is Failed, `needs_input` or bucket `blocked` is
+    Needs you, `working` (status or bucket) is Working, bucket `review_ready` is Ready for review,
+    `idle` is Idle. The session list, open decisions and the live-prompt flag don't change it.
+  - A **plain Code session** (the Claude app's session filter): `status` archived is Archived, else
+    its `status_bucket`: `blocked` is Needs input, `review_ready` Ready for review, `working`
+    Working, `completed` Completed, `failed` Failed, and no bucket Idle.
+  - Each status has a coarse `SessionState` (who acts next: Waiting, Running, Idle, Done, Ended)
+    and a Sessions screen section.
 - **Steps, tasks and summary** (`claudeai/RemoteSessions`): for each Code session that is active
   (not completed or archived, an event in the last 24 hours) and whose `last_event_at` changed since
   its last read, the phone reads the newest 100 events (`v1/code/sessions/{id}/events?sort_order=desc`,
@@ -133,8 +128,8 @@ push service.
   with the ones before (`RemoteThreads.changes`) and updates the notification of each session whose
   shown state changed, and cancels the ones that are gone. The first read after signing in is silent.
 - **Project chat replies** (`claudeai/ProjectChat`): each read also reads the project chat
-  (`timeline`) of every project whose `last_timeline_seq` changed, and alerts on the quiet "Updates"
-  channel when Claude posted a top-level message after the person's latest
+  (`timeline`) of every project whose `last_timeline_seq` changed, and alerts on the quiet "Project chat"
+  channel (`project_chat`) when Claude posted a top-level message after the person's latest
   one there, newer than anything seen before and at most 2 hours old (cards without text don't
   count). Title: the project's name; text: the reply's start as plain text; tap: the project on
   claude.ai. One alert per project: only the first reply to a message sounds, later ones update it
@@ -144,8 +139,8 @@ push service.
 - **Notifications:** one per session by default (id from the session key). `tasks/LiveUpdate` works
   out what it shows: one progress segment per step (or task), done ones filled, a point on the
   active one, the current and next one, and the thread's status in the Claude app's words when it
-  waits or has finished. A thread that needs you is titled "Claude needs your input", one that
-  requires action "Claude needs your permission", as the Claude app's own notifications are. Android 16 shows it
+  waits or has finished. A thread that needs you or a session that needs input is titled "Claude
+  needs your input", as the Claude app's own notifications are. Android 16 shows it
   as a Live Update (`ProgressStyle`, promoted ongoing); older versions get a standard progress
   notification. A tap opens the session on claude.ai.
   With "One notification for all sessions" (`Settings.summaryNotification`, backed up) the phone
@@ -156,8 +151,8 @@ push service.
   no status bar chip (`LiveUpdate.plain`), so on Android 16 they don't look like a second Live
   Update. "Alert when Claude waits" (`Settings.waitingAlerts`, backed up, on by default) can be
   turned off for people who rely on the Claude app's own notifications: a session that waits for
-  you then goes on the quiet progress channel, still saying its status (or, in summary mode,
-  shows only in the summary) (`NotifyPrefs`, `NotificationPlan.channel`). On Android 16 the summary's
+  you then stays on its status's channel but makes no sound and gets no tint or Answer button (or, in
+  summary mode, shows only in the summary) (`NotifyPrefs`, `NotificationPlan.kind`). On Android 16 the summary's
   progress bar has one block per session (`SummaryBar`), waiting on you or working, each in its own
   colour (`res/values*/colors.xml`), with a dot at how far that session is. Its status bar chip
   (`Chip`) reads "1 waiting on you" when any thread is in Waiting on you, else "1 ready for review",
@@ -168,22 +163,28 @@ push service.
   session, what Claude is on or asks; for the summary, the sessions' projects (else repository, else
   thread title) in the blocks' order, each once with "x2" when it has several sessions (or, with one
   session, what that session is doing), with the steps done as sub text.
-- **Two kinds of alert:** `NotificationPlan.channel` sends a thread that needs an answer or a
-  permission (Needs you, Requires action) to "Waiting on you" (`waiting`, default importance), and
-  one that only has a result for you (Ready for review, the `review_ready` bucket) to "Updates"
-  (`updates`, low importance: in the shade, no sound), as are project chat replies. So there is one
-  channel for needs-action and one for FYI, and Settings opens either one's system settings. They
-  also look different: needs-action is titled "Claude needs your input/permission", tinted in the
-  "waiting on you" colour and has an Answer button; FYI keeps the thread's title with "Ready for
-  review" in the header, is tinted grey and has no Answer button. A new reply in a thread that is
-  Ready for review (its `last_reply_at` moved, `AlertLedger.newReply`) posts its Updates notification
-  again, also after it was swiped away; plain sessions, which have no reply time, don't count.
-  The old "Claude's replies in project chats" channel (`chat_replies`) is deleted. Whether it
+- **A channel per status:** every status that gets a notification has its own channel, named with
+  the Claude app's word (`NotificationPlan.channelId`, `TaskNotifier.createChannels`): Needs you
+  (`needs_you`) and Needs input (`needs_input`) at default importance (sound), Ready for review
+  (`ready_for_review`) and Working (`working`, the Live Updates) at low importance (in the shade,
+  no sound). Idle, failed, resolved, completed and archived threads get no notification of their
+  own, as in the Claude app. Next to those: "All sessions" (`all_sessions`, the summary and the
+  shade's bundles), "Project chat" (`project_chat`, low), "Pull requests" and "Live connection".
+  Settings has one "Notification channels" row that opens Clauder's notification settings, where
+  each channel's sound, vibration and pop-up can be set. Needs-action and FYI also look different
+  (`NotificationPlan.Kind`): Needs you and Needs input are titled "Claude needs your input", tinted
+  in the "waiting on you" colour and have an Answer button; Ready for review keeps the thread's
+  title with "Ready for review" in the header, is tinted grey and has no Answer button. A new reply
+  in a thread that is Ready for review (its `last_reply_at` moved, `AlertLedger.newReply`) posts
+  its notification again, also after it was swiped away; plain sessions, which have no reply time,
+  don't count.
+  The channels of earlier versions (`waiting`, `updates`, `task_progress`, `chat_replies`, `runs`)
+  are deleted. Whether it
   sounds is decided per thread by `AlertLedger`, which remembers (device-only, `alert_marks` in the
   claude.ai sign-in store) the status each thread last alerted with and since when it works. A
-  thread sounds when it first waits on you (Needs you, Requires action or Ready for review), and
+  thread sounds when it first waits on you (Needs you, Needs input or Ready for review), and
   again only after it worked for 2 minutes in one go (a real new turn), when it waits more urgently
-  than when it last alerted (a question after a result, a permission after either), after it was resolved, or 6 hours after its last alert. Short
+  than when it last alerted (a question after a result), after it was resolved, or 6 hours after its last alert. Short
   wakes that go Working and back, idle flaps, a new reply in a waiting thread and a switch between
   waiting statuses update the notification silently. Every other post is silent too
   (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped
@@ -194,9 +195,8 @@ push service.
   (`ui/theme/Sheet.kt`): a large serif title with round icon buttons on `surfaceContainer`, and the
   content on a `surface` sheet with 28dp top corners under it; the title shrinks to one line while
   the list scrolls. The Sessions screen has the Claude app's own sections, in its order
-  (`tasks/SessionsLayout`, `ThreadStatus.Section`): Waiting on you (Needs you and Requires action),
-  Working (one panel), Ready for review, Failed, Idle (Idle and Paused) and Resolved (Resolved and
-  Completed). Newest first in each; a time that can't be read counts as recent. Empty sections are
+  (`tasks/SessionsLayout`, `ThreadStatus.Section`): Waiting on you (Needs you and Needs input),
+  Working (one panel), Ready for review, Failed, Idle and Resolved (Resolved and Completed). Newest first in each; a time that can't be read counts as recent. Empty sections are
   left out. Every section has a header "Label · count" with a chevron: a tap folds it or opens it
   again (kept while the screen turns). Resolved shows its newest five, then "Show N more".
   Section labels are sans serif; thread titles are serif.

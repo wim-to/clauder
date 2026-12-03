@@ -71,8 +71,8 @@ class TaskListTest {
     fun `the status is the one claude ai reports, whatever the steps say`() {
         val between = session(SessionState.Idle, "2026-11-22T13:00:00Z", TaskStatus.Completed, TaskStatus.InProgress)
         assertEquals(ThreadStatus.Idle, between.apiStatus)
-        val reported = between.copy(status = ThreadStatus.Paused)
-        assertEquals(ThreadStatus.Paused, reported.apiStatus)
+        val reported = between.copy(status = ThreadStatus.Idle)
+        assertEquals(ThreadStatus.Idle, reported.apiStatus)
     }
 
     @Test

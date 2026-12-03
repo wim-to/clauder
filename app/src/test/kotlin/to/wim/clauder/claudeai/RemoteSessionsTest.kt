@@ -6,6 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import to.wim.clauder.tasks.SessionState
+import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.tasks.TaskItem
 import to.wim.clauder.tasks.TaskStatus
 
@@ -34,46 +35,32 @@ class RemoteSessionsTest {
         """{"type":"tool_use","name":"mcp__hearthbot__update_progress_checklist","input":{"text":${org.json.JSONObject.quote(text)}}}"""
 
     @Test
-    fun `states come from the bucket first, then the worker`() {
+    fun `states come from the bucket alone`() {
         val sessions = RemoteSessions.sessions(list)
         assertEquals(
-            listOf(SessionState.Waiting, SessionState.Running, SessionState.Running, SessionState.Done, SessionState.Ended),
+            listOf(SessionState.Waiting, SessionState.Idle, SessionState.Idle, SessionState.Done, SessionState.Ended),
             sessions.map { it.state },
         )
         assertEquals(SessionState.Waiting, sessions[0].copy(bucket = "review_ready").state)
-        assertEquals(SessionState.Idle, sessions[1].copy(worker = "idle").state)
-        assertEquals(SessionState.Idle, sessions[1].copy(connection = "disconnected").state)
+        assertEquals(SessionState.Running, sessions[1].copy(bucket = "working").state)
         assertEquals("Line session_plain", sessions[0].statusLine)
         assertEquals(emptyList<RemoteSession>(), RemoteSessions.sessions("nope"))
     }
 
-    private fun backgroundTasks(seq: Int, vararg ids: String) =
-        """{"event_id":"b$seq","event_type":"system","sequence_num":$seq,"payload":{"type":"system","subtype":"background_tasks_changed",
-        "tasks":[${ids.joinToString(",") { """{"task_id":"$it","task_type":"local_bash","description":"./gradlew test"}""" }}]}}"""
-
     @Test
-    fun `background tasks still running come from the latest list of them`() {
-        fun body(vararg events: String) = """{"data":[${events.joinToString(",")}],"next_cursor":null}"""
-        assertEquals(1, RemoteSessions.progress(body(backgroundTasks(3, "b1"))).backgroundTasks)
-        assertEquals(0, RemoteSessions.progress(body(backgroundTasks(4), backgroundTasks(3, "b1"))).backgroundTasks)
-        assertEquals(2, RemoteSessions.progress(body(backgroundTasks(2), backgroundTasks(5, "b1", "b2"))).backgroundTasks)
-        assertNull(RemoteSessions.progress(events(1 to checklistCall(checklist))).backgroundTasks)
-    }
-
-    @Test
-    fun `a session with background work running is busy, though claude ai calls it idle`() {
-        val idle = RemoteSessions.sessions(list)[1].copy(worker = "idle")
-        assertEquals(SessionState.Running, idle.copy(backgroundTasks = 1).state)
-        assertEquals(SessionState.Running, idle.copy(bucket = "completed", backgroundTasks = 1).state)
-        assertEquals(SessionState.Idle, idle.copy(backgroundTasks = 0).state)
-        assertEquals(SessionState.Idle, idle.copy(backgroundTasks = 1, connection = "disconnected").state)
-        assertEquals(SessionState.Waiting, idle.copy(bucket = "blocked", backgroundTasks = 1).state)
-        assertEquals(SessionState.Ended, idle.copy(status = "archived", backgroundTasks = 1).state)
-        val read = idle.withProgress(RemoteSessions.progress("""{"data":[${backgroundTasks(1, "b1")}]}"""))
-        assertEquals(1, read.backgroundTasks)
-        assertEquals(1, idle.withProgressOf(read).backgroundTasks)
-        assertEquals(1, RemoteSessions.fromJson(RemoteSessions.toJson(read))?.backgroundTasks)
-        assertNull(RemoteSessions.fromJson(RemoteSessions.toJson(idle))?.backgroundTasks)
+    fun `a plain session's status is its status bucket, in the Claude app's words`() {
+        val idle = RemoteSessions.sessions(list)[1].copy(status = "idle", bucket = null, worker = "idle")
+        assertEquals(ThreadStatus.Idle, idle.apiStatus)
+        assertEquals(ThreadStatus.NeedsInput, idle.copy(bucket = "blocked").apiStatus)
+        assertEquals(ThreadStatus.ReadyForReview, idle.copy(bucket = "review_ready").apiStatus)
+        assertEquals(ThreadStatus.Working, idle.copy(bucket = "working").apiStatus)
+        assertEquals(ThreadStatus.Completed, idle.copy(bucket = "completed").apiStatus)
+        assertEquals(ThreadStatus.Failed, idle.copy(bucket = "failed").apiStatus)
+        assertEquals(ThreadStatus.Archived, idle.copy(status = "archived", bucket = "working").apiStatus)
+        // Nothing else decides it: not the worker, the connection or a running worker without a bucket.
+        assertEquals(ThreadStatus.Idle, idle.copy(worker = "running").apiStatus)
+        assertEquals(ThreadStatus.Idle, idle.copy(worker = "requires_action").apiStatus)
+        assertEquals(ThreadStatus.Working, idle.copy(bucket = "working", connection = "disconnected").apiStatus)
     }
 
     @Test
