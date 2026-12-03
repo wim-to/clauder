@@ -6,8 +6,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.glance.layout.width
 import androidx.glance.unit.ColorProvider
-import java.time.LocalDate
-import java.time.ZoneId
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -63,7 +61,7 @@ import to.wim.clauder.tasks.SessionBoard
 import to.wim.clauder.tasks.Summary
 import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tasks.TaskList
-import to.wim.clauder.ui.tasks.stateLabelRes
+import to.wim.clauder.ui.tasks.statusLabelRes
 
 /** Home screen widget: the threads that wait for you, then the ones Claude is working on, each with its status ring. */
 class TasksWidget : GlanceAppWidget() {
@@ -83,7 +81,7 @@ class TasksWidget : GlanceAppWidget() {
             val sessions = RemoteThreads.rows(remote)
             val connected by app.claudeAiLogin.isConnected.collectAsState(firstClaudeAi)
             val now = System.currentTimeMillis()
-            val (finished, active) = SessionBoard.sort(sessions).map { it.shown(now) }.partition { SessionBoard.isInactive(it) }
+            val (finished, active) = SessionBoard.sort(sessions).partition { SessionBoard.isInactive(it) }
             val refreshing by ClaudeAiRefresh.running.collectAsState()
             val colors = widgetColors(settings.dynamicColor)
             if (colors != null) {
@@ -152,20 +150,27 @@ class TasksWidget : GlanceAppWidget() {
                     }
                 }
             }
-            // Your turn first, then everything that is working in one panel, as in the app.
-            // Earlier and older threads stay in the app.
-            val layout = SessionsLayout.layout(active, now, startOfToday())
+            // The app's sections for what is open: Waiting on you, Ready for review and Working
+            // (in one panel). Failed, idle and resolved threads stay in the app.
+            val layout = SessionsLayout.layout(active)
+            val waiting = layout.of(SessionsLayout.Section.WaitingOnYou)
+            val review = layout.of(SessionsLayout.Section.ReadyForReview)
+            val working = layout.of(SessionsLayout.Section.Working)
             when {
                 !connected -> Message(context.getString(R.string.tasks_setup_title), surfaces)
-                layout.yourTurn.isEmpty() && layout.working.isEmpty() -> Message(context.getString(R.string.tasks_empty_title), surfaces)
+                waiting.isEmpty() && review.isEmpty() && working.isEmpty() -> Message(context.getString(R.string.tasks_empty_title), surfaces)
                 else -> LazyColumn {
-                    if (layout.yourTurn.isNotEmpty()) {
-                        item(itemId = 1L) { SectionLabel(context.getString(R.string.tasks_section_your_turn), layout.yourTurn.size, GlanceTheme.colors.primary) }
-                        items(layout.yourTurn, itemId = { it.key.hashCode().toLong() }) { YourTurnRow(context, it, it.key in muted, now, surfaces) }
+                    if (waiting.isNotEmpty()) {
+                        item(itemId = 1L) { SectionLabel(context.getString(R.string.section_waiting_on_you), waiting.size, GlanceTheme.colors.primary) }
+                        items(waiting, itemId = { it.key.hashCode().toLong() }) { YourTurnRow(context, it, it.key in muted, now, surfaces) }
                     }
-                    if (layout.working.isNotEmpty()) {
-                        item(itemId = 2L) { SectionLabel(context.getString(R.string.tasks_section_working), layout.working.size, GlanceTheme.colors.onSurfaceVariant) }
-                        item(itemId = 3L) { WorkingPanel(context, layout.working, muted, surfaces) }
+                    if (working.isNotEmpty()) {
+                        item(itemId = 2L) { SectionLabel(context.getString(R.string.status_working), working.size, GlanceTheme.colors.onSurfaceVariant) }
+                        item(itemId = 3L) { WorkingPanel(context, working, muted, surfaces) }
+                    }
+                    if (review.isNotEmpty()) {
+                        item(itemId = 4L) { SectionLabel(context.getString(R.string.status_ready_for_review), review.size, GlanceTheme.colors.onSurfaceVariant) }
+                        items(review, itemId = { it.key.hashCode().toLong() }) { YourTurnRow(context, it, it.key in muted, now, surfaces) }
                     }
                 }
             }
@@ -225,8 +230,13 @@ class TasksWidget : GlanceAppWidget() {
     /** A thread that waits for you, as in the app: ring, serif title, what Claude asks and where. */
     @Composable
     private fun YourTurnRow(context: Context, list: TaskList, muted: Boolean, now: Long, surfaces: WidgetSurfaces) {
-        val ask = if (list.stoppedByError) context.getString(R.string.state_error) else list.need ?: list.summary ?: context.getString(stateLabelRes(list))
-        val meta = listOfNotNull(list.group, relativeTime(list, now), context.getString(R.string.session_muted).takeIf { muted }).joinToString(" · ")
+        val ask = list.need ?: list.summary ?: context.getString(statusLabelRes(list))
+        val meta = listOfNotNull(
+            context.getString(statusLabelRes(list)).takeIf { it != ask },
+            list.group,
+            relativeTime(list, now),
+            context.getString(R.string.session_muted).takeIf { muted },
+        ).joinToString(" · ")
         Column(GlanceModifier.fillMaxWidth().padding(bottom = 6.dp)) {
             Row(
                 GlanceModifier
@@ -242,7 +252,7 @@ class TasksWidget : GlanceAppWidget() {
                     Text(title(list), style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 16.sp, fontFamily = FontFamily.Serif), maxLines = 1)
                     Text(
                         ask,
-                        style = TextStyle(color = if (list.stoppedByError) GlanceTheme.colors.error else GlanceTheme.colors.onSurface, fontSize = 14.sp),
+                        style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp),
                         maxLines = 2,
                     )
                     if (meta.isNotEmpty()) {
@@ -280,7 +290,7 @@ class TasksWidget : GlanceAppWidget() {
                     Column(GlanceModifier.defaultWeight()) {
                         Text(title(list), style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp, fontFamily = FontFamily.Serif), maxLines = 1)
                         Text(
-                            list.current?.subject ?: list.summary ?: context.getString(stateLabelRes(list)),
+                            list.current?.subject ?: list.summary ?: context.getString(statusLabelRes(list)),
                             style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp),
                             maxLines = 1,
                         )
@@ -293,9 +303,6 @@ class TasksWidget : GlanceAppWidget() {
         }
     }
 }
-
-/** Local midnight, where the app's Earlier today begins. */
-internal fun startOfToday(): Long = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 /** "12 min. ago", as in the app. */
 internal fun relativeTime(list: TaskList, now: Long): String? = list.updatedMillis()?.let {

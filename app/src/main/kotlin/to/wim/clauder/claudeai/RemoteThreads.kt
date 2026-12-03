@@ -8,6 +8,7 @@ import to.wim.clauder.tasks.OutputLink
 import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.tasks.ThreadStatus
 
 /**
  * A claude.ai project (channel), as the projects call lists it. [chatMark] changes when a message
@@ -55,23 +56,28 @@ data class RemoteThread(
     val buckets: List<String> = emptyList(),
 ) {
     /**
-     * The state Clauder shows for it, with `thread_status` as the main source (claude.ai's own
-     * values: idle, working, needs_input, resolved, archived). A bound session's bucket adds what
-     * the thread status leaves out: failed, and review_ready (a result waiting for the person).
-     * A bucket never overrules resolved, because claude.ai can leave one standing after that.
-     * Null for a thread status Clauder doesn't know (a new one, say).
+     * claude.ai's status for it, with `thread_status` as the main source (claude.ai's own values:
+     * idle, working, needs_input, resolved, archived). A bound session's bucket adds what the
+     * thread status leaves out: failed, and review_ready (a result waiting for the person). A
+     * bucket never overrules resolved, because claude.ai can leave one standing after that. An open
+     * decision card is a question for the person. Null for a thread status Clauder doesn't know (a
+     * new one, say).
      */
-    val state: SessionState?
+    val apiStatus: ThreadStatus?
         get() = when {
-            status == "resolved" -> SessionState.Done
-            status == "archived" -> SessionState.Ended
-            FAILED_BUCKET in buckets -> SessionState.Ended
-            status == "needs_input" || waitsOnPrompt -> SessionState.Waiting
-            status == "working" || anyWorking -> SessionState.Running
-            (openDecisions ?: 0) > 0 || REVIEW_BUCKET in buckets -> SessionState.Waiting
-            status == "idle" -> SessionState.Idle
+            status == "resolved" -> ThreadStatus.Resolved
+            status == "archived" -> ThreadStatus.Archived
+            status == FAILED_BUCKET || FAILED_BUCKET in buckets -> ThreadStatus.Failed
+            status == "needs_input" || waitsOnPrompt -> ThreadStatus.NeedsYou
+            status == "working" || anyWorking -> ThreadStatus.Working
+            (openDecisions ?: 0) > 0 -> ThreadStatus.NeedsYou
+            REVIEW_BUCKET in buckets -> ThreadStatus.ReadyForReview
+            status == "idle" -> ThreadStatus.Idle
             else -> null
         }
+
+    /** The coarse state of [apiStatus]. */
+    val state: SessionState? get() = apiStatus?.state
 
     companion object {
         const val FAILED_BUCKET = "failed"
@@ -192,10 +198,11 @@ object RemoteThreads {
 
     /**
      * The rows claude.ai's view gives, as fetched at [fetchedAtMillis]: each project thread that
-     * waits for the person or is working (with [includeIdle] also each open thread between turns,
-     * for the Sessions screen), and each plain Code session (not bound to a project thread, not a
-     * project's own chat) that does, unless it was set aside on the phone ([dismissed]) and has no
-     * newer event since. Newest first. Notifications and widgets leave idle threads out.
+     * waits for the person or is working, and each plain Code session (not bound to a project
+     * thread, not a project's own chat) that does, unless it was set aside on the phone
+     * ([dismissed]) and has no newer event since. With [includeInactive] (the Sessions screen) also
+     * every idle, failed, resolved or completed one; archived ones never. Newest first.
+     * Notifications and widgets leave the inactive ones out.
      */
     fun rows(
         threads: List<RemoteThread>,
@@ -204,20 +211,21 @@ object RemoteThreads {
         projects: List<RemoteProject> = emptyList(),
         dismissed: Map<String, String> = emptyMap(),
         pullRequests: Map<String, PullRequest> = emptyMap(),
-        includeIdle: Boolean = false,
+        includeInactive: Boolean = false,
     ): List<TaskList> {
         val sessionById = sessions.associateBy { id(it.id) }
         val added = threads
             .map { t -> t to t.sessionIds.mapNotNull { sessionById[id(it)] } }
-            .map { (t, bound) -> Triple(t, bound, threadState(t, bound)) }
-            .filter { (_, _, state) -> state == SessionState.Waiting || state == SessionState.Running || (includeIdle && state == SessionState.Idle) }
-            .map { (t, bound, state) ->
+            .map { (t, bound) -> Triple(t, bound, threadStatus(t, bound)) }
+            .filter { (_, _, status) -> shows(status ?: ThreadStatus.Idle, includeInactive) }
+            .map { (t, bound, status) ->
                 val session = bound.firstOrNull()
                 TaskList(
                     key = KEY_PREFIX + t.id,
                     title = session?.stepsTitle ?: t.title ?: t.project.name,
                     url = t.sessionIds.firstOrNull()?.let { sessionUrl(it) },
-                    state = state ?: SessionState.Idle,
+                    state = (status ?: ThreadStatus.Idle).state,
+                    status = status ?: ThreadStatus.Idle,
                     seq = 0,
                     updatedAt = t.updatedAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
                     tasks = session?.todos.orEmpty(),
@@ -231,13 +239,14 @@ object RemoteThreads {
         val plain = sessions
             .filter { id(it.id) !in taken }
             .filter { dismissed[id(it.id)] == null || dismissed[id(it.id)] != (it.lastEventAt ?: "") }
-            .filter { it.state == SessionState.Waiting || it.state == SessionState.Running }
+            .filter { shows(it.apiStatus, includeInactive) }
             .map { s ->
                 TaskList(
                     key = KEY_PREFIX + SESSION_KEY_PART + s.id,
                     title = s.stepsTitle ?: s.title ?: s.id,
                     url = sessionUrl(s.id),
                     state = s.state,
+                    status = s.apiStatus,
                     seq = 0,
                     updatedAt = s.lastEventAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
                     tasks = s.todos,
@@ -248,29 +257,37 @@ object RemoteThreads {
     }
 
     /**
-     * The state a project thread's row shows: the thread's own ([RemoteThread.state]). Its [bound]
-     * sessions, from the session list, only add two things the thread root doesn't carry: a worker
-     * that waits on the person (`requires_action`, such as a permission), and background tasks
-     * that still run after the turn ended (claude.ai calls the thread idle then; see
+     * The status a project thread's row shows: the thread's own ([RemoteThread.apiStatus]). Its
+     * [bound] sessions, from the session list, only add two things the thread root doesn't carry:
+     * a worker that waits on the person (`requires_action`, such as a permission), and background
+     * tasks that still run after the turn ended (claude.ai calls the thread idle then; see
      * [RemoteSession.backgroundTasks]).
      */
-    fun threadState(thread: RemoteThread, bound: List<RemoteSession>): SessionState? {
-        val own = thread.state
+    fun threadStatus(thread: RemoteThread, bound: List<RemoteSession>): ThreadStatus? {
+        val own = thread.apiStatus
         return when {
-            own == SessionState.Done || own == SessionState.Ended || own == SessionState.Waiting -> own
-            bound.any { it.worker == RemoteSession.REQUIRES_ACTION } -> SessionState.Waiting
-            own == SessionState.Running -> own
-            bound.any { it.runsInBackground } -> SessionState.Running
+            own?.state == SessionState.Done || own?.state == SessionState.Ended -> own
+            bound.any { it.worker == RemoteSession.REQUIRES_ACTION } -> ThreadStatus.RequiresAction
+            own == ThreadStatus.NeedsYou || own == ThreadStatus.Working || own == ThreadStatus.ReadyForReview -> own
+            bound.any { it.runsInBackground } -> ThreadStatus.Working
             else -> own
         }
     }
+
+    /** The coarse state of [threadStatus]. */
+    fun threadState(thread: RemoteThread, bound: List<RemoteSession>): SessionState? = threadStatus(thread, bound)?.state
+
+    /** Whether a row with [status] is listed: one that waits or works always, any other but an
+     * archived one only with [includeInactive]. */
+    private fun shows(status: ThreadStatus, includeInactive: Boolean): Boolean =
+        status.state == SessionState.Waiting || status.state == SessionState.Running || (includeInactive && status.section != null)
 
     /** Marks a row key that holds a plain session's id instead of a thread's. */
     const val SESSION_KEY_PART = "session:"
 
     /** The rows [snapshot] gives (see the other [rows]); none without one. */
-    fun rows(snapshot: RemoteSnapshot?, includeIdle: Boolean = false): List<TaskList> = snapshot?.let { s ->
-        rows(s.threads, s.fetchedAtMillis, s.sessions, s.projects, s.dismissed, s.pullRequests, includeIdle)
+    fun rows(snapshot: RemoteSnapshot?, includeInactive: Boolean = false): List<TaskList> = snapshot?.let { s ->
+        rows(s.threads, s.fetchedAtMillis, s.sessions, s.projects, s.dismissed, s.pullRequests, includeInactive)
     } ?: emptyList()
 
     /** The [RemoteSnapshot.readAt] mark of a working or waiting session that no known thread had,

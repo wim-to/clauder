@@ -62,8 +62,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
@@ -106,7 +104,7 @@ fun TasksScreen(
     val actions = rememberRowActions(app, snackbar)
     val closing = actions.closing
     val onAction = actions.onAction
-    val sessions = remember(remote, closing) { RowActions.hidden(RemoteThreads.rows(remote, includeIdle = true), closing) }
+    val sessions = remember(remote, closing) { RowActions.hidden(RemoteThreads.rows(remote, includeInactive = true), closing) }
     val muted by app.store.muted.collectAsState(emptySet())
     val claudeAiConnected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
     val scope = rememberCoroutineScope()
@@ -177,18 +175,17 @@ private fun SessionList(
     onOpenThread: (String) -> Unit,
     onAction: (TaskList, RowAction) -> Unit,
 ) {
-    // The shown state and the "12 min. ago" depend on the time, so re-read it every minute.
+    // The "12 min. ago" depends on the time, so re-read it every minute.
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
             delay(60_000)
             value = System.currentTimeMillis()
         }
     }
-    val startOfToday = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val layout = SessionsLayout.layout(sessions, now, startOfToday)
-    // Older starts folded; a tap on its header opens it.
-    var olderOpen by rememberSaveable { mutableStateOf(false) }
-    val rows = SessionsLayout.rows(layout, olderOpen)
+    val layout = SessionsLayout.layout(sessions)
+    // Resolved starts folded; a tap on its header opens it.
+    var foldedOpen by rememberSaveable { mutableStateOf(false) }
+    val rows = SessionsLayout.rows(layout, foldedOpen)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -197,9 +194,9 @@ private fun SessionList(
     ) {
         items(rows, key = SessionsLayout::key, contentType = { it::class.simpleName }) { row ->
             when (row) {
-                is SessionsLayout.Row.Header -> SectionHeader(row, first = row == rows.first(), onToggle = { olderOpen = !olderOpen })
+                is SessionsLayout.Row.Header -> SectionHeader(row, first = row == rows.first(), onToggle = { foldedOpen = !foldedOpen })
                 is SessionsLayout.Row.WorkingPanel -> WorkingPanel(row.lists, muted, now, first = row == rows.first(), onOpenThread, onAction)
-                is SessionsLayout.Row.Thread -> if (row.section == SessionsLayout.Section.YourTurn) {
+                is SessionsLayout.Row.Thread -> if (row.section == SessionsLayout.Section.WaitingOnYou || row.section == SessionsLayout.Section.ReadyForReview) {
                     YourTurnRow(row.list, row.list.key in muted, now, onOpenThread, onAction)
                 } else {
                     QuietRow(row.list, row.list.key in muted, now, onOpenThread, onAction)
@@ -222,19 +219,17 @@ internal fun SignInState(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
     )
 }
 
-private fun sectionTitle(section: SessionsLayout.Section): Int = when (section) {
-    SessionsLayout.Section.YourTurn -> R.string.tasks_section_your_turn
-    SessionsLayout.Section.Working -> R.string.tasks_section_working
-    SessionsLayout.Section.Earlier -> R.string.tasks_section_earlier
-    SessionsLayout.Section.Older -> R.string.tasks_section_older
-}
-
-/** A section's label with its count, in the sans face so the serif thread titles lead. Your turn
- * is in the primary colour. Only Older folds: it gets a chevron and opens or closes on a tap. */
+/** A section's label with its count, in the sans face so the serif thread titles lead. Waiting on
+ * you is in the primary colour, Failed in the error colour. Only Resolved folds: it gets a chevron
+ * and opens or closes on a tap. */
 @Composable
 private fun SectionHeader(row: SessionsLayout.Row.Header, first: Boolean, onToggle: () -> Unit) {
-    val folds = row.section == SessionsLayout.Section.Older
-    val color = if (row.section == SessionsLayout.Section.YourTurn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val folds = row.section == SessionsLayout.FOLDED
+    val color = when (row.section) {
+        SessionsLayout.Section.WaitingOnYou -> MaterialTheme.colorScheme.primary
+        SessionsLayout.Section.Failed -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -246,7 +241,7 @@ private fun SectionHeader(row: SessionsLayout.Row.Header, first: Boolean, onTogg
             .padding(horizontal = 4.dp)
             .semantics(mergeDescendants = true) { heading() },
     ) {
-        SectionLabel(stringResource(sectionTitle(row.section)), row.count, color, Modifier.weight(1f))
+        SectionLabel(stringResource(sectionLabelRes(row.section)), row.count, color, Modifier.weight(1f))
         if (folds) {
             Icon(
                 painterResource(R.drawable.ic_expand_more),
@@ -267,34 +262,28 @@ private fun SectionLabel(text: String, count: Int, color: androidx.compose.ui.gr
     }
 }
 
-/** A thread that waits for you: its ring, title, what Claude asks in two lines and where it lives. */
+/** A thread that waits on you: its ring, title, what Claude asks in two lines, its status and
+ * where it lives. */
 @Composable
 private fun YourTurnRow(list: TaskList, muted: Boolean, now: Long, onOpenThread: (String) -> Unit, onAction: (TaskList, RowAction) -> Unit) {
-    val ask = when {
-        list.stoppedByError -> stringResource(R.string.state_error)
-        else -> list.need ?: list.summary ?: stringResource(stateLabelRes(list))
-    }
+    val status = stringResource(statusLabelRes(list))
     ThreadRow(list, onOpenThread, onAction, RingSize.Large) {
         TitleLine(list)
-        Text(
-            ask,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (list.stoppedByError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        MetaLine(list, listOfNotNull(list.group, relativeTime(list, now), list.pr?.let { prLabel(it) }, mutedLabel(muted)))
+        (list.need ?: list.summary)?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        MetaLine(list, listOfNotNull(status, list.group, relativeTime(list, now), list.pr?.let { prLabel(it) }, mutedLabel(muted)))
     }
 }
 
-/** A thread that finished or went quiet: its ring, title, state and when. */
+/** Any other thread: its ring, title, status and when. */
 @Composable
 private fun QuietRow(list: TaskList, muted: Boolean, now: Long, onOpenThread: (String) -> Unit, onAction: (TaskList, RowAction) -> Unit) {
     ThreadRow(list, onOpenThread, onAction, RingSize.Small) {
         TitleLine(list)
         MetaLine(
             list,
-            listOfNotNull(stringResource(stateLabelRes(list)), list.pr?.let { prLabel(it) }, list.group, relativeTime(list, now), mutedLabel(muted)),
+            listOfNotNull(stringResource(statusLabelRes(list)), list.pr?.let { prLabel(it) }, list.group, relativeTime(list, now), mutedLabel(muted)),
         )
     }
 }
@@ -320,10 +309,10 @@ private fun WorkingPanel(
             .padding(vertical = 8.dp),
     ) {
         Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp).semantics(mergeDescendants = true) { heading() }, contentAlignment = Alignment.CenterStart) {
-            SectionLabel(stringResource(R.string.tasks_section_working), lists.size, MaterialTheme.colorScheme.onSurfaceVariant)
+            SectionLabel(stringResource(R.string.status_working), lists.size, MaterialTheme.colorScheme.onSurfaceVariant)
         }
         lists.forEach { list ->
-            val doing = list.current?.subject ?: list.summary ?: activityLine(list, now) ?: stringResource(stateLabelRes(list))
+            val doing = list.current?.subject ?: list.summary ?: activityLine(list, now) ?: stringResource(statusLabelRes(list))
             ThreadRow(list, onOpenThread, onAction, RingSize.Medium, background = MaterialTheme.colorScheme.surfaceContainerLow, horizontal = 4.dp) {
                 TitleLine(list)
                 Text(doing, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)

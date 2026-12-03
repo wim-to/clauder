@@ -2,12 +2,7 @@
 <resources>
     <string name="tasks_title">Claude-sessies</string>
     <string name="action_back">Terug</string>
-    <string name="state_running">Bezig</string>
-    <string name="state_waiting">Wacht op jou</string>
-    <string name="state_done">Klaar</string>
-    <string name="state_ended">Beëindigd</string>
-    <string name="state_ended_early">Vroeg gestopt</string>
-    <string name="task_done">Klaar</string>
+    <string name="task_done">Voltooid</string>
     <string name="task_in_progress">Bezig</string>
     <string name="task_pending">Te doen</string>
     <string name="notification_now">Nu: %s</string>
@@ -67,12 +62,10 @@
     <string name="waiting_alert_body">Kies het geluid, de trilling en de pop-up voor ‘Wacht op jou’.</string>
     <string name="waiting_alert_setting_summary">Zet uit als de Claude-app je al een melding stuurt. De voortgang blijft zichtbaar.</string>
     <string name="action_change_alert">Melding aanpassen</string>
-    <string name="state_idle">Inactief</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactieve sessie</item>
         <item quantity="other">%d inactieve sessies</item>
     </plurals>
-    <string name="state_waiting_need">Wacht op jou: %1$s</string>
     <string name="shortcuts_removed">Clauder heeft geen snelkoppelingen meer. Verwijder deze van je startscherm.</string>
     <string name="summary_nothing">Niets bezig</string>
     <string name="summary_line">%1$s: %2$s</string>
@@ -92,23 +85,14 @@
     <string name="pr_merged">PR #%d samengevoegd</string>
     <string name="pr_closed">PR #%d gesloten</string>
     <string name="usage_line">%1$s tokens · ≈ %2$s</string>
-    <plurals name="summary_working">
-        <item quantity="one">%d bezig</item>
-        <item quantity="other">%d bezig</item>
-    </plurals>
-    <plurals name="summary_waiting">
-        <item quantity="one">%d wacht op jou</item>
-        <item quantity="other">%d wachten op jou</item>
-    </plurals>
     <plurals name="holding_helpers">
         <item quantity="one">%d helper bezig</item>
         <item quantity="other">%d helpers bezig</item>
     </plurals>
     <!-- Status bar chip; a watch shows it next to the app name. Keep it short. -->
-    <string name="chip_waits_for_you">Wacht</string>
     <plurals name="chip_waiting">
-        <item quantity="one">%d wacht</item>
-        <item quantity="other">%d wachten</item>
+        <item quantity="one">%d wacht op jou</item>
+        <item quantity="other">%d wachten op jou</item>
     </plurals>
     <plurals name="chip_working">
         <item quantity="one">%d bezig</item>
@@ -147,15 +131,13 @@
     <string name="claude_ai_testing">Bezig met testen, dat duurt zo’n 20 seconden…</string>
     <string name="claude_ai_unreadable">De login is op deze telefoon niet meer te lezen. Log uit en verbind opnieuw.</string>
     <string name="claude_ai_report_help">Kopieer dit verslag naar de Claude-thread die erom vroeg. Er staan alleen veldnamen, aantallen en statuscodes in.</string>
-    <string name="state_error">Gestopt door een fout</string>
-    <string name="state_error_need">Gestopt door een fout: %1$s</string>
     <string name="activity_blocked">Automatische modus hield een stap tegen: %1$s</string>
     <string name="activity_blocked_plain">Automatische modus hield een stap tegen</string>
     <string name="activity_compacting">Gesprek wordt samengevat</string>
     <string name="activity_push_failed">git push mislukt</string>
     <string name="activity_rate_limited">Gepauzeerd door een limiet tot %1$s</string>
     <string name="activity_rate_limited_plain">Gepauzeerd door een limiet</string>
-    <string name="unread_marker">Nog niet gelezen</string>
+    <string name="unread_marker">Ongelezen</string>
     <string name="model_effort">inspanning %1$s</string>
     <string name="model_plan_mode">Planmodus</string>
     <string name="channel_live">Live verbinding</string>
@@ -187,10 +169,6 @@
     <string name="resolved_done">Opgelost</string>
     <string name="action_undo">Ongedaan maken</string>
     <string name="row_more_actions">Meer acties</string>
-    <string name="tasks_section_your_turn">Jouw beurt</string>
-    <string name="tasks_section_working">Bezig</string>
-    <string name="tasks_section_earlier">Eerder vandaag</string>
-    <string name="tasks_section_older">Ouder</string>
     <string name="thread_claude_asks">Claude vraagt</string>
     <string name="action_answer">Antwoorden</string>
     <string name="thread_steps">Stappen</string>
@@ -200,4 +178,22 @@
     <string name="thread_gone_body">Misschien is hij afgehandeld of gearchiveerd op claude.ai.</string>
     <string name="widget_counts_title">Clauder-tellers</string>
     <string name="widget_counts_description">Hoeveel threads op je wachten en hoeveel er bezig zijn</string>
+    <!-- Thread statuses and section titles, in the Claude app's own words. -->
+    <string name="status_needs_you">Heeft je nodig</string>
+    <string name="status_requires_action">Actie nodig</string>
+    <string name="status_ready_for_review">Klaar voor review</string>
+    <string name="status_working">Bezig</string>
+    <string name="status_idle">Inactief</string>
+    <string name="status_paused">Gepauzeerd</string>
+    <string name="status_failed">Mislukt</string>
+    <string name="status_resolved">Afgerond</string>
+    <string name="status_completed">Voltooid</string>
+    <string name="status_archived">Gearchiveerd</string>
+    <string name="section_waiting_on_you">Wacht op jou</string>
+    <string name="notify_needs_input">Claude heeft je input nodig</string>
+    <string name="notify_needs_permission">Claude heeft je toestemming nodig</string>
+    <plurals name="chip_review">
+        <item quantity="one">%d klaar voor review</item>
+        <item quantity="other">%d klaar voor review</item>
+    </plurals>
 </resources>

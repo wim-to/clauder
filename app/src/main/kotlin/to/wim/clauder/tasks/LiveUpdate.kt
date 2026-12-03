@@ -6,7 +6,9 @@ data class LiveUpdate(
     /** The project (or repository) the session belongs to. */
     val group: String?,
     val status: Status,
-    /** While waiting: what Claude asks, shown in place of "Waiting for you" when known. */
+    /** claude.ai's own status, whose word the notification shows (see [ThreadStatus]). */
+    val threadStatus: ThreadStatus = ThreadStatus.Working,
+    /** While waiting: what Claude asks, shown after the status's word when known. */
     val need: String?,
     /** A one-line summary of Claude's last turn, when the Worker's model wrote one. */
     val summary: String? = null,
@@ -55,6 +57,19 @@ data class LiveUpdate(
 
     enum class Status { Tasks, Idle, Waiting, Done }
 
+    /** What a waiting thread asks for, as the Claude app's notification titles put it. */
+    enum class Ask { Input, Permission }
+
+    /** "Claude needs your input" for a thread that needs you, "Claude needs your permission" for
+     * one that requires action; null when it doesn't wait on the person. */
+    val ask: Ask?
+        get() = when {
+            status != Status.Waiting -> null
+            threadStatus == ThreadStatus.NeedsYou -> Ask.Input
+            threadStatus == ThreadStatus.RequiresAction -> Ask.Permission
+            else -> null
+        }
+
     val max: Int get() = segmentCount * SEGMENT_LENGTH
 
     /** The line that says the most about where the work stands, before the step or the state: the
@@ -77,7 +92,7 @@ data class LiveUpdate(
          * Live Update, so a session that waits for you is a plain notification: it alerts and can
          * be swiped away. */
         fun from(session: TaskList, nowMillis: Long = System.currentTimeMillis(), summaryMode: Boolean = false): LiveUpdate? {
-            val list = session.shown(nowMillis)
+            val list = session
             val wakeAt = list.wakeAtMillis(nowMillis)
             val items = list.items
             // A thread only claude.ai knows has no steps: it gets a plain alert while it waits for
@@ -102,6 +117,7 @@ data class LiveUpdate(
                 title = list.title,
                 group = list.group,
                 status = status,
+                threadStatus = list.apiStatus,
                 need = list.need?.takeIf { status == Status.Waiting },
                 summary = list.summary,
                 steps = list.hasSteps,

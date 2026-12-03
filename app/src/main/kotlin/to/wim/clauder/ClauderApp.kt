@@ -137,7 +137,7 @@ class ClauderApp : Application() {
         // CI that failed or a merge since the last read, with the title of the row that links to it.
         if (before != null) {
             PullRequests.alerts(before.pullRequests, after.pullRequests).forEach { alert ->
-                val row = PullRequests.threadFor(alert, RemoteThreads.rows(after, includeIdle = true) + RemoteThreads.rows(before, includeIdle = true))
+                val row = PullRequests.threadFor(alert, RemoteThreads.rows(after, includeInactive = true) + RemoteThreads.rows(before, includeInactive = true))
                 if (row == null || row.key !in store.muted.first()) TaskNotifier.showPrAlert(this, alert, row)
             }
         }

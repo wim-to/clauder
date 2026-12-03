@@ -2,12 +2,7 @@
 <resources>
     <string name="tasks_title">Sessioni di Claude</string>
     <string name="action_back">Indietro</string>
-    <string name="state_running">In corso</string>
-    <string name="state_waiting">Ti sta aspettando</string>
-    <string name="state_done">Fatto</string>
-    <string name="state_ended">Terminata</string>
-    <string name="state_ended_early">Terminata prima della fine</string>
-    <string name="task_done">Fatta</string>
+    <string name="task_done">Completata</string>
     <string name="task_in_progress">In corso</string>
     <string name="task_pending">Da fare</string>
     <string name="notification_now">Ora: %s</string>
@@ -69,13 +64,11 @@
     <string name="waiting_alert_body">Scegli suono, vibrazione e pop-up per «Ti sta aspettando».</string>
     <string name="waiting_alert_setting_summary">Disattivalo se l’app Claude ti avvisa già. L’avanzamento resta visibile.</string>
     <string name="action_change_alert">Modifica avviso</string>
-    <string name="state_idle">Inattivo</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d sessione inattiva</item>
         <item quantity="other">%d sessioni inattive</item>
         <item quantity="many">%d sessioni inattive</item>
     </plurals>
-    <string name="state_waiting_need">Ti sta aspettando: %1$s</string>
     <string name="shortcuts_removed">Clauder non ha più scorciatoie. Rimuovi questa dalla schermata Home.</string>
     <string name="summary_nothing">Niente in corso</string>
     <string name="summary_line">%1$s: %2$s</string>
@@ -95,27 +88,16 @@
     <string name="pr_merged">PR #%d unita</string>
     <string name="pr_closed">PR #%d chiusa</string>
     <string name="usage_line">%1$s token · ≈ %2$s</string>
-    <plurals name="summary_working">
-        <item quantity="one">%d in corso</item>
-        <item quantity="other">%d in corso</item>
-        <item quantity="many">%d in corso</item>
-    </plurals>
-    <plurals name="summary_waiting">
-        <item quantity="one">%d ti aspetta</item>
-        <item quantity="other">%d ti aspettano</item>
-        <item quantity="many">%d ti aspettano</item>
-    </plurals>
     <plurals name="holding_helpers">
         <item quantity="one">%d assistente al lavoro</item>
         <item quantity="other">%d assistenti al lavoro</item>
         <item quantity="many">%d assistenti al lavoro</item>
     </plurals>
     <!-- Status bar chip; a watch shows it next to the app name. Keep it short. -->
-    <string name="chip_waits_for_you">Attende</string>
     <plurals name="chip_waiting">
-        <item quantity="one">%d attende</item>
-        <item quantity="other">%d attendono</item>
-        <item quantity="many">%d attendono</item>
+        <item quantity="one">%d ti aspetta</item>
+        <item quantity="other">%d ti aspettano</item>
+        <item quantity="many">%d ti aspettano</item>
     </plurals>
     <plurals name="chip_working">
         <item quantity="one">%d attiva</item>
@@ -157,15 +139,13 @@
     <string name="claude_ai_testing">Prova in corso, circa 20 secondi…</string>
     <string name="claude_ai_unreadable">L’accesso non è più leggibile su questo telefono. Esci e collegati di nuovo.</string>
     <string name="claude_ai_report_help">Copia questo resoconto nel thread di Claude che lo ha chiesto. Contiene solo nomi di campi, conteggi e codici di stato.</string>
-    <string name="state_error">Interrotto da un errore</string>
-    <string name="state_error_need">Interrotto da un errore: %1$s</string>
     <string name="activity_blocked">La modalità automatica ha bloccato un passaggio: %1$s</string>
     <string name="activity_blocked_plain">La modalità automatica ha bloccato un passaggio</string>
     <string name="activity_compacting">Compattazione della conversazione</string>
     <string name="activity_push_failed">git push non riuscito</string>
     <string name="activity_rate_limited">In pausa per un limite di utilizzo fino alle %1$s</string>
     <string name="activity_rate_limited_plain">In pausa per un limite di utilizzo</string>
-    <string name="unread_marker">Non ancora letto</string>
+    <string name="unread_marker">Non letto</string>
     <string name="model_effort">impegno %1$s</string>
     <string name="model_plan_mode">Modalità piano</string>
     <string name="channel_live">Connessione in diretta</string>
@@ -199,10 +179,6 @@
     <string name="resolved_done">Risolto</string>
     <string name="action_undo">Annulla</string>
     <string name="row_more_actions">Altre azioni</string>
-    <string name="tasks_section_your_turn">Tocca a te</string>
-    <string name="tasks_section_working">In corso</string>
-    <string name="tasks_section_earlier">Oggi</string>
-    <string name="tasks_section_older">Meno recenti</string>
     <string name="thread_claude_asks">Claude chiede</string>
     <string name="action_answer">Rispondi</string>
     <string name="thread_steps">Passaggi</string>
@@ -212,4 +188,23 @@
     <string name="thread_gone_body">Forse è stato risolto o archiviato su claude.ai.</string>
     <string name="widget_counts_title">Contatori Clauder</string>
     <string name="widget_counts_description">Quanti thread ti aspettano e quanti sono in corso</string>
+    <!-- Thread statuses and section titles, in the Claude app's own words. -->
+    <string name="status_needs_you">Ha bisogno di te</string>
+    <string name="status_requires_action">Azione richiesta</string>
+    <string name="status_ready_for_review">Pronto per la revisione</string>
+    <string name="status_working">In corso</string>
+    <string name="status_idle">Inattivo</string>
+    <string name="status_paused">In pausa</string>
+    <string name="status_failed">Non riuscito</string>
+    <string name="status_resolved">Risolto</string>
+    <string name="status_completed">Completato</string>
+    <string name="status_archived">Archiviato</string>
+    <string name="section_waiting_on_you">Ti sta aspettando</string>
+    <string name="notify_needs_input">Claude ha bisogno di una tua risposta</string>
+    <string name="notify_needs_permission">Claude ha bisogno del tuo permesso</string>
+    <plurals name="chip_review">
+        <item quantity="one">%d pronto per la revisione</item>
+        <item quantity="other">%d pronti per la revisione</item>
+        <item quantity="many">%d pronti per la revisione</item>
+    </plurals>
 </resources>

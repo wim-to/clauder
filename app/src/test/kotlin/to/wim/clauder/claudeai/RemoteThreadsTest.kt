@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskItem
 import to.wim.clauder.tasks.TaskList
@@ -138,6 +139,36 @@ class RemoteThreadsTest {
     private fun thread(status: String, session: String) =
         RemoteThread("t9", project, "T", status, waitsOnPrompt = false, anyWorking = false, sessionIds = listOf(session), updatedAt = null)
 
+    private fun bare(status: String?, bucket: String?, worker: String? = "idle") = RemoteSession(
+        id = "session_x", title = null, status = status, bucket = bucket, worker = worker,
+        connection = "connected", statusLine = null, lastEventAt = null,
+    )
+
+    @Test
+    fun `a session's status is read literally from its fields`() {
+        assertEquals(ThreadStatus.Archived, bare("archived", "working", "running").apiStatus)
+        assertEquals(ThreadStatus.Failed, bare("failed", null).apiStatus)
+        assertEquals(ThreadStatus.Failed, bare("active", "failed").apiStatus)
+        assertEquals(ThreadStatus.RequiresAction, bare("active", "blocked", "requires_action").apiStatus)
+        assertEquals(ThreadStatus.NeedsYou, bare("active", "blocked").apiStatus)
+        assertEquals(ThreadStatus.ReadyForReview, bare("active", "review_ready").apiStatus)
+        assertEquals(ThreadStatus.Completed, bare("active", "completed").apiStatus)
+        assertEquals(ThreadStatus.Working, bare("active", "working").apiStatus)
+        assertEquals(ThreadStatus.Working, bare("active", null, "running").apiStatus)
+        assertEquals(ThreadStatus.Paused, bare("paused", null).apiStatus)
+        assertEquals(ThreadStatus.Idle, bare("active", null).apiStatus)
+    }
+
+    @Test
+    fun `a thread whose session asks permission requires action`() {
+        val t = thread("needs_input", "session_9")
+        val asking = session("session_9", "blocked").copy(worker = "requires_action")
+        assertEquals(ThreadStatus.NeedsYou, RemoteThreads.threadStatus(t, emptyList()))
+        assertEquals(ThreadStatus.RequiresAction, RemoteThreads.threadStatus(t, listOf(asking)))
+        assertEquals(ThreadStatus.Resolved, RemoteThreads.threadStatus(thread("resolved", "session_9"), listOf(asking)))
+        assertEquals(ThreadStatus.Archived, RemoteThreads.threadStatus(thread("archived", "session_9"), listOf(asking)))
+    }
+
     @Test
     fun `an idle thread whose bound session waits for review shows as waiting`() {
         val rows = RemoteThreads.rows(listOf(thread("idle", "cse_9").copy(buckets = listOf("review_ready"))), now, listOf(session("session_9", "review_ready")))
@@ -192,11 +223,15 @@ class RemoteThreadsTest {
         val idle = listOf(thread("idle", "session_9"))
         val sessions = listOf(session("session_9", "completed"))
         assertEquals(emptyList<TaskList>(), RemoteThreads.rows(idle, now, sessions))
-        val shown = RemoteThreads.rows(idle, now, sessions, includeIdle = true)
+        val shown = RemoteThreads.rows(idle, now, sessions, includeInactive = true)
         assertEquals(listOf("claudeai:t9"), shown.map { it.key })
         assertEquals(SessionState.Idle, shown.single().state)
-        // Resolved stays out either way.
-        assertEquals(emptyList<TaskList>(), RemoteThreads.rows(listOf(thread("resolved", "session_9")), now, sessions, includeIdle = true))
+        // Resolved stays out of notifications, and shows on the Sessions screen as Resolved.
+        assertEquals(emptyList<TaskList>(), RemoteThreads.rows(listOf(thread("resolved", "session_9")), now, sessions))
+        assertEquals(
+            listOf(ThreadStatus.Resolved),
+            RemoteThreads.rows(listOf(thread("resolved", "session_9")), now, sessions, includeInactive = true).map { it.apiStatus },
+        )
     }
 
     @Test
@@ -216,7 +251,7 @@ class RemoteThreadsTest {
     fun `an idle thread whose session runs a background test is running`() {
         val testing = session("session_9", "completed").copy(backgroundTasks = 1)
         assertEquals(SessionState.Running, RemoteThreads.threadState(thread("idle", "session_9"), listOf(testing)))
-        val rows = RemoteThreads.rows(listOf(thread("idle", "session_9")), now, listOf(testing), includeIdle = true)
+        val rows = RemoteThreads.rows(listOf(thread("idle", "session_9")), now, listOf(testing), includeInactive = true)
         assertEquals(listOf(SessionState.Running), rows.map { it.state })
     }
 

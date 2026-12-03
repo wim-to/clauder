@@ -68,11 +68,18 @@ class StatusRingTest {
     }
 
     @Test
-    fun `a bare state is one whole ring`() {
-        assertEquals(StatusRing(1, 0, null, StatusRing.Kind.YourTurn), StatusRing.forState(SessionState.Waiting))
-        assertEquals(StatusRing(1, 0, 0, StatusRing.Kind.Working), StatusRing.forState(SessionState.Running))
-        assertEquals(StatusRing(1, 1, null, StatusRing.Kind.Done), StatusRing.forState(SessionState.Ended))
-        assertEquals(StatusRing(1, 0, null, StatusRing.Kind.Idle), StatusRing.forState(SessionState.Idle))
+    fun `a bare status is one whole ring`() {
+        assertEquals(StatusRing(1, 0, null, StatusRing.Kind.YourTurn), StatusRing.forStatus(ThreadStatus.NeedsYou))
+        assertEquals(StatusRing(1, 0, 0, StatusRing.Kind.Working), StatusRing.forStatus(ThreadStatus.Working))
+        assertEquals(StatusRing(1, 1, null, StatusRing.Kind.Done), StatusRing.forStatus(ThreadStatus.Resolved))
+        assertEquals(StatusRing(1, 0, null, StatusRing.Kind.Idle), StatusRing.forStatus(ThreadStatus.Idle))
+    }
+
+    @Test
+    fun `a failed thread shows the error ring`() {
+        assertEquals(StatusRing.Kind.Error, StatusRing.forStatus(ThreadStatus.Failed).kind)
+        val failed = TaskList("k", "t", null, SessionState.Ended, 1, "x", tasks = emptyList(), status = ThreadStatus.Failed)
+        assertEquals(StatusRing.Kind.Error, StatusRing.of(failed).kind)
     }
 
     @Test

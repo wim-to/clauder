@@ -51,7 +51,7 @@ class CountsWidget : GlanceAppWidget() {
             val settings by store.settings.collectAsState(firstSettings)
             val remote by app.claudeAiLogin.snapshot.collectAsState(firstRemote)
             val connected by app.claudeAiLogin.isConnected.collectAsState(firstConnected)
-            val layout = SessionsLayout.layout(RemoteThreads.rows(remote), System.currentTimeMillis(), startOfToday())
+            val layout = SessionsLayout.layout(RemoteThreads.rows(remote))
             val colors = widgetColors(settings.dynamicColor)
             if (colors != null) {
                 GlanceTheme(colors = colors) { Content(connected, layout, widgetSurfaces(dynamic = false)) }
@@ -81,9 +81,14 @@ class CountsWidget : GlanceAppWidget() {
                 )
                 return@Column
             }
-            Count(layout.yourTurn.size, context.getString(R.string.tasks_section_your_turn), GlanceTheme.colors.primary)
+            Count(layout.of(SessionsLayout.Section.WaitingOnYou).size, context.getString(R.string.section_waiting_on_you), GlanceTheme.colors.primary)
             Spacer(GlanceModifier.height(8.dp))
-            Count(layout.working.size, context.getString(R.string.tasks_section_working), GlanceTheme.colors.onSurface)
+            Count(layout.of(SessionsLayout.Section.Working).size, context.getString(R.string.status_working), GlanceTheme.colors.onSurface)
+            val review = layout.of(SessionsLayout.Section.ReadyForReview).size
+            if (review > 0) {
+                Spacer(GlanceModifier.height(8.dp))
+                Count(review, context.getString(R.string.status_ready_for_review), GlanceTheme.colors.onSurface)
+            }
         }
     }
 

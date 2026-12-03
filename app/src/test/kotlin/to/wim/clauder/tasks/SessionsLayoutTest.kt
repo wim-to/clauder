@@ -3,78 +3,83 @@ package to.wim.clauder.tasks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import to.wim.clauder.tasks.ThreadStatus.Section
 
 class SessionsLayoutTest {
-    private val now = java.time.Instant.parse("2026-12-02T15:00:00Z").toEpochMilli()
-    private val midnight = java.time.Instant.parse("2026-12-02T00:00:00Z").toEpochMilli()
-
-    private fun list(key: String, state: SessionState, updatedAt: String, step: TaskStatus = TaskStatus.Pending) = TaskList(
-        key, key, null, state, 1, updatedAt, tasks = listOf(TaskItem("1", "t", step)),
+    private fun list(key: String, status: ThreadStatus, updatedAt: String, step: TaskStatus = TaskStatus.Pending) = TaskList(
+        key, key, null, status.state, 1, updatedAt, tasks = listOf(TaskItem("1", "t", step)), status = status,
     )
 
     @Test
-    fun `threads go into your turn, working, earlier today and older, newest first`() {
-        val waiting = list("waiting", SessionState.Waiting, "2026-12-02T14:00:00Z")
-        val waitingNewer = list("waitingNewer", SessionState.Waiting, "2026-12-02T14:30:00Z")
-        val waitingLong = list("waitingLong", SessionState.Waiting, "2026-11-30T10:00:00Z")
-        val running = list("running", SessionState.Running, "2026-12-02T14:50:00Z")
-        val doneToday = list("doneToday", SessionState.Done, "2026-12-02T09:00:00Z")
-        val idleToday = list("idleToday", SessionState.Idle, "2026-12-02T11:00:00Z")
-        val doneYesterday = list("doneYesterday", SessionState.Done, "2026-12-01T20:00:00Z")
+    fun `threads go into their status's section, newest first`() {
+        val needsYou = list("needsYou", ThreadStatus.NeedsYou, "2026-12-02T14:00:00Z")
+        val action = list("action", ThreadStatus.RequiresAction, "2026-12-02T14:30:00Z")
+        val longWait = list("longWait", ThreadStatus.NeedsYou, "2026-11-30T10:00:00Z")
+        val running = list("running", ThreadStatus.Working, "2026-12-02T14:50:00Z")
+        val review = list("review", ThreadStatus.ReadyForReview, "2026-12-02T12:00:00Z")
+        val failed = list("failed", ThreadStatus.Failed, "2026-12-02T10:00:00Z")
+        val idle = list("idle", ThreadStatus.Idle, "2026-12-02T11:00:00Z")
+        val paused = list("paused", ThreadStatus.Paused, "2026-12-01T11:00:00Z")
+        val resolved = list("resolved", ThreadStatus.Resolved, "2026-12-02T09:00:00Z")
+        val completed = list("completed", ThreadStatus.Completed, "2026-12-01T20:00:00Z")
+        val archived = list("archived", ThreadStatus.Archived, "2026-12-02T14:59:00Z")
         val layout = SessionsLayout.layout(
-            listOf(doneYesterday, waiting, running, waitingLong, doneToday, idleToday, waitingNewer),
-            now,
-            midnight,
+            listOf(completed, needsYou, running, longWait, resolved, idle, action, review, failed, paused, archived),
         )
-        assertEquals(listOf("waitingNewer", "waiting"), layout.yourTurn.map { it.key })
-        assertEquals(listOf("running"), layout.working.map { it.key })
-        assertEquals(listOf("idleToday", "doneToday"), layout.earlier.map { it.key })
-        // Long waits come first in Older, ahead of older finished threads.
-        assertEquals(listOf("waitingLong", "doneYesterday"), layout.older.map { it.key })
+        // A long wait stays with the other waits: there is no fold for old threads.
+        assertEquals(listOf("action", "needsYou", "longWait"), layout.of(Section.WaitingOnYou).map { it.key })
+        assertEquals(listOf("running"), layout.of(Section.Working).map { it.key })
+        assertEquals(listOf("review"), layout.of(Section.ReadyForReview).map { it.key })
+        assertEquals(listOf("failed"), layout.of(Section.Failed).map { it.key })
+        assertEquals(listOf("idle", "paused"), layout.of(Section.Idle).map { it.key })
+        assertEquals(listOf("resolved", "completed"), layout.of(Section.Resolved).map { it.key })
+        // Archived threads have no section.
+        assertTrue(layout.sections.values.flatten().none { it.key == "archived" })
     }
 
     @Test
-    fun `an idle thread with a step in progress shows as working`() {
-        val between = list("between", SessionState.Idle, "2026-12-02T14:00:00Z", TaskStatus.InProgress)
-        assertEquals(listOf("between"), SessionsLayout.layout(listOf(between), now, midnight).working.map { it.key })
+    fun `an idle thread stays idle, even with a step in progress`() {
+        val between = list("between", ThreadStatus.Idle, "2026-12-02T14:00:00Z", TaskStatus.InProgress)
+        val layout = SessionsLayout.layout(listOf(between))
+        assertEquals(listOf("between"), layout.of(SessionsLayout.Section.Idle).map { it.key })
+        assertTrue(layout.of(SessionsLayout.Section.Working).isEmpty())
     }
 
     @Test
     fun `a time that can't be read counts as recent`() {
-        val unknown = list("unknown", SessionState.Done, "soon")
-        assertEquals(listOf("unknown"), SessionsLayout.layout(listOf(unknown), now, midnight).earlier.map { it.key })
+        val unknown = list("unknown", ThreadStatus.Resolved, "soon")
+        val older = list("older", ThreadStatus.Resolved, "2026-12-02T14:00:00Z")
+        assertEquals(listOf("unknown", "older"), SessionsLayout.layout(listOf(older, unknown)).of(SessionsLayout.Section.Resolved).map { it.key })
     }
 
     @Test
-    fun `rows leave out empty sections, put working in one panel and fold older`() {
-        val waiting = list("w", SessionState.Waiting, "2026-12-02T14:00:00Z")
-        val running = list("r", SessionState.Running, "2026-12-02T14:00:00Z")
-        val old = list("o", SessionState.Done, "2026-11-01T10:00:00Z")
-        val layout = SessionsLayout.layout(listOf(waiting, running, old), now, midnight)
+    fun `rows follow the section order, put working in one panel and fold resolved`() {
+        val waiting = list("w", ThreadStatus.NeedsYou, "2026-12-02T14:00:00Z")
+        val running = list("r", ThreadStatus.Working, "2026-12-02T14:00:00Z")
+        val review = list("v", ThreadStatus.ReadyForReview, "2026-12-02T14:00:00Z")
+        val done = list("d", ThreadStatus.Resolved, "2026-11-01T10:00:00Z")
+        val layout = SessionsLayout.layout(listOf(done, review, waiting, running))
         assertEquals(
             listOf(
-                SessionsLayout.Row.Header(SessionsLayout.Section.YourTurn, 1),
-                SessionsLayout.Row.Thread(SessionsLayout.Section.YourTurn, waiting),
+                SessionsLayout.Row.Header(Section.WaitingOnYou, 1),
+                SessionsLayout.Row.Thread(Section.WaitingOnYou, waiting),
                 SessionsLayout.Row.WorkingPanel(listOf(running)),
-                SessionsLayout.Row.Header(SessionsLayout.Section.Older, 1, open = false),
+                SessionsLayout.Row.Header(Section.ReadyForReview, 1),
+                SessionsLayout.Row.Thread(Section.ReadyForReview, review),
+                SessionsLayout.Row.Header(Section.Resolved, 1, open = false),
             ),
-            SessionsLayout.rows(layout, olderOpen = false),
+            SessionsLayout.rows(layout, foldedOpen = false),
         )
-        assertEquals(
-            SessionsLayout.Row.Thread(SessionsLayout.Section.Older, old),
-            SessionsLayout.rows(layout, olderOpen = true).last(),
-        )
+        assertEquals(SessionsLayout.Row.Thread(Section.Resolved, done), SessionsLayout.rows(layout, foldedOpen = true).last())
     }
 
     @Test
     fun `keys are unique`() {
         val layout = SessionsLayout.layout(
-            listOf(list("a", SessionState.Waiting, "2026-12-02T14:00:00Z"), list("b", SessionState.Done, "2026-12-02T14:00:00Z")),
-            now,
-            midnight,
+            listOf(list("a", ThreadStatus.NeedsYou, "2026-12-02T14:00:00Z"), list("b", ThreadStatus.Resolved, "2026-12-02T14:00:00Z")),
         )
-        val keys = SessionsLayout.rows(layout, olderOpen = true).map(SessionsLayout::key)
+        val keys = SessionsLayout.rows(layout, foldedOpen = true).map(SessionsLayout::key)
         assertEquals(keys.size, keys.toSet().size)
-        assertTrue(SessionsLayout.layout(emptyList(), now, midnight).isEmpty)
+        assertTrue(SessionsLayout.layout(emptyList()).isEmpty)
     }
 }

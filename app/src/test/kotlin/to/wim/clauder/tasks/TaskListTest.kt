@@ -62,32 +62,31 @@ class TaskListTest {
         assertNull(list().group)
     }
 
-    private val now = java.time.Instant.parse("2026-11-22T14:00:00Z").toEpochMilli()
-
     private fun session(state: SessionState, updatedAt: String, vararg steps: TaskStatus) = TaskList(
         "k", "t", null, state, 1, updatedAt, tasks = emptyList(),
         steps = steps.mapIndexed { i, s -> TaskItem("$i", "step $i", s) },
     )
 
     @Test
-    fun `a step in progress means working, even after Claude's turn ended`() {
+    fun `the status is the one claude ai reports, whatever the steps say`() {
         val between = session(SessionState.Idle, "2026-11-22T13:00:00Z", TaskStatus.Completed, TaskStatus.InProgress)
-        assertEquals(SessionState.Running, between.shown(now).state)
+        assertEquals(ThreadStatus.Idle, between.apiStatus)
+        val reported = between.copy(status = ThreadStatus.Paused)
+        assertEquals(ThreadStatus.Paused, reported.apiStatus)
     }
 
     @Test
-    fun `nothing in progress after the turn ended means idle`() {
-        val between = session(SessionState.Idle, "2026-11-22T13:00:00Z", TaskStatus.Completed, TaskStatus.Pending)
-        assertEquals(SessionState.Idle, between.shown(now).state)
+    fun `without a reported status the state picks one`() {
+        assertEquals(ThreadStatus.NeedsYou, session(SessionState.Waiting, "x").apiStatus)
+        assertEquals(ThreadStatus.Working, session(SessionState.Running, "x").apiStatus)
+        assertEquals(ThreadStatus.Resolved, session(SessionState.Done, "x").apiStatus)
+        assertEquals(ThreadStatus.Archived, session(SessionState.Ended, "x").apiStatus)
     }
 
     @Test
-    fun `a session silent for half a day counts as idle`() {
-        val old = "2026-11-22T01:00:00Z"
-        assertEquals(SessionState.Idle, session(SessionState.Idle, old, TaskStatus.InProgress).shown(now).state)
-        assertEquals(SessionState.Idle, session(SessionState.Running, old, TaskStatus.InProgress).shown(now).state)
-        assertEquals(SessionState.Waiting, session(SessionState.Waiting, old, TaskStatus.InProgress).shown(now).state)
-        assertEquals(SessionState.Running, session(SessionState.Running, "2026-11-22T13:00:00Z", TaskStatus.InProgress).shown(now).state)
+    fun `a reported status that disagrees with the state gives way to it`() {
+        val list = session(SessionState.Running, "x").copy(status = ThreadStatus.Resolved)
+        assertEquals(ThreadStatus.Working, list.apiStatus)
     }
 
     @Test

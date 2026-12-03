@@ -2,6 +2,21 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-03: Statuses, sections and labels follow claude.ai and the Claude app literally
+
+Wim asked for Clauder's wording to match the endpoints: "Earlier today", "Older", "Your turn" and the
+"waiting over a day" fold had no counterpart in claude.ai. Every row now carries one `ThreadStatus`
+read from the API values (`thread_status`, `status_bucket`, session `status`, `worker_status`), named
+with the Claude app's own labels (taken from its APK): Needs you, Requires action, Ready for review,
+Working, Idle, Paused, Failed, Resolved, Completed, Archived. The Sessions screen uses the Claude
+app's sections in its order (Waiting on you, Working, Ready for review, Failed, Idle, Resolved),
+and the widgets, status bar chip, summary and notifications use the same status, so they never
+disagree. Notifications that wait on the person are titled "Claude needs your input" or "Claude
+needs your permission", as the Claude app's are. The phone's own guesses (silent for 12 hours shown
+as Idle, an idle thread with a step in progress shown as Running) are gone: what claude.ai reports
+is shown. Archived threads are left out. Rejected: keeping time-based sections, because they mix
+two meanings in one list.
+
 ## 2026-12-02: Unread dots and Mark as read removed; open threads stay on Sessions
 
 The unread dots still stuck after 0.4.1, and Wim asked to remove them: they served nothing. Mark as

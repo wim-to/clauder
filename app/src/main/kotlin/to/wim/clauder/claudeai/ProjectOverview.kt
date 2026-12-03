@@ -2,6 +2,7 @@ package to.wim.clauder.claudeai
 
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.tasks.ThreadStatus
 
 /**
  * The Projects screen: one row per claude.ai project, from the projects and threads Clauder already
@@ -24,11 +25,13 @@ object ProjectOverview {
     data class Thread(
         val id: String,
         val title: String,
-        val state: SessionState,
+        val status: ThreadStatus,
         val unread: Boolean,
         val url: String?,
         val updatedAt: String?,
     ) {
+        val state: SessionState get() = status.state
+
         /** The thread as a row, for the same swipe and long-press actions as on the Sessions screen. */
         val row: TaskList
             get() = TaskList(
@@ -36,6 +39,7 @@ object ProjectOverview {
                 title = title,
                 url = url,
                 state = state,
+                status = status,
                 seq = 0,
                 updatedAt = updatedAt ?: "",
                 tasks = emptyList(),
@@ -48,7 +52,7 @@ object ProjectOverview {
         snapshot ?: return emptyList()
         val sessions = sessionsById(snapshot)
         return snapshot.projects.map { p ->
-            val states = snapshot.threads.filter { it.project.id == p.id }.map { stateOf(it, sessions) }
+            val states = snapshot.threads.filter { it.project.id == p.id }.map { statusOf(it, sessions).state }
             Project(
                 id = p.id,
                 name = p.name,
@@ -68,7 +72,8 @@ object ProjectOverview {
     /** The project with [projectId], or null when claude.ai no longer lists it. */
     fun project(snapshot: RemoteSnapshot?, projectId: String): Project? = projects(snapshot).firstOrNull { it.id == projectId }
 
-    /** One project's threads: waiting, working, idle, then resolved and ended; newest first within each. */
+    /** One project's threads in the Sessions screen's section order (waiting on you, working,
+     * ready for review, failed, idle, resolved, then archived); newest first within each. */
     fun threads(snapshot: RemoteSnapshot?, projectId: String): List<Thread> {
         snapshot ?: return emptyList()
         val sessions = sessionsById(snapshot)
@@ -77,18 +82,18 @@ object ProjectOverview {
             Thread(
                 id = t.id,
                 title = bound.firstNotNullOfOrNull { it.stepsTitle } ?: t.title ?: t.project.name,
-                state = stateOf(t, sessions),
+                status = statusOf(t, sessions),
                 unread = t.hasUnread,
                 url = t.sessionIds.firstOrNull()?.let { RemoteThreads.sessionUrl(it) },
                 updatedAt = t.updatedAt,
             )
-        }.sortedWith(compareBy<Thread> { ORDER.indexOf(it.state) }.thenByDescending { millis(it.updatedAt) ?: 0L })
+        }.sortedWith(
+            compareBy<Thread> { it.status.section?.ordinal ?: Int.MAX_VALUE }.thenByDescending { millis(it.updatedAt) ?: 0L },
+        )
     }
 
-    private val ORDER = listOf(SessionState.Waiting, SessionState.Running, SessionState.Idle, SessionState.Done, SessionState.Ended)
-
-    private fun stateOf(thread: RemoteThread, sessions: Map<String, RemoteSession>): SessionState =
-        RemoteThreads.threadState(thread, thread.sessionIds.mapNotNull { sessions[id(it)] }) ?: SessionState.Idle
+    private fun statusOf(thread: RemoteThread, sessions: Map<String, RemoteSession>): ThreadStatus =
+        RemoteThreads.threadStatus(thread, thread.sessionIds.mapNotNull { sessions[id(it)] }) ?: ThreadStatus.Idle
 
     private fun sessionsById(snapshot: RemoteSnapshot) = snapshot.sessions.associateBy { id(it.id) }
 

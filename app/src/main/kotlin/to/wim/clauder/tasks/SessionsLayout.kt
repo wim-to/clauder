@@ -1,39 +1,35 @@
 package to.wim.clauder.tasks
 
 /**
- * How the Sessions screen lays out the threads claude.ai reports, top to bottom: Your turn (what
- * waits for you), Working (in one panel), Earlier today (what finished or went quiet today) and
- * Older (everything else, folded). Threads that have waited for you over a day go to the top of
- * Older, so fresh questions stand out.
+ * How the Sessions screen lays out the threads claude.ai reports: one section per status, in the
+ * order and with the names the Claude app's own thread list uses (see [ThreadStatus.Section]):
+ * Waiting on you, Working (in one panel), Ready for review, Failed, Idle and Resolved (folded).
+ * Archived threads are left out. Newest first in each section.
  */
 object SessionsLayout {
-    enum class Section { YourTurn, Working, Earlier, Older }
+    typealias Section = ThreadStatus.Section
 
-    data class Layout(
-        val yourTurn: List<TaskList>,
-        val working: List<TaskList>,
-        val earlier: List<TaskList>,
-        val older: List<TaskList>,
-    ) {
-        val isEmpty: Boolean get() = yourTurn.isEmpty() && working.isEmpty() && earlier.isEmpty() && older.isEmpty()
+    data class Layout(val sections: Map<Section, List<TaskList>>) {
+        fun of(section: Section): List<TaskList> = sections[section].orEmpty()
+
+        val isEmpty: Boolean get() = sections.values.all { it.isEmpty() }
     }
 
-    /** [lists] with each thread's state as shown at [nowMillis], sorted into sections, newest first
-     * in each. [startOfTodayMillis] is local midnight, where Earlier today ends. A time that can't
-     * be read counts as recent. */
-    fun layout(lists: List<TaskList>, nowMillis: Long, startOfTodayMillis: Long): Layout {
-        val shown = lists.map { it.shown(nowMillis) }.sortedByDescending { it.updatedMillis() ?: Long.MAX_VALUE }
-        val waiting = shown.filter { SessionBoard.status(it) == SessionBoard.Status.NeedsInput }
-        val (waitingLong, yourTurn) = waiting.partition { SessionBoard.waitingLong(it, nowMillis) }
-        val working = shown.filter { SessionBoard.status(it) == SessionBoard.Status.Running }
-        val (earlier, olderInactive) = shown
-            .filter { SessionBoard.status(it) == SessionBoard.Status.Inactive }
-            .partition { (it.updatedMillis() ?: Long.MAX_VALUE) >= startOfTodayMillis }
-        return Layout(yourTurn, working, earlier, waitingLong + olderInactive)
+    /** [lists] sorted into their status's section, newest first in each. A time that can't be read
+     * counts as recent. */
+    fun layout(lists: List<TaskList>): Layout {
+        val sorted = lists.sortedByDescending { it.updatedMillis() ?: Long.MAX_VALUE }
+        return Layout(
+            Section.entries.associateWith { section -> sorted.filter { it.apiStatus.section == section } }
+                .filterValues { it.isNotEmpty() },
+        )
     }
+
+    /** The section that folds: what is done stays out of the way until asked for. */
+    val FOLDED = Section.Resolved
 
     sealed interface Row {
-        /** A section's title with its count. Only Older folds, by tapping it. */
+        /** A section's title with its count. Only [FOLDED] folds, by tapping it. */
         data class Header(val section: Section, val count: Int, val open: Boolean = true) : Row
 
         /** A thread inside [section]. */
@@ -43,20 +39,20 @@ object SessionsLayout {
         data class WorkingPanel(val lists: List<TaskList>) : Row
     }
 
-    /** The rows of [layout], leaving out empty sections. Older shows its threads only while [olderOpen]. */
-    fun rows(layout: Layout, olderOpen: Boolean): List<Row> = buildList {
-        if (layout.yourTurn.isNotEmpty()) {
-            add(Row.Header(Section.YourTurn, layout.yourTurn.size))
-            layout.yourTurn.forEach { add(Row.Thread(Section.YourTurn, it)) }
-        }
-        if (layout.working.isNotEmpty()) add(Row.WorkingPanel(layout.working))
-        if (layout.earlier.isNotEmpty()) {
-            add(Row.Header(Section.Earlier, layout.earlier.size))
-            layout.earlier.forEach { add(Row.Thread(Section.Earlier, it)) }
-        }
-        if (layout.older.isNotEmpty()) {
-            add(Row.Header(Section.Older, layout.older.size, open = olderOpen))
-            if (olderOpen) layout.older.forEach { add(Row.Thread(Section.Older, it)) }
+    /** The rows of [layout], leaving out empty sections. [FOLDED] shows its threads only while
+     * [foldedOpen]. */
+    fun rows(layout: Layout, foldedOpen: Boolean): List<Row> = buildList {
+        Section.entries.forEach { section ->
+            val lists = layout.of(section)
+            when {
+                lists.isEmpty() -> Unit
+                section == Section.Working -> add(Row.WorkingPanel(lists))
+                else -> {
+                    val open = section != FOLDED || foldedOpen
+                    add(Row.Header(section, lists.size, open))
+                    if (open) lists.forEach { add(Row.Thread(section, it)) }
+                }
+            }
         }
     }
 

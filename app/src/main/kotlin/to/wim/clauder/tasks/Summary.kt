@@ -3,9 +3,13 @@ package to.wim.clauder.tasks
 /** All sessions in one line, for the summary notification and the quick settings tile. */
 data class Summary(
     val working: Int,
+    /** Threads in the Waiting on you section. */
     val waiting: Int,
-    /** Working and waiting sessions, the ones waiting for you first. */
+    /** Working and waiting sessions, in the Sessions screen's order: waiting on you, ready for
+     * review, then working. */
     val active: List<TaskList>,
+    /** Threads in the Ready for review section. */
+    val review: Int = 0,
 ) {
     val isEmpty: Boolean get() = active.isEmpty()
 
@@ -34,10 +38,12 @@ data class Summary(
 
         /** [lists] as shown at [nowMillis], leaving out muted sessions. */
         fun from(lists: List<TaskList>, muted: Set<String>, nowMillis: Long): Summary {
-            val shown = lists.filter { it.key !in muted && (it.items.isNotEmpty() || it.fromClaudeAi) }.map { it.shown(nowMillis) }
-            val waiting = shown.filter { it.state == SessionState.Waiting }
-            val working = shown.filter { it.state == SessionState.Running }
-            return Summary(working.size, waiting.size, waiting + working)
+            val shown = lists.filter { it.key !in muted && (it.items.isNotEmpty() || it.fromClaudeAi) }
+            val bySection = shown.groupBy { it.apiStatus.section }
+            val waiting = bySection[ThreadStatus.Section.WaitingOnYou].orEmpty()
+            val review = bySection[ThreadStatus.Section.ReadyForReview].orEmpty()
+            val working = bySection[ThreadStatus.Section.Working].orEmpty()
+            return Summary(working.size, waiting.size, waiting + review + working, review.size)
         }
     }
 }
@@ -82,23 +88,24 @@ object NotificationPlan {
      * you does, so it can alert, and only while those alerts are on; the rest is in the summary. */
     fun individual(list: TaskList, muted: Set<String>, prefs: NotifyPrefs, nowMillis: Long): Boolean {
         if (list.key in muted) return false
-        return !prefs.summary || (prefs.waitingAlerts && list.shown(nowMillis).state == SessionState.Waiting)
+        return !prefs.summary || (prefs.waitingAlerts && list.state == SessionState.Waiting)
     }
 
     /**
      * True when the push that brought [next] should make a sound: [next] waits for you and it
-     * didn't before, or it now asks something else. A thread that keeps waiting while Claude goes
+     * didn't before, or it now has another status (a permission after a question, say) or asks
+     * something else. A thread that keeps waiting while Claude goes
      * on (a checklist update, the summary that follows the turn's end) updates silently, and an
      * alert the person swiped away stays away. [previous] is the copy the phone had before.
      */
     fun alertsAgain(previous: TaskList?, next: TaskList, nowMillis: Long): Boolean {
-        if (next.shown(nowMillis).state != SessionState.Waiting) return false
-        if (previous == null || previous.shown(nowMillis).state != SessionState.Waiting) return true
-        return previous.need != next.need
+        if (next.state != SessionState.Waiting) return false
+        if (previous == null || previous.state != SessionState.Waiting) return true
+        return previous.apiStatus != next.apiStatus || previous.need != next.need
     }
 
-    /** True when a session's notification goes on the "Waiting for you" channel and makes a sound;
-     * otherwise it is a quiet progress notification that still says "Waiting for you". */
+    /** True when a session's notification goes on the "Waiting on you" channel and makes a sound;
+     * otherwise it is a quiet progress notification that still shows its status. */
     fun alerts(status: LiveUpdate.Status, prefs: NotifyPrefs): Boolean = prefs.waitingAlerts && status == LiveUpdate.Status.Waiting
 }
 
