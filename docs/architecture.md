@@ -250,6 +250,11 @@ push service.
   `widget/RefreshAction`.
 - **Quick Settings tile** (`tile/ClauderTileService`): shows the same summary line when Quick
   Settings opens, and opens Clauder when tapped. Settings offers to add it on Android 13 and later.
+- **Shared status (`share/`):** `StatusProvider` gives the Assistant app (to.wim.assistant) the
+  Waiting on you, Working and Ready for review counts (`SharedStatus`, from `Summary`), behind the
+  signature permission `<applicationId>.permission.READ_STATUS`. `Widgets.updateTasks` calls
+  `StatusProvider.changed`, which, when the counts differ from the last ones sent, notifies the
+  provider's URI and sends `to.wim.clauder.action.STATUS_CHANGED` to Assistant (no data in it).
 - **Widgets (Glance):** `widget/TasksWidget` shows the Sessions screen's Waiting on you, Working
   and Ready for review sections (`SessionsLayout`), under a serif header with the same summary line
   as the tile and a refresh button. Failed, idle and resolved threads stay in the app (only
