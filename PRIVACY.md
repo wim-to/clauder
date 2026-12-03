@@ -32,7 +32,7 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   checklist, to-dos, question, reply start, link, model and pause are saved there too, the same way,
   and so are the outputs' links and the pull requests. Nothing of it is sent anywhere.
   Every note on the **Notes** tab belongs to a project, and Clauder writes that project's notes
-  (their text and when each changed) to a file named `clauder-notes.md` in the project's files on
+  (their text and when each changed) to a file named `NOTES.md` in the project's files on
   claude.ai, so Claude can read them in that project's threads. It rewrites the file a few seconds
   after you change, move or delete a note there. An old note that has no project yet is not sent.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's

@@ -275,12 +275,14 @@ app apart from their package (and `R` import) lines. Copy a change to the other 
   details page lists every option and marks the recommended one. The widgets follow the app:
   Waiting on you, Working and Ready for review with the ring on every thread, the same card colour (`surfaceContainerLow`,
   because terracotta text on `surfaceVariant` misses WCAG AA), a serif header with a refresh
-  button and a New note button, and a slim 4×1 status widget: pills for Waiting on you (on
+  button and a New note button, and a slim 4×1 status widget: pills with their status ring for Waiting on you (on
   `primaryContainer`, it needs you), Working and Ready for review (on the card colour, for your
   information), and a round New note button. A long press on the app icon offers New note, Sessions
   and the two latest projects.
 - **Notes:** styled like Projects: a large serif title over the sheet, one section per project
   (its icon, its name in the serif face with the count, and a line on whether Claude's copy is up to
-  date), each note's text in up to three lines with its short time at the end. An extended FAB "New
-  note" on Projects, Notes and a project's Notes tab. A note's page: a row of project chips (one tap
-  moves it), then only the text, no title, saved as you type; Delete asks first.
+  date), each note's text in up to three lines with its short time at the end. Every row on
+  Projects ends in an add-note button; an extended FAB "New note" on Notes and a project's Notes
+  tab. A note's page: a "Project" field with a chevron above the sheet, which opens a bottom sheet of
+  projects (icon, serif name, radio; last used first), then only the text, no title, saved as you
+  type, with a line at the bottom on where Claude reads it; Delete asks first.

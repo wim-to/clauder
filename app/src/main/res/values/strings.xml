@@ -224,17 +224,20 @@
     </plurals>
     <string name="nav_notes">Notes</string>
     <string name="notes_new">New note</string>
+    <string name="project_add_note">Add note to %1$s</string>
     <string name="notes_loose">Pick a project</string>
     <string name="notes_empty_title">No notes yet</string>
     <string name="notes_empty_body">Write down what you want to follow up on later. Each note belongs to a project, where Claude can read it.</string>
     <string name="note_body_hint">Note</string>
+    <string name="note_pick_project">Pick a project</string>
+    <string name="note_pick_project_order">Last used first</string>
     <string name="note_project">Project</string>
     <string name="action_delete">Delete</string>
     <string name="cancel">Cancel</string>
     <string name="note_delete_title">Delete this note?</string>
     <string name="note_loose_hint">Pick a project so Claude can read this note.</string>
-    <string name="note_project_hint">Saved as you type. Claude can read this in the project\'s file clauder-notes.md.</string>
-    <string name="notes_claude_reads">Claude can read these in clauder-notes.md</string>
+    <string name="note_project_hint">Saved as you type. All of this project\'s notes live in one NOTES.md in its project files, so Claude can read them.</string>
+    <string name="notes_claude_reads">Claude can read these in NOTES.md</string>
     <string name="notes_claude_pending">Updating Claude\'s copy…</string>
     <string name="notes_claude_failed">Claude\'s copy wasn\'t updated: %1$s</string>
     <string name="notes_claude_signed_out">Sign in to claude.ai so Claude can read these</string>
