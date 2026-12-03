@@ -465,7 +465,7 @@ internal fun ProjectBadge(look: ProjectLook, size: Dp = 40.dp, modifier: Modifie
 }
 
 @DrawableRes
-private fun glyphIcon(glyph: ProjectLook.Glyph): Int = when (glyph) {
+internal fun glyphIcon(glyph: ProjectLook.Glyph): Int = when (glyph) {
     ProjectLook.Glyph.Folder -> R.drawable.ic_project_folder
     ProjectLook.Glyph.Code -> R.drawable.ic_project_code
     ProjectLook.Glyph.Terminal -> R.drawable.ic_project_terminal

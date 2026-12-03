@@ -68,7 +68,7 @@
         <item quantity="one">%d inaktive Sitzung</item>
         <item quantity="other">%d inaktive Sitzungen</item>
     </plurals>
-    <string name="shortcuts_removed">Clauder hat keine Verknüpfungen mehr. Entferne diese vom Startbildschirm.</string>
+    <string name="shortcuts_removed">Diese Verknüpfung funktioniert nicht mehr. Entferne sie vom Startbildschirm.</string>
     <string name="summary_nothing">Nichts läuft</string>
     <string name="summary_line">%1$s: %2$s</string>
     <string name="holding_ci">Wartet auf CI für PR #%d</string>
@@ -177,8 +177,8 @@
     <string name="step_of">Schritt %1$d von %2$d</string>
     <string name="thread_gone_title">Thread nicht gefunden</string>
     <string name="thread_gone_body">Vielleicht wurde er auf claude.ai erledigt oder archiviert.</string>
-    <string name="widget_counts_title">Clauder-Zähler</string>
-    <string name="widget_counts_description">Wie viele Threads auf dich warten und wie viele in Arbeit sind</string>
+    <string name="widget_counts_title">Clauder-Status</string>
+    <string name="widget_counts_description">Was auf dich wartet und was in Arbeit ist, mit einer Taste Neue Notiz</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">Braucht dich</string>
     <string name="status_requires_action">Aktion erforderlich</string>
@@ -217,19 +217,16 @@
     </plurals>
     <string name="nav_notes">Notizen</string>
     <string name="notes_new">Neue Notiz</string>
-    <string name="notes_filter_all">Alle</string>
-    <string name="notes_loose">Lose</string>
+    <string name="notes_loose">Projekt wählen</string>
     <string name="notes_empty_title">Noch keine Notizen</string>
-    <string name="notes_empty_body">Schreib auf, worum du dich später kümmern willst. Notizen in einem Projekt landen in einer Datei, die Claude in diesem Projekt lesen kann.</string>
-    <string name="note_title_hint">Titel</string>
+    <string name="notes_empty_body">Schreib auf, worum du dich später kümmern willst. Jede Notiz gehört zu einem Projekt, wo Claude sie lesen kann.</string>
     <string name="note_body_hint">Notiz</string>
     <string name="note_project">Projekt</string>
-    <string name="note_untitled">Ohne Titel</string>
     <string name="action_delete">Löschen</string>
     <string name="cancel">Abbrechen</string>
     <string name="note_delete_title">Diese Notiz löschen?</string>
-    <string name="note_loose_hint">Nur auf diesem Handy. Wähl ein Projekt, damit Claude sie lesen kann.</string>
-    <string name="note_project_hint">Claude kann das in der Projektdatei clauder-notes.md lesen.</string>
+    <string name="note_loose_hint">Wähl ein Projekt, damit Claude diese Notiz lesen kann.</string>
+    <string name="note_project_hint">Wird beim Tippen gespeichert. Claude kann das in der Projektdatei clauder-notes.md lesen.</string>
     <string name="notes_claude_reads">Claude kann sie in clauder-notes.md lesen</string>
     <string name="notes_claude_pending">Claudes Kopie wird aktualisiert…</string>
     <string name="notes_claude_failed">Claudes Kopie wurde nicht aktualisiert: %1$s</string>
@@ -243,7 +240,7 @@
     <string name="section_count">%1$s · %2$d</string>
     <string name="tab_threads">Threads</string>
     <string name="tab_library">Bibliothek</string>
-    <string name="tab_prs">Pull-Requests</string>
+    <string name="tab_prs">PRs</string>
     <string name="library_empty">Noch nichts geliefert. Dateien, Links und Artefakte aus Threads erscheinen hier.</string>
     <string name="prs_empty">Noch keine Pull-Requests.</string>
     <string name="decision_recommended">Empfohlen</string>
@@ -253,4 +250,12 @@
         <item quantity="other">%d Artefakte</item>
     </plurals>
     <string name="thread_open">Thread öffnen</string>
+    <string name="note_title">Notiz</string>
+    <string name="note_no_projects">Melde dich bei claude.ai an, um ein Projekt zu wählen.</string>
+    <string name="project_notes_empty">Noch keine Notizen in diesem Projekt</string>
+    <string name="widget_nothing">Nichts wartet auf dich</string>
+    <plurals name="project_notes">
+        <item quantity="one">%d Notiz</item>
+        <item quantity="other">%d Notizen</item>
+    </plurals>
 </resources>

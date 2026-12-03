@@ -1,7 +1,6 @@
 package to.wim.clauder
 
 import android.app.Application
-import androidx.core.content.pm.ShortcutManagerCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +27,7 @@ import to.wim.clauder.claudeai.RemoteSnapshot
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.notes.NotesSync
 import to.wim.clauder.settings.SettingsStore
+import to.wim.clauder.shortcuts.AppShortcuts
 import to.wim.clauder.tasks.AlertLedger
 import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tile.ClauderTileService
@@ -57,7 +57,7 @@ class ClauderApp : Application() {
                 .drop(1)
                 .collect { Widgets.updateTasks(this@ClauderApp) }
         }
-        scope.launch { retireShortcuts() }
+        scope.launch { updateShortcuts() }
         // Claude reads each project's notes from a file in its project files: keep it up to date,
         // a moment after the typing stops (and once at start, to catch up on a failed upload).
         scope.launch {
@@ -164,6 +164,8 @@ class ClauderApp : Application() {
             }
             claudeAiLogin.saveSnapshot(snapshot)
             showRemoteChanges(before, snapshot)
+            // Launchers limit how often shortcuts change, so only when the latest projects did.
+            if (AppShortcuts.changed(before, snapshot)) AppShortcuts.update(this, snapshot)
             val round = ProjectChat.round(calls, snapshot.projects, watches, now)
             claudeAiLogin.saveChatWatches(round.watches)
             round.replies.forEach { TaskNotifier.showChatReply(this, it) }
@@ -207,13 +209,11 @@ class ClauderApp : Application() {
         ClauderTileService.refresh(this)
     }
 
-    /** Clauder no longer makes shortcuts. Shortcuts pinned by an earlier version are greyed out
-     * with a note, since only the launcher can remove them. */
-    private suspend fun retireShortcuts() {
+    /** The app icon's long-press shortcuts follow the latest projects. Shortcuts pinned by an
+     * earlier version are greyed out with a note, since only the launcher can remove them. */
+    private suspend fun updateShortcuts() {
         store.forgetPinned()
-        val pinned = ShortcutManagerCompat.getShortcuts(this, ShortcutManagerCompat.FLAG_MATCH_PINNED).map { it.id }
-        if (pinned.isNotEmpty()) ShortcutManagerCompat.disableShortcuts(this, pinned, getString(R.string.shortcuts_removed))
-        ShortcutManagerCompat.removeAllDynamicShortcuts(this)
+        AppShortcuts.update(this, ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first())
     }
 
     private companion object {

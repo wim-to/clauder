@@ -42,3 +42,6 @@ fun tintColors(tint: ProjectLook.Tint): TintPair {
     val table = if (scheme.surface.luminance() < 0.5f) dark else light
     return table[tint] ?: TintPair(scheme.secondaryContainer, scheme.onSecondaryContainer)
 }
+
+/** The light-theme colours of [tint], for places outside the app's theme such as launcher shortcuts; null for the default tint. */
+fun lightTint(tint: ProjectLook.Tint): TintPair? = light[tint]

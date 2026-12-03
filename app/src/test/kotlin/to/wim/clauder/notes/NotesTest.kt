@@ -7,10 +7,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NotesTest {
-    private val loose = Note("a", "Grocery app", "Ask about store APIs", updatedMillis = 3)
-    private val clauder = Note("b", "Widget question", "Show the first line", "chan_c", "Clauder", 5)
-    private val clauderOld = Note("c", "Dark ring", "", "chan_c", "Clauder", 1)
-    private val gone = Note("d", "Old idea", "", "chan_gone", "Archived project", 2)
+    private val loose = Note("a", "Ask about store APIs", updatedMillis = 3)
+    private val clauder = Note("b", "Widget: show the first line", "chan_c", "Clauder", 5)
+    private val clauderOld = Note("c", "Dark ring", "chan_c", "Clauder", 1)
+    private val gone = Note("d", "Old idea", "chan_gone", "Archived project", 2)
 
     @Test
     fun `notes survive a round trip through JSON`() {
@@ -22,30 +22,53 @@ class NotesTest {
     fun `unreadable JSON gives no notes instead of a crash`() {
         assertEquals(emptyList<Note>(), Notes.fromJson("not json"))
         assertEquals(emptyList<Note>(), Notes.fromJson(null))
-        assertEquals(listOf(loose), Notes.fromJson("""[{"title":"no id"},${Notes.toJson(listOf(loose)).trim('[', ']')}]"""))
+        assertEquals(listOf(loose), Notes.fromJson("""[{"text":"no id"},${Notes.toJson(listOf(loose)).trim('[', ']')}]"""))
+    }
+
+    @Test
+    fun `a note saved with a title and a body becomes one text`() {
+        val old = """[{"id":"x","title":"Grocery app","body":"Ask about store APIs","project_id":"chan_c","project_name":"Clauder","updated":4},
+            {"id":"y","title":"","body":"Only a body","project_id":null,"project_name":null,"updated":1}]"""
+        val notes = Notes.fromJson(old)
+        assertEquals("Grocery app\n\nAsk about store APIs", notes[0].text)
+        assertEquals("Only a body", notes[1].text)
     }
 
     @Test
     fun `saving replaces a note in place and adds a new one at the front`() {
-        val edited = clauder.copy(title = "Widget asks")
+        val edited = clauder.copy(text = "Widget asks")
         assertEquals(listOf(loose, edited), Notes.save(listOf(loose, clauder), edited))
         assertEquals(listOf(clauder, loose), Notes.save(listOf(loose), clauder))
     }
 
     @Test
     fun `a note emptied out is removed`() {
-        assertEquals(listOf(loose), Notes.save(listOf(loose, clauder), clauder.copy(title = " ", body = "")))
+        assertEquals(listOf(loose), Notes.save(listOf(loose, clauder), clauder.copy(text = " ")))
         assertEquals(listOf(loose), Notes.delete(listOf(loose, clauder), "b"))
     }
 
     @Test
-    fun `sections put loose notes first, then projects in the Projects tab's order, newest first`() {
+    fun `sections follow the Projects tab's order, newest first, with notes that need a project last`() {
         val projects = listOf(NoteProject("chan_x", "Other"), NoteProject("chan_c", "Clauder"))
         val sections = Notes.sections(listOf(clauderOld, gone, loose, clauder), projects)
-        assertEquals(listOf(null, "chan_c", "chan_gone"), sections.map { it.project?.id })
-        assertEquals(listOf("b", "c"), sections[1].notes.map { it.id })
+        assertEquals(listOf("chan_c", "chan_gone", null), sections.map { it.project?.id })
+        assertEquals(listOf("b", "c"), sections[0].notes.map { it.id })
         // A project no longer listed keeps the name it had when the note was saved.
-        assertEquals("Archived project", sections[2].project?.name)
+        assertEquals("Archived project", sections[1].project?.name)
+    }
+
+    @Test
+    fun `counts are per project and leave out notes without one`() {
+        assertEquals(mapOf("chan_c" to 2, "chan_gone" to 1), Notes.counts(listOf(loose, clauder, clauderOld, gone)))
+    }
+
+    @Test
+    fun `a new note starts in the given project, else the newest note's, else the first project`() {
+        val projects = listOf(NoteProject("chan_x", "Other"), NoteProject("chan_c", "Clauder"))
+        assertEquals("chan_gone", Notes.startProject(listOf(clauder), projects, preferred = "chan_gone"))
+        assertEquals("chan_c", Notes.startProject(listOf(loose, clauderOld, gone, clauder), projects))
+        assertEquals("chan_x", Notes.startProject(listOf(loose), projects))
+        assertEquals(null, Notes.startProject(emptyList(), emptyList()))
     }
 
     @Test
@@ -53,8 +76,8 @@ class NotesTest {
         val text = NotesFile.markdown("Clauder", listOf(clauderOld, clauder))
         assertTrue(text.startsWith("# Notes for later: Clauder"))
         assertTrue(text.contains("edits made here are lost"))
-        assertTrue(text.indexOf("## Widget question") < text.indexOf("## Dark ring"))
-        assertTrue(text.contains("Show the first line"))
+        assertTrue(text.indexOf("Widget: show the first line") < text.indexOf("Dark ring"))
+        assertTrue(text.contains("## Note 1"))
     }
 
     @Test

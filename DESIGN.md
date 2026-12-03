@@ -261,7 +261,7 @@ app apart from their package (and `R` import) lines. Copy a change to the other 
   segments are steps done, the current one pulses, a centre dot means it waits for you and a check
   that it is done. It always sits beside the state in words. It matches the segmented Live Update
   notification.
-- **Navigation:** a bottom navigation bar with Sessions, Projects and Notes. Settings, sign-in, a
+- **Navigation:** a bottom navigation bar with Projects (opens first), Sessions and Notes. Settings, sign-in, a
   thread's details, a project's page and a note are child pages. Sessions, Projects and a project's page
   follow the Claude app: a large serif title with round icon buttons on `surfaceContainer`, the
   content on a `surface` sheet with 28dp top corners. Sessions are list rows (ring, serif title with
@@ -271,12 +271,16 @@ app apart from their package (and `R` import) lines. Copy a change to the other 
   (one `surfaceContainerLow` panel with 24dp corners and a slow glow), Ready for review, Failed (in
   the error colour), Idle and Resolved (newest five, then "Show N more"). A tap opens the details
   page; Settings uses list rows. Projects show the icon and colour picked in claude.ai in a rounded
-  square; a project's page has Threads, Library and Pull requests tabs. A decision card on the
+  square; a project's page has Threads, Notes, Library and PRs tabs. A decision card on the
   details page lists every option and marks the recommended one. The widgets follow the app:
   Waiting on you, Working and Ready for review with the ring on every thread, the same card colour (`surfaceContainerLow`,
   because terracotta text on `surfaceVariant` misses WCAG AA), a serif header with a refresh
-  button, and a 2×2 widget with the two counts.
-- **Notes:** list rows with a serif title and two lines of text, loose notes first, then a section
-  per project (sans label in the primary colour, with a line on whether Claude's copy is up to
-  date). Filter chips above, an extended FAB "New note". A note's page has a project chip, a serif
-  title field and the text, saved as you type; Delete asks first.
+  button and a New note button, and a slim 4×1 status widget: pills for Waiting on you (on
+  `primaryContainer`, it needs you), Working and Ready for review (on the card colour, for your
+  information), and a round New note button. A long press on the app icon offers New note, Sessions
+  and the two latest projects.
+- **Notes:** styled like Projects: a large serif title over the sheet, one section per project
+  (its icon, its name in the serif face with the count, and a line on whether Claude's copy is up to
+  date), each note's text in up to three lines with its short time at the end. An extended FAB "New
+  note" on Projects, Notes and a project's Notes tab. A note's page: a row of project chips (one tap
+  moves it), then only the text, no title, saved as you type; Delete asks first.

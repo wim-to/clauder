@@ -23,6 +23,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.settings.Settings
+import to.wim.clauder.shortcuts.AppLaunch
 import to.wim.clauder.ui.claudeai.ClaudeAiLoginScreen
 import to.wim.clauder.ui.notes.NoteScreen
 import to.wim.clauder.ui.notes.NotesScreen
@@ -46,22 +48,23 @@ import to.wim.clauder.ui.settings.SettingsScreen
 import to.wim.clauder.ui.tasks.TasksScreen
 import to.wim.clauder.ui.tasks.ThreadScreen
 
-/** The three top-level destinations in the navigation bar. */
+/** The three top-level destinations in the navigation bar; Projects opens first. */
 private enum class Tab(@StringRes val label: Int, @DrawableRes val selected: Int, @DrawableRes val unselected: Int) {
-    Sessions(R.string.nav_sessions, R.drawable.ic_sessions, R.drawable.ic_sessions_outlined),
     Projects(R.string.nav_projects, R.drawable.ic_folder, R.drawable.ic_folder_outlined),
+    Sessions(R.string.nav_sessions, R.drawable.ic_sessions, R.drawable.ic_sessions_outlined),
     Notes(R.string.nav_notes, R.drawable.ic_notes, R.drawable.ic_notes_outlined),
 }
 
 /**
- * Sessions, Projects and Notes in a navigation bar at the bottom. Settings (from any top app bar), a
+ * Projects, Sessions and Notes in a navigation bar at the bottom. Settings (from any top app bar), a
  * thread's details, a project's page, a note and the claude.ai sign-in page are child pages without the bar; a
- * thread opened from a project's page goes back to it. Pages change
- * with Material's shared-axis X transition.
+ * thread or note opened from a project's page goes back to it. Pages change
+ * with Material's shared-axis X transition. [launch] is a screen a shortcut or widget button asked
+ * for; [onLaunchHandled] clears it once it is open.
  */
 @Composable
-fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
-    var tab by rememberSaveable { mutableStateOf(Tab.Sessions) }
+fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLaunch? = null, onLaunchHandled: () -> Unit = {}) {
+    var tab by rememberSaveable { mutableStateOf(Tab.Projects) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showClaudeAiLogin by rememberSaveable { mutableStateOf(false) }
     var openProject by rememberSaveable { mutableStateOf<String?>(null) }
@@ -72,24 +75,54 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
     // A thread the details page asked to resolve: Sessions shows its Undo, then clears this.
     var resolveRequest by rememberSaveable { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(launch) {
+        val asked = launch ?: return@LaunchedEffect
+        showSettings = false
+        openThread = null
+        openNote = null
+        when (asked) {
+            is AppLaunch.NewNote -> {
+                openProject = null
+                tab = Tab.Notes
+                newNoteProject = asked.projectId
+                openNote = java.util.UUID.randomUUID().toString()
+            }
+            AppLaunch.Sessions -> {
+                openProject = null
+                tab = Tab.Sessions
+            }
+            is AppLaunch.Project -> {
+                tab = Tab.Projects
+                openProject = asked.projectId
+            }
+        }
+        onLaunchHandled()
+    }
+    val newNote: (String?) -> Unit = { project ->
+        newNoteProject = project
+        openNote = java.util.UUID.randomUUID().toString()
+    }
+
     // How deep the shown page is, so the transition knows whether it goes forward or back. A thread
-    // opened from a project's page sits on top of it.
+    // or note opened from a project's page sits on top of it.
     val depth = when {
         showClaudeAiLogin -> 2
-        openThread != null && openProject != null -> 2
+        (openThread != null || openNote != null) && openProject != null -> 2
         showSettings || openProject != null || openThread != null || openNote != null -> 1
         else -> 0
     }
     BackHandler(enabled = depth >= 1 && !showClaudeAiLogin) {
         if (openThread != null) {
             openThread = null
+        } else if (openNote != null) {
+            openNote = null
         } else {
             showSettings = false
             openProject = null
             openNote = null
         }
     }
-    BackHandler(enabled = depth == 0 && tab != Tab.Sessions) { tab = Tab.Sessions }
+    BackHandler(enabled = depth == 0 && tab != Tab.Projects) { tab = Tab.Projects }
 
     val page = when {
         showClaudeAiLogin -> "login"
@@ -129,6 +162,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
                 openProject.orEmpty(),
                 onBack = { openProject = null },
                 onOpenThread = { openThread = it },
+                onOpenNote = { id -> if (id == null) newNote(openProject) else openNote = id },
                 resolveRequest = resolveRequest,
                 onResolveHandled = { resolveRequest = null },
             )
@@ -152,10 +186,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int) {
                 onOpenSettings = { showSettings = true },
                 onOpenProject = { openProject = it },
                 onOpenThread = { openThread = it },
-                onOpenNote = { id, project ->
-                    newNoteProject = project
-                    openNote = id ?: java.util.UUID.randomUUID().toString()
-                },
+                onOpenNote = { id -> if (id == null) newNote(null) else openNote = id },
                 onSignIn = { showClaudeAiLogin = true },
                 resolveRequest = resolveRequest,
                 onResolveHandled = { resolveRequest = null },
@@ -173,7 +204,8 @@ private fun Tabs(
     onOpenSettings: () -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenThread: (String) -> Unit,
-    onOpenNote: (id: String?, projectId: String?) -> Unit,
+    /** Opens the note with this id, or a new note for null. */
+    onOpenNote: (id: String?) -> Unit,
     onSignIn: () -> Unit,
     resolveRequest: String?,
     onResolveHandled: () -> Unit,
@@ -193,7 +225,14 @@ private fun Tabs(
                     onResolveHandled = onResolveHandled,
                     contentWindowInsets = insets,
                 )
-                Tab.Projects -> ProjectsScreen(app, onOpenProject = onOpenProject, onOpenSettings = onOpenSettings, onSignIn = onSignIn, contentWindowInsets = insets)
+                Tab.Projects -> ProjectsScreen(
+                    app,
+                    onOpenProject = onOpenProject,
+                    onNewNote = { onOpenNote(null) },
+                    onOpenSettings = onOpenSettings,
+                    onSignIn = onSignIn,
+                    contentWindowInsets = insets,
+                )
                 Tab.Notes -> NotesScreen(app, onOpenNote = onOpenNote, onOpenSettings = onOpenSettings, contentWindowInsets = insets)
             }
         }

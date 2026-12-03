@@ -71,7 +71,7 @@
         <item quantity="other">%d sessioni inattive</item>
         <item quantity="many">%d sessioni inattive</item>
     </plurals>
-    <string name="shortcuts_removed">Clauder non ha più scorciatoie. Rimuovi questa dalla schermata Home.</string>
+    <string name="shortcuts_removed">Questa scorciatoia non funziona più. Rimuovila dalla schermata Home.</string>
     <string name="summary_nothing">Niente in corso</string>
     <string name="summary_line">%1$s: %2$s</string>
     <string name="holding_ci">In attesa della CI per la PR #%d</string>
@@ -187,8 +187,8 @@
     <string name="step_of">Passaggio %1$d di %2$d</string>
     <string name="thread_gone_title">Thread non trovato</string>
     <string name="thread_gone_body">Forse è stato risolto o archiviato su claude.ai.</string>
-    <string name="widget_counts_title">Contatori Clauder</string>
-    <string name="widget_counts_description">Quanti thread ti aspettano e quanti sono in corso</string>
+    <string name="widget_counts_title">Stato di Clauder</string>
+    <string name="widget_counts_description">Cosa ti aspetta e cosa è in corso, con un pulsante Nuova nota</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">Ha bisogno di te</string>
     <string name="status_requires_action">Azione richiesta</string>
@@ -231,19 +231,16 @@
     </plurals>
     <string name="nav_notes">Note</string>
     <string name="notes_new">Nuova nota</string>
-    <string name="notes_filter_all">Tutte</string>
-    <string name="notes_loose">Sparse</string>
+    <string name="notes_loose">Scegli un progetto</string>
     <string name="notes_empty_title">Ancora nessuna nota</string>
-    <string name="notes_empty_body">Scrivi ciò che vuoi riprendere più tardi. Le note di un progetto finiscono in un file che Claude può leggere in quel progetto.</string>
-    <string name="note_title_hint">Titolo</string>
+    <string name="notes_empty_body">Scrivi ciò che vuoi riprendere più tardi. Ogni nota appartiene a un progetto, dove Claude può leggerla.</string>
     <string name="note_body_hint">Nota</string>
     <string name="note_project">Progetto</string>
-    <string name="note_untitled">Senza titolo</string>
     <string name="action_delete">Elimina</string>
     <string name="cancel">Annulla</string>
     <string name="note_delete_title">Eliminare questa nota?</string>
-    <string name="note_loose_hint">Solo su questo telefono. Scegli un progetto perché Claude possa leggerla.</string>
-    <string name="note_project_hint">Claude può leggerla nel file clauder-notes.md del progetto.</string>
+    <string name="note_loose_hint">Scegli un progetto perché Claude possa leggere questa nota.</string>
+    <string name="note_project_hint">Salvata mentre scrivi. Claude può leggerla nel file clauder-notes.md del progetto.</string>
     <string name="notes_claude_reads">Claude può leggerle in clauder-notes.md</string>
     <string name="notes_claude_pending">Aggiornamento della copia di Claude…</string>
     <string name="notes_claude_failed">La copia di Claude non è stata aggiornata: %1$s</string>
@@ -257,7 +254,7 @@
     <string name="section_count">%1$s · %2$d</string>
     <string name="tab_threads">Thread</string>
     <string name="tab_library">Libreria</string>
-    <string name="tab_prs">Pull request</string>
+    <string name="tab_prs">PRs</string>
     <string name="library_empty">Ancora nulla di consegnato. File, link e artefatti dei thread compaiono qui.</string>
     <string name="prs_empty">Ancora nessuna pull request.</string>
     <string name="decision_recommended">Consigliato</string>
@@ -268,4 +265,13 @@
         <item quantity="many">%d artefatti</item>
     </plurals>
     <string name="thread_open">Apri thread</string>
+    <string name="note_title">Nota</string>
+    <string name="note_no_projects">Accedi a claude.ai per scegliere un progetto.</string>
+    <string name="project_notes_empty">Ancora nessuna nota in questo progetto</string>
+    <string name="widget_nothing">Niente ti aspetta</string>
+    <plurals name="project_notes">
+        <item quantity="one">%d nota</item>
+        <item quantity="many">%d note</item>
+        <item quantity="other">%d note</item>
+    </plurals>
 </resources>

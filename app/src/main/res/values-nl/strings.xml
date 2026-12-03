@@ -68,7 +68,7 @@
         <item quantity="one">%d inactieve sessie</item>
         <item quantity="other">%d inactieve sessies</item>
     </plurals>
-    <string name="shortcuts_removed">Clauder heeft geen snelkoppelingen meer. Verwijder deze van je startscherm.</string>
+    <string name="shortcuts_removed">Deze snelkoppeling werkt niet meer. Haal ze van je startscherm.</string>
     <string name="summary_nothing">Niets bezig</string>
     <string name="summary_line">%1$s: %2$s</string>
     <string name="holding_ci">Wacht op CI voor PR #%d</string>
@@ -177,8 +177,8 @@
     <string name="step_of">Stap %1$d van %2$d</string>
     <string name="thread_gone_title">Thread niet gevonden</string>
     <string name="thread_gone_body">Misschien is hij afgehandeld of gearchiveerd op claude.ai.</string>
-    <string name="widget_counts_title">Clauder-tellers</string>
-    <string name="widget_counts_description">Hoeveel threads op je wachten en hoeveel er bezig zijn</string>
+    <string name="widget_counts_title">Clauder-status</string>
+    <string name="widget_counts_description">Wat op je wacht en wat bezig is, met een knop Nieuwe notitie</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">Heeft je nodig</string>
     <string name="status_requires_action">Actie nodig</string>
@@ -217,19 +217,16 @@
     </plurals>
     <string name="nav_notes">Notities</string>
     <string name="notes_new">Nieuwe notitie</string>
-    <string name="notes_filter_all">Alles</string>
-    <string name="notes_loose">Los</string>
+    <string name="notes_loose">Kies een project</string>
     <string name="notes_empty_title">Nog geen notities</string>
-    <string name="notes_empty_body">Schrijf op wat je later wilt opvolgen. Notities in een project komen in een bestand dat Claude in dat project kan lezen.</string>
-    <string name="note_title_hint">Titel</string>
+    <string name="notes_empty_body">Schrijf op wat je later wilt opvolgen. Elke notitie hoort bij een project, waar Claude ze kan lezen.</string>
     <string name="note_body_hint">Notitie</string>
     <string name="note_project">Project</string>
-    <string name="note_untitled">Zonder titel</string>
     <string name="action_delete">Verwijderen</string>
     <string name="cancel">Annuleren</string>
     <string name="note_delete_title">Deze notitie verwijderen?</string>
-    <string name="note_loose_hint">Alleen op deze telefoon. Kies een project zodat Claude ze kan lezen.</string>
-    <string name="note_project_hint">Claude kan dit lezen in het projectbestand clauder-notes.md.</string>
+    <string name="note_loose_hint">Kies een project zodat Claude deze notitie kan lezen.</string>
+    <string name="note_project_hint">Wordt bewaard terwijl je typt. Claude kan dit lezen in het projectbestand clauder-notes.md.</string>
     <string name="notes_claude_reads">Claude kan deze lezen in clauder-notes.md</string>
     <string name="notes_claude_pending">Claudes kopie bijwerken…</string>
     <string name="notes_claude_failed">Claudes kopie is niet bijgewerkt: %1$s</string>
@@ -253,4 +250,12 @@
         <item quantity="other">%d artefacten</item>
     </plurals>
     <string name="thread_open">Thread openen</string>
+    <string name="note_title">Notitie</string>
+    <string name="note_no_projects">Log in bij claude.ai om een project te kiezen.</string>
+    <string name="project_notes_empty">Nog geen notities in dit project</string>
+    <string name="widget_nothing">Niets wacht op je</string>
+    <plurals name="project_notes">
+        <item quantity="one">%d notitie</item>
+        <item quantity="other">%d notities</item>
+    </plurals>
 </resources>
