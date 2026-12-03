@@ -1,30 +1,38 @@
 package to.wim.clauder.tasks
 
 /**
- * A thread's or session's status as claude.ai's endpoints report it, one value per word the Claude
- * app itself shows for it. Every label, section and notification in Clauder comes from this, so
- * the app speaks the endpoints' language and has no states of its own.
+ * A thread's or session's status, read literally from one claude.ai field and named with the word
+ * the Claude app itself shows for that value. Clauder has no states of its own: nothing is guessed
+ * from silence, events or background work. Every label, section, notification channel and alert
+ * comes from this.
  *
- * - [NeedsYou]: `thread_status` needs_input, or `status_bucket` blocked ("Needs you").
- * - [RequiresAction]: `worker_status` requires_action, such as a permission ("Requires action").
- * - [ReadyForReview]: `status_bucket` review_ready ("Ready for review").
- * - [Working]: `thread_status` or `status_bucket` working, or `worker_status` running ("Working").
- * - [Idle]: `thread_status` idle, or `worker_status` idle ("Idle").
- * - [Paused]: session `status` paused ("Paused").
- * - [Failed]: `status_bucket` failed, or session `status` failed ("Failed").
- * - [Resolved]: `thread_status` resolved ("Resolved").
- * - [Completed]: a plain session's `status_bucket` completed ("Completed").
- * - [Archived]: `thread_status` or session `status` archived ("Archived").
+ * A project thread (the Claude app's thread chips):
+ * - [NeedsYou] "Needs you": `thread_status` needs_input, or a bound session's `status_bucket`
+ *   blocked.
+ * - [Working] "Working": `thread_status` working, or a bound session's bucket working.
+ * - [ReadyForReview] "Ready for review": a bound session's bucket review_ready.
+ * - [Idle] "Idle": `thread_status` idle.
+ * - [Failed] "Failed": `thread_status` failed, or a bound session's bucket failed.
+ * - [Resolved] "Resolved": `thread_status` resolved.
+ * - [Archived] "Archived": `thread_status` archived.
+ *
+ * A plain Code session (the Claude app's session filter), from its `status_bucket`:
+ * - [NeedsInput] "Needs input": blocked.
+ * - [ReadyForReview] "Ready for review": review_ready.
+ * - [Working] "Working": working.
+ * - [Completed] "Completed": completed.
+ * - [Failed] "Failed": failed.
+ * - [Archived] "Archived": session `status` archived.
+ * - [Idle] "Idle": no bucket.
  *
  * [state] is the coarse state the rest of the app works with (who acts next).
  */
 enum class ThreadStatus(val state: SessionState, val section: Section?) {
     NeedsYou(SessionState.Waiting, Section.WaitingOnYou),
-    RequiresAction(SessionState.Waiting, Section.WaitingOnYou),
+    NeedsInput(SessionState.Waiting, Section.WaitingOnYou),
     ReadyForReview(SessionState.Waiting, Section.ReadyForReview),
     Working(SessionState.Running, Section.Working),
     Idle(SessionState.Idle, Section.Idle),
-    Paused(SessionState.Idle, Section.Idle),
     Failed(SessionState.Ended, Section.Failed),
     Resolved(SessionState.Done, Section.Resolved),
     Completed(SessionState.Done, Section.Resolved),

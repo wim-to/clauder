@@ -18,36 +18,40 @@ import to.wim.clauder.ui.tasks.statusLabelRes
 /** Shows one notification per Claude session: a Live Update on Android 16, an ongoing progress
  * notification on older versions. */
 object TaskNotifier {
-    private const val CHANNEL_PROGRESS = "task_progress"
-    private const val CHANNEL_WAITING = "waiting"
-    /** Alerts for workflow runs, which only the Worker sent. Deleted from phones that still have it. */
-    private const val OLD_CHANNEL_RUNS = "runs"
-    /** Project chat replies had a channel of their own; they are on [CHANNEL_UPDATES] now. */
-    private const val OLD_CHANNEL_REPLIES = "chat_replies"
+    /** The one notification for all sessions and the shade's bundles. */
+    private const val CHANNEL_SUMMARY = NotificationPlan.SUMMARY_CHANNEL
 
-    /** Results and replies that need no answer right away: shown without a sound. */
-    private const val CHANNEL_UPDATES = "updates"
+    /** Claude replied in a project chat: shown without a sound. */
+    private const val CHANNEL_PROJECT_CHAT = "project_chat"
     private const val CHANNEL_PRS = "pull_requests"
+
+    /** Channels of earlier versions, deleted from phones that still have them: workflow runs (only
+     * the Worker sent those), project chat replies, and the two kinds of alert ("Waiting on you" and
+     * the quiet "Updates") and the progress channel that the channels per status replaced. */
+    private val OLD_CHANNELS = listOf("runs", "chat_replies", "waiting", "updates", "task_progress")
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        // One channel per status, named with the Claude app's own word for it.
+        val perStatus = NotificationPlan.CHANNEL_STATUSES.map { status ->
+            NotificationChannel(
+                NotificationPlan.channelId(status),
+                context.getString(statusLabelRes(status)),
+                if (NotificationPlan.urgent(status)) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_LOW,
+            ).apply { description = context.getString(channelDescriptionRes(status)) }
+        }
         manager.createNotificationChannels(
-            listOf(
+            perStatus + listOf(
                 NotificationChannel(
-                    CHANNEL_PROGRESS,
-                    context.getString(R.string.channel_progress),
+                    CHANNEL_SUMMARY,
+                    context.getString(R.string.channel_summary),
                     NotificationManager.IMPORTANCE_LOW,
-                ).apply { description = context.getString(R.string.channel_progress_description) },
+                ).apply { description = context.getString(R.string.channel_summary_description) },
                 NotificationChannel(
-                    CHANNEL_WAITING,
-                    context.getString(R.string.channel_waiting),
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply { description = context.getString(R.string.channel_waiting_description) },
-                NotificationChannel(
-                    CHANNEL_UPDATES,
-                    context.getString(R.string.channel_updates),
+                    CHANNEL_PROJECT_CHAT,
+                    context.getString(R.string.channel_project_chat),
                     NotificationManager.IMPORTANCE_LOW,
-                ).apply { description = context.getString(R.string.channel_updates_description) },
+                ).apply { description = context.getString(R.string.channel_project_chat_description) },
                 NotificationChannel(
                     CHANNEL_PRS,
                     context.getString(R.string.channel_prs),
@@ -55,8 +59,14 @@ object TaskNotifier {
                 ).apply { description = context.getString(R.string.channel_prs_description) },
             ),
         )
-        manager.deleteNotificationChannel(OLD_CHANNEL_RUNS)
-        manager.deleteNotificationChannel(OLD_CHANNEL_REPLIES)
+        OLD_CHANNELS.forEach { manager.deleteNotificationChannel(it) }
+    }
+
+    private fun channelDescriptionRes(status: ThreadStatus): Int = when (status) {
+        ThreadStatus.NeedsYou -> R.string.channel_needs_you_description
+        ThreadStatus.NeedsInput -> R.string.channel_needs_input_description
+        ThreadStatus.ReadyForReview -> R.string.channel_ready_for_review_description
+        else -> R.string.channel_working_description
     }
 
     /** Android 13 and later ask for the notification permission; Android 12 has a plain
@@ -75,16 +85,11 @@ object TaskNotifier {
         refreshBundles(context)
     }
 
-    /** Opens the system settings of the "Waiting on you" channel (sound, vibration, pop-up). */
-    fun waitingChannelSettings(context: Context): Intent = channelSettings(context, CHANNEL_WAITING)
-
-    /** Opens the system settings of the quiet "Updates" channel, to give it a sound if you like. */
-    fun updatesChannelSettings(context: Context): Intent = channelSettings(context, CHANNEL_UPDATES)
-
-    private fun channelSettings(context: Context, channel: String): Intent =
-        Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+    /** Opens Clauder's notification settings, which list a channel per status (sound, vibration,
+     * pop-up). */
+    fun channelSettings(context: Context): Intent =
+        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-            .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, channel)
 
     private const val SUMMARY_ID = 0x5c1a0de
 
@@ -112,7 +117,7 @@ object TaskNotifier {
     }
 
     /** One ongoing notification for everything that is working or waiting. It never alerts: the
-     * sessions that wait for you are posted on their own, on the "Waiting on you" channel. */
+     * sessions that wait for you are posted on their own, on their status's channel. */
     private fun showSummary(context: Context, board: List<TaskList>, muted: Set<String>, summaryMode: Boolean, now: Long) {
         val manager = NotificationManagerCompat.from(context)
         val summary = Summary.from(board, muted, now)
@@ -128,7 +133,7 @@ object TaskNotifier {
             Intent(context, to.wim.clauder.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
+        val notification = NotificationCompat.Builder(context, CHANNEL_SUMMARY)
             .setSmallIcon(R.drawable.ic_stat_clauder)
             .setContentTitle(title)
             .setContentText(lines.first())
@@ -223,7 +228,6 @@ object TaskNotifier {
     /** The Claude app's notification title for a thread that waits on the person, or null. */
     fun askTitleRes(update: LiveUpdate): Int? = when (update.ask) {
         LiveUpdate.Ask.Input -> R.string.notify_needs_input
-        LiveUpdate.Ask.Permission -> R.string.notify_needs_permission
         null -> null
     }
 
@@ -298,7 +302,7 @@ object TaskNotifier {
     fun showChatReply(context: Context, reply: to.wim.clauder.claudeai.ChatReply) {
         if (!canNotify(context)) return
         val id = chatId(reply.projectId)
-        val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
+        val notification = NotificationCompat.Builder(context, CHANNEL_PROJECT_CHAT)
             .setSmallIcon(R.drawable.ic_stat_clauder)
             .setContentTitle(reply.projectName)
             .setContentText(reply.text)
@@ -368,7 +372,7 @@ object TaskNotifier {
         // A plain alert the person swiped away stays away until there is something new to say.
         if (!alert && update.plain && !isShowing(context, idFor(list.key))) return
         try {
-            manager.notify(idFor(list.key), build(context, update, list.key, alert, NotificationPlan.channel(update.status, update.threadStatus, prefs), StatusRing.of(list)))
+            manager.notify(idFor(list.key), build(context, update, list.key, alert, NotificationPlan.kind(update.status, update.threadStatus, prefs), StatusRing.of(list)))
             refreshBundles(context)
         } catch (e: SecurityException) {
             // The permission was taken away between the check and the call.
@@ -404,7 +408,7 @@ object TaskNotifier {
         children.forEach { (bundle, members) ->
             val name = bundle.removePrefix(LiveUpdate.BUNDLE_PREFIX).ifEmpty { context.getString(R.string.app_name) }
             val text = context.resources.getQuantityString(R.plurals.notification_inactive, members.size, members.size)
-            val summary = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
+            val summary = NotificationCompat.Builder(context, CHANNEL_SUMMARY)
                 .setSmallIcon(R.drawable.ic_stat_clauder)
                 .setContentTitle(name)
                 .setContentText(text)
@@ -424,7 +428,7 @@ object TaskNotifier {
         }
     }
 
-    private fun build(context: Context, update: LiveUpdate, key: String, alert: Boolean, plan: NotificationPlan.Channel, ring: StatusRing): android.app.Notification {
+    private fun build(context: Context, update: LiveUpdate, key: String, alert: Boolean, plan: NotificationPlan.Kind, ring: StatusRing): android.app.Notification {
         val id = idFor(key)
         val counts = counts(context, update)
         // A thread that waits on the person says so as the Claude app's own notifications do
@@ -453,15 +457,10 @@ object TaskNotifier {
             ClaudeApp.openIntent(context, update.openUrl).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        // Needs you or a permission goes on "Waiting on you", a result to review on the quiet
-        // "Updates", the rest on the silent progress channel.
-        val channel = when (plan) {
-            NotificationPlan.Channel.Urgent -> CHANNEL_WAITING
-            NotificationPlan.Channel.Quiet -> CHANNEL_UPDATES
-            NotificationPlan.Channel.Progress -> CHANNEL_PROGRESS
-        }
-        val alerting = plan != NotificationPlan.Channel.Progress
-        val fyi = plan == NotificationPlan.Channel.Quiet
+        // Every status has a channel of its own; how it sounds and looks follows its kind.
+        val channel = NotificationPlan.channelId(update.threadStatus)
+        val alerting = plan != NotificationPlan.Kind.Progress
+        val fyi = plan == NotificationPlan.Kind.Quiet
         // The header says which kind it is: "Ready for review" for a result, beside the project.
         val header = listOfNotNull(
             context.getString(statusLabelRes(update.threadStatus)).takeIf { fyi },
@@ -482,11 +481,11 @@ object TaskNotifier {
             .setCategory(if (update.plain) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_PROGRESS)
             .setRequestPromotedOngoing(update.requestPromotion)
         // So needs-action and FYI look different at a glance, not only by sound: the app's "waiting
-        // on you" colour for a question or permission, its quiet grey for a result to review.
+        // on you" colour for a question, its quiet grey for a result to review.
         when (plan) {
-            NotificationPlan.Channel.Urgent -> builder.setColor(context.getColor(R.color.summary_waiting))
-            NotificationPlan.Channel.Quiet -> builder.setColor(context.getColor(R.color.summary_holding))
-            NotificationPlan.Channel.Progress -> Unit
+            NotificationPlan.Kind.Urgent -> builder.setColor(context.getColor(R.color.summary_waiting))
+            NotificationPlan.Kind.Quiet -> builder.setColor(context.getColor(R.color.summary_holding))
+            NotificationPlan.Kind.Progress -> Unit
         }
         if (!update.plain) {
             builder.setShortCriticalText(chipText(context, Chip.forSession(update)))
@@ -498,7 +497,7 @@ object TaskNotifier {
         // Android shows three buttons at most, so the ones that matter come first.
         var buttons = 0
         // Answer opens the thread in the Claude app (as a tap does, but says so). Only a thread that
-        // needs an answer or permission has it; a result to review is opened with a tap.
+        // needs an answer has it; a result to review is opened with a tap.
         if (waiting && !fyi) {
             builder.addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_answer), open)
             buttons++

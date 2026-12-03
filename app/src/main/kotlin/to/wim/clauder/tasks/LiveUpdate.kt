@@ -58,15 +58,14 @@ data class LiveUpdate(
     enum class Status { Tasks, Idle, Waiting, Done }
 
     /** What a waiting thread asks for, as the Claude app's notification titles put it. */
-    enum class Ask { Input, Permission }
+    enum class Ask { Input }
 
-    /** "Claude needs your input" for a thread that needs you, "Claude needs your permission" for
-     * one that requires action; null when it doesn't wait on the person. */
+    /** "Claude needs your input" for a thread that needs you or a session that needs input; null
+     * when it doesn't wait on the person's answer. */
     val ask: Ask?
         get() = when {
             status != Status.Waiting -> null
-            threadStatus == ThreadStatus.NeedsYou -> Ask.Input
-            threadStatus == ThreadStatus.RequiresAction -> Ask.Permission
+            threadStatus == ThreadStatus.NeedsYou || threadStatus == ThreadStatus.NeedsInput -> Ask.Input
             else -> null
         }
 

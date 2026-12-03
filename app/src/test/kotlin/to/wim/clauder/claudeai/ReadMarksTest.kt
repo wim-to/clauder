@@ -39,8 +39,8 @@ class ReadMarksTest {
 
     private val project = RemoteProject("chan_p", "Clauder", "2026-12-03T10:00:00Z")
     private val thread = RemoteThread(
-        id = "cmsg_t", project = project, title = "T", status = "idle", waitsOnPrompt = false,
-        anyWorking = false, sessionIds = listOf("cse_1"), updatedAt = "2026-12-03T10:05:00Z", hasUnread = true,
+        id = "cmsg_t", project = project, title = "T", status = "idle",
+        sessionIds = listOf("cse_1"), updatedAt = "2026-12-03T10:05:00Z", hasUnread = true,
     )
 
     private class Calls(val answers: Map<String, CallResult>) : ClaudeAiCalls {

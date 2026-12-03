@@ -16,11 +16,10 @@ class ThreadStatusTest {
     @Test
     fun `each status has the section the Claude app files it under`() {
         assertEquals(Section.WaitingOnYou, ThreadStatus.NeedsYou.section)
-        assertEquals(Section.WaitingOnYou, ThreadStatus.RequiresAction.section)
+        assertEquals(Section.WaitingOnYou, ThreadStatus.NeedsInput.section)
         assertEquals(Section.ReadyForReview, ThreadStatus.ReadyForReview.section)
         assertEquals(Section.Working, ThreadStatus.Working.section)
         assertEquals(Section.Idle, ThreadStatus.Idle.section)
-        assertEquals(Section.Idle, ThreadStatus.Paused.section)
         assertEquals(Section.Failed, ThreadStatus.Failed.section)
         assertEquals(Section.Resolved, ThreadStatus.Resolved.section)
         assertEquals(Section.Resolved, ThreadStatus.Completed.section)
@@ -39,7 +38,7 @@ class ThreadStatusTest {
                 list("a", ThreadStatus.Working),
                 list("b", ThreadStatus.NeedsYou),
                 list("c", ThreadStatus.ReadyForReview),
-                list("d", ThreadStatus.RequiresAction),
+                list("d", ThreadStatus.NeedsInput),
                 list("e", ThreadStatus.Idle),
                 list("f", ThreadStatus.Resolved),
             ),
@@ -53,19 +52,19 @@ class ThreadStatusTest {
     }
 
     @Test
-    fun `a permission after a question alerts again, an unchanged status does not`() {
+    fun `a question after a result alerts again, an unchanged status does not`() {
+        val result = list("a", ThreadStatus.ReadyForReview)
         val question = list("a", ThreadStatus.NeedsYou, need = "Which one?")
-        val permission = question.copy(status = ThreadStatus.RequiresAction)
-        val (first, mark) = AlertLedger.decide(null, question, null, 0L)
+        val (first, mark) = AlertLedger.decide(null, result, null, 0L)
         assertTrue(first)
-        assertTrue(AlertLedger.decide(question, permission, mark, 1_000L).first)
+        assertTrue(AlertLedger.decide(result, question, mark, 1_000L).first)
         assertFalse(AlertLedger.decide(question, question.copy(seq = 2), mark, 1_000L).first)
     }
 
     @Test
-    fun `a notification asks for input or permission as the Claude app does`() {
+    fun `a notification asks for input as the Claude app does`() {
         assertEquals(LiveUpdate.Ask.Input, LiveUpdate.from(list("a", ThreadStatus.NeedsYou))!!.ask)
-        assertEquals(LiveUpdate.Ask.Permission, LiveUpdate.from(list("a", ThreadStatus.RequiresAction))!!.ask)
+        assertEquals(LiveUpdate.Ask.Input, LiveUpdate.from(list("a", ThreadStatus.NeedsInput))!!.ask)
         assertNull(LiveUpdate.from(list("a", ThreadStatus.ReadyForReview))!!.ask)
         assertNull(LiveUpdate.from(list("a", ThreadStatus.Working))!!.ask)
     }

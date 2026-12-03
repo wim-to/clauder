@@ -7,12 +7,6 @@
     <string name="task_pending">À faire</string>
     <string name="notification_now">En cours : %s</string>
     <string name="notification_next">Ensuite : %s</string>
-    <string name="channel_progress">Progression des tâches</string>
-    <string name="channel_progress_description">Progression en direct de chaque session Claude</string>
-    <string name="channel_waiting">Vous attend</string>
-    <string name="channel_waiting_description">Quand Claude s’arrête et attend votre réponse</string>
-    <string name="channel_updates">Mises à jour</string>
-    <string name="channel_updates_description">Résultats et réponses qui ne demandent rien tout de suite. Sans son, sauf si vous en choisissez un.</string>
     <string name="channel_prs">Pull requests</string>
     <string name="channel_prs_description">Quand la CI échoue sur une pull request de Claude, ou qu’elle est fusionnée</string>
     <string name="chat_reply_label">Discussion du projet</string>
@@ -61,11 +55,7 @@
     <string name="resolve_failed">Impossible de le résoudre. Réessayez.</string>
     <string name="action_unmute">Réactiver le son</string>
     <string name="waiting_alert">Alerte quand Claude attend</string>
-    <string name="waiting_alert_body">Choisissez le son, la vibration et la fenêtre pour « Vous attend ».</string>
     <string name="waiting_alert_setting_summary">Désactivez-la si l’app Claude vous prévient déjà. La progression reste visible.</string>
-    <string name="action_change_alert">Modifier l’alerte</string>
-    <string name="action_change_updates">Modifier les mises à jour</string>
-    <string name="updates_setting_body">Les résultats à vérifier et les réponses dans les discussions de projet arrivent ici sans son. Ajoutez-en un ici si vous voulez.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d session inactive</item>
         <item quantity="other">%d sessions inactives</item>
@@ -193,18 +183,15 @@
     <string name="widget_counts_description">Ce qui vous attend et ce qui est en cours, avec un bouton Nouvelle note</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">A besoin de vous</string>
-    <string name="status_requires_action">Action requise</string>
     <string name="status_ready_for_review">Prêt pour relecture</string>
     <string name="status_working">En cours</string>
     <string name="status_idle">Inactif</string>
-    <string name="status_paused">En pause</string>
     <string name="status_failed">Échec</string>
     <string name="status_resolved">Résolu</string>
     <string name="status_completed">Terminé</string>
     <string name="status_archived">Archivé</string>
     <string name="section_waiting_on_you">Vous attend</string>
     <string name="notify_needs_input">Claude a besoin de votre réponse</string>
-    <string name="notify_needs_permission">Claude a besoin de votre autorisation</string>
     <plurals name="chip_review">
         <item quantity="one">%d prêt pour relecture</item>
         <item quantity="other">%d prêts pour relecture</item>
@@ -281,4 +268,15 @@
         <item quantity="many">%d notes</item>
         <item quantity="other">%d notes</item>
     </plurals>
+    <string name="status_needs_input">Saisie requise</string>
+    <string name="channel_needs_you_description">Un fil de projet attend votre réponse</string>
+    <string name="channel_needs_input_description">Une session Code a besoin de votre saisie</string>
+    <string name="channel_ready_for_review_description">Un résultat attend votre relecture. Sans son, sauf si vous en choisissez un.</string>
+    <string name="channel_working_description">Progression en direct pendant que Claude travaille</string>
+    <string name="channel_summary">Toutes les sessions</string>
+    <string name="channel_summary_description">Une seule notification pour toutes les sessions, quand ce réglage est activé</string>
+    <string name="channel_project_chat">Chat du projet</string>
+    <string name="channel_project_chat_description">Claude a répondu dans un chat de projet. Sans son, sauf si vous en choisissez un.</string>
+    <string name="action_notification_channels">Canaux de notification</string>
+    <string name="notification_channels_body">Chaque statut a son propre canal. Choisissez le son, la vibration et la fenêtre pour A besoin de vous, Saisie requise, Prêt pour relecture et En cours.</string>
 </resources>

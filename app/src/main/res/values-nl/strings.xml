@@ -7,12 +7,6 @@
     <string name="task_pending">Te doen</string>
     <string name="notification_now">Nu: %s</string>
     <string name="notification_next">Hierna: %s</string>
-    <string name="channel_progress">Voortgang van taken</string>
-    <string name="channel_progress_description">De voortgang van elke Claude-sessie, live</string>
-    <string name="channel_waiting">Wacht op jou</string>
-    <string name="channel_waiting_description">Als Claude stopt en op je antwoord wacht</string>
-    <string name="channel_updates">Updates</string>
-    <string name="channel_updates_description">Resultaten en antwoorden die niet meteen iets van je vragen. Zonder geluid, tenzij je er een kiest.</string>
     <string name="channel_prs">Pull requests</string>
     <string name="channel_prs_description">Als CI mislukt op een pull request van Claude, of als die samengevoegd is</string>
     <string name="chat_reply_label">Projectchat</string>
@@ -59,11 +53,7 @@
     <string name="resolve_failed">Oplossen lukte niet. Probeer opnieuw.</string>
     <string name="action_unmute">Dempen opheffen</string>
     <string name="waiting_alert">Melding als Claude wacht</string>
-    <string name="waiting_alert_body">Kies het geluid, de trilling en de pop-up voor ‘Wacht op jou’.</string>
     <string name="waiting_alert_setting_summary">Zet uit als de Claude-app je al een melding stuurt. De voortgang blijft zichtbaar.</string>
-    <string name="action_change_alert">Melding aanpassen</string>
-    <string name="action_change_updates">Updates aanpassen</string>
-    <string name="updates_setting_body">Resultaten om na te kijken en antwoorden in projectchats komen hier binnen zonder geluid. Geef ze hier een geluid als je wilt.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactieve sessie</item>
         <item quantity="other">%d inactieve sessies</item>
@@ -183,18 +173,15 @@
     <string name="widget_counts_description">Wat op je wacht en wat bezig is, met een knop Nieuwe notitie</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">Heeft je nodig</string>
-    <string name="status_requires_action">Actie nodig</string>
     <string name="status_ready_for_review">Klaar voor review</string>
     <string name="status_working">Bezig</string>
     <string name="status_idle">Inactief</string>
-    <string name="status_paused">Gepauzeerd</string>
     <string name="status_failed">Mislukt</string>
     <string name="status_resolved">Opgelost</string>
     <string name="status_completed">Voltooid</string>
     <string name="status_archived">Gearchiveerd</string>
     <string name="section_waiting_on_you">Wacht op jou</string>
     <string name="notify_needs_input">Claude heeft je input nodig</string>
-    <string name="notify_needs_permission">Claude heeft je toestemming nodig</string>
     <plurals name="chip_review">
         <item quantity="one">%d klaar voor review</item>
         <item quantity="other">%d klaar voor review</item>
@@ -265,4 +252,15 @@
         <item quantity="one">%d notitie</item>
         <item quantity="other">%d notities</item>
     </plurals>
+    <string name="status_needs_input">Invoer nodig</string>
+    <string name="channel_needs_you_description">Een projectthread wacht op je antwoord</string>
+    <string name="channel_needs_input_description">Een Code-sessie heeft je invoer nodig</string>
+    <string name="channel_ready_for_review_description">Een resultaat wacht op je review. Geen geluid, tenzij je er een kiest.</string>
+    <string name="channel_working_description">Live voortgang terwijl Claude werkt</string>
+    <string name="channel_summary">Alle sessies</string>
+    <string name="channel_summary_description">Eén melding voor alle sessies, als die instelling aan staat</string>
+    <string name="channel_project_chat">Projectchat</string>
+    <string name="channel_project_chat_description">Claude antwoordde in een projectchat. Geen geluid, tenzij je er een kiest.</string>
+    <string name="action_notification_channels">Meldingskanalen</string>
+    <string name="notification_channels_body">Elke status heeft een eigen kanaal. Kies het geluid, de trilling en de pop-up voor Heeft je nodig, Invoer nodig, Klaar voor review en Bezig.</string>
 </resources>

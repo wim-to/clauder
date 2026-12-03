@@ -101,10 +101,10 @@ class PullRequestsTest {
     @Test
     fun `extras read outputs, the project list and each pull request for shown threads`() = runBlocking {
         val working = RemoteThread(
-            "cmsg_7", project, "Working", "working", waitsOnPrompt = false, anyWorking = true,
+            "cmsg_7", project, "Working", "working",
             sessionIds = listOf("cse_A"), updatedAt = "2026-12-02T11:00:00Z",
         )
-        val done = working.copy(id = "cmsg_8", status = "resolved", anyWorking = false)
+        val done = working.copy(id = "cmsg_8", status = "resolved")
         val outputs = ClaudeAi.Paths.threadOutputs("chan_1", "cmsg_7")
         val answers = mapOf(
             outputs to """{"data":[{"kind":"frame","ref":"https://claude.ai/artifact/x","title":"Mockup"},

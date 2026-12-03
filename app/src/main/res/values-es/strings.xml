@@ -7,12 +7,6 @@
     <string name="task_pending">Pendiente</string>
     <string name="notification_now">Ahora: %s</string>
     <string name="notification_next">Después: %s</string>
-    <string name="channel_progress">Progreso de tareas</string>
-    <string name="channel_progress_description">Progreso en directo de cada sesión de Claude</string>
-    <string name="channel_waiting">Te está esperando</string>
-    <string name="channel_waiting_description">Cuando Claude se detiene y espera tu respuesta</string>
-    <string name="channel_updates">Novedades</string>
-    <string name="channel_updates_description">Resultados y respuestas que no necesitan nada de ti ahora mismo. Sin sonido, salvo que elijas uno.</string>
     <string name="channel_prs">Pull requests</string>
     <string name="channel_prs_description">Cuando la CI falla en una pull request de Claude o se fusiona</string>
     <string name="chat_reply_label">Chat del proyecto</string>
@@ -61,11 +55,7 @@
     <string name="resolve_failed">No se pudo resolver. Inténtalo de nuevo.</string>
     <string name="action_unmute">Activar sonido</string>
     <string name="waiting_alert">Aviso cuando Claude espera</string>
-    <string name="waiting_alert_body">Elige el sonido, la vibración y la ventana emergente de «Te está esperando».</string>
     <string name="waiting_alert_setting_summary">Desactívalo si la app de Claude ya te avisa. El progreso sigue a la vista.</string>
-    <string name="action_change_alert">Cambiar aviso</string>
-    <string name="action_change_updates">Cambiar novedades</string>
-    <string name="updates_setting_body">Los resultados para revisar y las respuestas en los chats de proyecto llegan aquí sin sonido. Ponles uno aquí si quieres.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d sesión inactiva</item>
         <item quantity="other">%d sesiones inactivas</item>
@@ -193,18 +183,15 @@
     <string name="widget_counts_description">Lo que te espera y lo que está en marcha, con un botón Nueva nota</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">Te necesita</string>
-    <string name="status_requires_action">Requiere acción</string>
     <string name="status_ready_for_review">Listo para revisar</string>
     <string name="status_working">Trabajando</string>
     <string name="status_idle">Inactivo</string>
-    <string name="status_paused">En pausa</string>
     <string name="status_failed">Fallido</string>
     <string name="status_resolved">Resuelto</string>
     <string name="status_completed">Completado</string>
     <string name="status_archived">Archivado</string>
     <string name="section_waiting_on_you">Te está esperando</string>
     <string name="notify_needs_input">Claude necesita tu respuesta</string>
-    <string name="notify_needs_permission">Claude necesita tu permiso</string>
     <plurals name="chip_review">
         <item quantity="one">%d listo para revisar</item>
         <item quantity="other">%d listos para revisar</item>
@@ -281,4 +268,15 @@
         <item quantity="many">%d notas</item>
         <item quantity="other">%d notas</item>
     </plurals>
+    <string name="status_needs_input">Necesita información</string>
+    <string name="channel_needs_you_description">Un hilo del proyecto espera tu respuesta</string>
+    <string name="channel_needs_input_description">Una sesión de Code necesita tu información</string>
+    <string name="channel_ready_for_review_description">Un resultado espera tu revisión. Sin sonido, salvo que elijas uno.</string>
+    <string name="channel_working_description">Progreso en directo mientras Claude trabaja</string>
+    <string name="channel_summary">Todas las sesiones</string>
+    <string name="channel_summary_description">Una notificación para todas las sesiones, cuando ese ajuste está activado</string>
+    <string name="channel_project_chat">Chat del proyecto</string>
+    <string name="channel_project_chat_description">Claude respondió en un chat del proyecto. Sin sonido, salvo que elijas uno.</string>
+    <string name="action_notification_channels">Canales de notificación</string>
+    <string name="notification_channels_body">Cada estado tiene su propio canal. Elige el sonido, la vibración y la ventana para Te necesita, Necesita información, Listo para revisar y Trabajando.</string>
 </resources>

@@ -31,7 +31,7 @@ object ClaudeAiExtras {
         val sessionById = snapshot.sessions.associateBy { id(it.id) }
         fun bound(t: RemoteThread) = t.sessionIds.mapNotNull { sessionById[id(it)] }
         val shown = snapshot.threads.filter { t ->
-            RemoteThreads.threadState(t, bound(t)).let { it == SessionState.Waiting || it == SessionState.Running }
+            RemoteThreads.threadState(t).let { it == SessionState.Waiting || it == SessionState.Running }
         }.map { it.id }.toSet()
         val readAt = snapshot.readAt.toMutableMap()
         val prs = snapshot.pullRequests.toMutableMap()

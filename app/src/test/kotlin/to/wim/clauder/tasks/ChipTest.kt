@@ -37,8 +37,8 @@ class ChipTest {
     fun `a session that waits or has finished shows its status`() {
         val needsYou = LiveUpdate.from(list("a", ThreadStatus.NeedsYou, TaskStatus.Completed, TaskStatus.Pending))!!
         assertEquals(Chip.Status(ThreadStatus.NeedsYou), Chip.forSession(needsYou))
-        val action = LiveUpdate.from(list("a", ThreadStatus.RequiresAction, TaskStatus.Pending))!!
-        assertEquals(Chip.Status(ThreadStatus.RequiresAction), Chip.forSession(action))
+        val input = LiveUpdate.from(list("a", ThreadStatus.NeedsInput, TaskStatus.Pending))!!
+        assertEquals(Chip.Status(ThreadStatus.NeedsInput), Chip.forSession(input))
         val review = LiveUpdate.from(list("a", ThreadStatus.ReadyForReview, TaskStatus.Completed))!!
         assertEquals(Chip.Status(ThreadStatus.ReadyForReview), Chip.forSession(review))
         val resolved = LiveUpdate.from(list("a", ThreadStatus.Resolved, TaskStatus.Completed))!!

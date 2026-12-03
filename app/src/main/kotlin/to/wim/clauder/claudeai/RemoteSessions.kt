@@ -42,9 +42,6 @@ data class RemoteSession(
     /** The pull request the session works on (see [PrRef.key]): the one it watches, else the
      * latest one its replies link to. */
     val prRef: String? = null,
-    /** How many background tasks (a test run, a build, a subagent) the session's latest list of
-     * them names, read from the events; null when the events read had no such list. */
-    val backgroundTasks: Int? = null,
     /** The options of the latest decision card and the index Claude recommends, read with [question]. */
     val decisionOptions: List<DecisionOption> = emptyList(),
     val decisionRecommended: Int? = null,
@@ -55,7 +52,6 @@ data class RemoteSession(
             steps = other.steps, stepsTitle = other.stepsTitle, todos = other.todos, progressMark = other.progressMark,
             question = other.question, reply = other.reply, link = other.link, linkTitle = other.linkTitle,
             model = other.model, rateLimitUntil = other.rateLimitUntil, prRef = other.prRef,
-            backgroundTasks = other.backgroundTasks,
             decisionOptions = other.decisionOptions, decisionRecommended = other.decisionRecommended,
         )
 
@@ -64,36 +60,25 @@ data class RemoteSession(
         steps = progress.steps, stepsTitle = progress.title, todos = progress.todos, progressMark = lastEventAt,
         question = progress.question, reply = progress.reply, link = progress.link, linkTitle = progress.linkTitle,
         model = progress.model, rateLimitUntil = progress.rateLimitUntil, prRef = progress.prRef,
-        backgroundTasks = progress.backgroundTasks,
         decisionOptions = progress.decisionOptions, decisionRecommended = progress.decisionRecommended,
     )
 
     /** True while the latest rate limit event still holds the session at [nowMillis]. */
     fun rateLimited(nowMillis: Long): Boolean = (rateLimitUntil ?: 0) > nowMillis
 
-    /** Background tasks still run while the session is connected (see [backgroundTasks]). */
-    val runsInBackground: Boolean get() = (backgroundTasks ?: 0) > 0 && connection != DISCONNECTED
-
     /**
      * claude.ai's status for a plain session (a project thread uses its thread's, see
-     * [RemoteThreads.threadStatus]), from its own values. Archived and failed (status or bucket)
-     * come first. A worker that requires action (a permission) waits for the person, as do the
-     * blocked and review_ready buckets. A session whose background tasks still run (a test run,
-     * say) is working, even though its turn ended and claude.ai calls it completed. Then the
-     * completed and working buckets, a running worker, a paused session, and otherwise idle.
+     * [RemoteThread.apiStatus]), as the Claude app's session filter shows it: its `status_bucket`,
+     * and an archived `status`. A session without a bucket is idle.
      */
     val apiStatus: ThreadStatus
         get() = when {
-            status == "archived" -> ThreadStatus.Archived
-            status == FAILED || bucket == FAILED -> ThreadStatus.Failed
-            worker == REQUIRES_ACTION -> ThreadStatus.RequiresAction
-            bucket == BLOCKED -> ThreadStatus.NeedsYou
+            status == ARCHIVED -> ThreadStatus.Archived
+            bucket == BLOCKED -> ThreadStatus.NeedsInput
             bucket == REVIEW_READY -> ThreadStatus.ReadyForReview
-            runsInBackground -> ThreadStatus.Working
-            bucket == "completed" -> ThreadStatus.Completed
-            bucket == "working" -> ThreadStatus.Working
-            worker == "running" && connection != DISCONNECTED -> ThreadStatus.Working
-            status == "paused" -> ThreadStatus.Paused
+            bucket == WORKING -> ThreadStatus.Working
+            bucket == COMPLETED -> ThreadStatus.Completed
+            bucket == FAILED -> ThreadStatus.Failed
             else -> ThreadStatus.Idle
         }
 
@@ -102,11 +87,12 @@ data class RemoteSession(
 
     companion object {
         /** claude.ai's values that [apiStatus] reads. */
+        const val ARCHIVED = "archived"
         const val BLOCKED = "blocked"
         const val REVIEW_READY = "review_ready"
+        const val WORKING = "working"
+        const val COMPLETED = "completed"
         const val FAILED = "failed"
-        const val REQUIRES_ACTION = "requires_action"
-        const val DISCONNECTED = "disconnected"
     }
 }
 
@@ -118,9 +104,6 @@ object RemoteSessions {
     const val REPLY_TOOL = "mcp__hearthbot__post_message"
     const val RATE_LIMIT_EVENT = "rate_limit_event"
 
-    /** The system event Claude Code sends whenever its list of background tasks changes; its
-     * `tasks` array holds the tasks still running. */
-    const val BACKGROUND_TASKS_EVENT = "background_tasks_changed"
     private const val MAX_ITEMS = 30
     private const val MAX_TEXT = 120
 
@@ -164,7 +147,6 @@ object RemoteSessions {
         val model: String? = null,
         val rateLimitUntil: Long? = null,
         val prRef: String? = null,
-        val backgroundTasks: Int? = null,
         val decisionOptions: List<DecisionOption> = emptyList(),
         val decisionRecommended: Int? = null,
     )
@@ -191,7 +173,6 @@ object RemoteSessions {
         var rateLimitUntil: Long? = null
         var watched: PrRef? = null
         var linked: PrRef? = null
-        var backgroundTasks: Int? = null
         events.sortedBy { it.optLong("sequence_num", 0) }.forEach { event ->
             val payload = event.opt("payload")
             toolCalls(payload).forEach { (name, input) ->
@@ -215,13 +196,12 @@ object RemoteSessions {
             if (event.optString("event_type") == RATE_LIMIT_EVENT || (payload as? JSONObject)?.optString("type") == RATE_LIMIT_EVENT) {
                 rateLimitUntil = rateLimit(payload)
             }
-            backgroundTaskList(event)?.let { backgroundTasks = it.length() }
         }
         val parsed = checklist?.let(::parseChecklist)
         return Progress(
             parsed?.first, parsed?.second.orEmpty(), todos?.let(::parseTodos).orEmpty(),
             question, reply, link?.first, link?.second, model, rateLimitUntil, (watched ?: linked)?.key,
-            backgroundTasks, options, recommended,
+            options, recommended,
         )
     }
 
@@ -231,21 +211,6 @@ object RemoteSessions {
         if (array == null) return emptyList()
         return (0 until array.length()).mapNotNull { array.optJSONObject(it) }.mapNotNull { o ->
             o.text("label")?.let { DecisionOption(clip(it), o.text("consequence")?.let { c -> clip(c, MAX_CONSEQUENCE) }) }
-        }
-    }
-
-    /** The task list of a [BACKGROUND_TASKS_EVENT] (an object with that subtype and a `tasks`
-     * array), searched a few levels deep in [value]; null for any other event. */
-    fun backgroundTaskList(value: Any?, depth: Int = 0): JSONArray? {
-        if (depth > 4) return null
-        return when (value) {
-            is JSONObject -> if (value.optString("subtype") == BACKGROUND_TASKS_EVENT) {
-                value.optJSONArray("tasks")
-            } else {
-                value.keys().asSequence().toList().firstNotNullOfOrNull { backgroundTaskList(value.opt(it), depth + 1) }
-            }
-            is JSONArray -> (0 until value.length()).firstNotNullOfOrNull { backgroundTaskList(value.opt(it), depth + 1) }
-            else -> null
         }
     }
 
@@ -388,7 +353,6 @@ object RemoteSessions {
         .put("model", s.model ?: JSONObject.NULL)
         .put("rateLimitUntil", s.rateLimitUntil ?: JSONObject.NULL)
         .put("prRef", s.prRef ?: JSONObject.NULL)
-        .put("backgroundTasks", s.backgroundTasks ?: JSONObject.NULL)
         .put(
             "decisionOptions",
             JSONArray(s.decisionOptions.map { JSONObject().put("label", it.label).put("consequence", it.consequence ?: JSONObject.NULL) }),
@@ -418,7 +382,6 @@ object RemoteSessions {
             model = o.text("model"),
             rateLimitUntil = if (o.isNull("rateLimitUntil")) null else o.optLong("rateLimitUntil").takeIf { it > 0 },
             prRef = o.text("prRef"),
-            backgroundTasks = if (o.isNull("backgroundTasks")) null else o.optInt("backgroundTasks"),
             decisionOptions = decisionOptions(o.optJSONArray("decisionOptions")),
             decisionRecommended = if (o.isNull("decisionRecommended")) null else o.optInt("decisionRecommended"),
         )

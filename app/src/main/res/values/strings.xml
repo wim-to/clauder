@@ -10,12 +10,6 @@
     <!-- Status bar chip of the summary notification: active sessions · sessions waiting for you. -->
     <string name="notification_now">Now: %s</string>
     <string name="notification_next">Next: %s</string>
-    <string name="channel_progress">Task progress</string>
-    <string name="channel_progress_description">Live progress of each Claude session</string>
-    <string name="channel_waiting">Waiting on you</string>
-    <string name="channel_waiting_description">When Claude stops and waits for your answer</string>
-    <string name="channel_updates">Updates</string>
-    <string name="channel_updates_description">Results and replies that don’t need you right away. No sound unless you pick one.</string>
     <string name="channel_prs">Pull requests</string>
     <string name="channel_prs_description">When CI fails on a pull request Claude works on, or it is merged</string>
     <string name="chat_reply_label">Project chat</string>
@@ -63,11 +57,7 @@
     <string name="resolve_failed">Couldn\'t resolve it. Try again.</string>
     <string name="action_unmute">Unmute</string>
     <string name="waiting_alert">Alert when Claude waits</string>
-    <string name="waiting_alert_body">Choose the sound, vibration and pop-up for “Waiting on you”.</string>
     <string name="waiting_alert_setting_summary">Turn off if the Claude app already notifies you. Progress stays in view.</string>
-    <string name="action_change_alert">Change alert</string>
-    <string name="action_change_updates">Change updates</string>
-    <string name="updates_setting_body">Results to review and project chat replies arrive here without a sound. Give them one here if you like.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactive session</item>
         <item quantity="other">%d inactive sessions</item>
@@ -190,18 +180,15 @@
     <string name="widget_counts_description">What waits on you and what is working, with a New note button</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">Needs you</string>
-    <string name="status_requires_action">Requires action</string>
     <string name="status_ready_for_review">Ready for review</string>
     <string name="status_working">Working</string>
     <string name="status_idle">Idle</string>
-    <string name="status_paused">Paused</string>
     <string name="status_failed">Failed</string>
     <string name="status_resolved">Resolved</string>
     <string name="status_completed">Completed</string>
     <string name="status_archived">Archived</string>
     <string name="section_waiting_on_you">Waiting on you</string>
     <string name="notify_needs_input">Claude needs your input</string>
-    <string name="notify_needs_permission">Claude needs your permission</string>
     <plurals name="chip_review">
         <item quantity="one">%d ready for review</item>
         <item quantity="other">%d ready for review</item>
@@ -272,4 +259,15 @@
         <item quantity="one">%d note</item>
         <item quantity="other">%d notes</item>
     </plurals>
+    <string name="status_needs_input">Needs input</string>
+    <string name="channel_needs_you_description">A project thread needs your answer</string>
+    <string name="channel_needs_input_description">A Code session needs your input</string>
+    <string name="channel_ready_for_review_description">A result waits for your review. No sound unless you pick one.</string>
+    <string name="channel_working_description">Live progress while Claude works</string>
+    <string name="channel_summary">All sessions</string>
+    <string name="channel_summary_description">One notification for all sessions, when that setting is on</string>
+    <string name="channel_project_chat">Project chat</string>
+    <string name="channel_project_chat_description">Claude replied in a project chat. No sound unless you pick one.</string>
+    <string name="action_notification_channels">Notification channels</string>
+    <string name="notification_channels_body">Each status has its own channel. Choose the sound, vibration and pop-up for Needs you, Needs input, Ready for review and Working.</string>
 </resources>

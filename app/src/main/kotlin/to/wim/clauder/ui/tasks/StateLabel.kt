@@ -10,11 +10,10 @@ import to.wim.clauder.tasks.ThreadStatus
 @StringRes
 fun statusLabelRes(status: ThreadStatus): Int = when (status) {
     ThreadStatus.NeedsYou -> R.string.status_needs_you
-    ThreadStatus.RequiresAction -> R.string.status_requires_action
+    ThreadStatus.NeedsInput -> R.string.status_needs_input
     ThreadStatus.ReadyForReview -> R.string.status_ready_for_review
     ThreadStatus.Working -> R.string.status_working
     ThreadStatus.Idle -> R.string.status_idle
-    ThreadStatus.Paused -> R.string.status_paused
     ThreadStatus.Failed -> R.string.status_failed
     ThreadStatus.Resolved -> R.string.status_resolved
     ThreadStatus.Completed -> R.string.status_completed
