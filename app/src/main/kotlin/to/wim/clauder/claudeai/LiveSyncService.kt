@@ -22,9 +22,9 @@ import to.wim.clauder.MainActivity
 import to.wim.clauder.R
 
 /**
- * Follows claude.ai live while a session works or waits for you ([LiveFollow]): listens on its
- * event streams and reads it as soon as something changes ([LiveStreams]), and at least every
- * [LiveFollow.POLL_MS] instead of every 15 minutes, and stops by itself once nothing is going on.
+ * Follows claude.ai live while a session works or waits for you ([LiveFollow]): keeps its event
+ * streams open and reads it as soon as a status changes ([LiveStreams]), else every few minutes
+ * (every [LiveFollow.POLL_MS] while no stream is open), and stops by itself once nothing is going on.
  * Android only lets an app keep reading in the background from a foreground service, which shows a
  * quiet notification on its own channel while it runs. Wim chose this on 2 December 2026.
  */
@@ -45,6 +45,7 @@ class LiveSyncService : Service() {
         }
         if (loop?.isActive != true) {
             loop = scope.launch {
+                var listener: LiveListener? = null
                 while (isActive) {
                     app.syncClaudeAi(minGapMillis = LiveStreams.MIN_GAP_MS - 1_000, followLive = false)
                     val now = System.currentTimeMillis()
@@ -52,14 +53,19 @@ class LiveSyncService : Service() {
                     val followed = if (sessionKey == null) emptyList() else LiveFollow.followed(app.board(), now)
                     if (sessionKey == null || followed.isEmpty()) break
                     getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this@LiveSyncService, followed.size))
-                    // Listen on claude.ai's event streams until something changes, at most the usual
-                    // 15 seconds; without a working stream, simply wait those 15 seconds.
-                    val calls = ClaudeAiClient(sessionKey).apply { organization = app.claudeAiLogin.organization() }
-                    val wait = LiveStreams.waitAny(calls, LiveStreams.paths(followed), LiveFollow.POLL_MS)
-                    val floor = if (wait == StreamWait.Changed) LiveStreams.MIN_GAP_MS else LiveFollow.POLL_MS
+                    // Keep claude.ai's event streams open and wait for a status change; read anyway
+                    // after a few minutes, or after 15 seconds while no stream is open.
+                    val live = listener ?: LiveListener(
+                        ClaudeAiClient(sessionKey).apply { organization = app.claudeAiLogin.organization() },
+                        this,
+                    ).also { listener = it }
+                    live.follow(LiveStreams.paths(followed))
+                    val changed = live.awaitChange(LiveStreams.readEvery(live.connected))
+                    val floor = if (changed) LiveStreams.MIN_GAP_MS else 0L
                     val elapsed = System.currentTimeMillis() - now
                     if (elapsed < floor) delay(floor - elapsed)
                 }
+                listener?.close()
                 stopSelf()
             }
         }

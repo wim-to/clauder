@@ -11,15 +11,15 @@ class ProjectOverviewTest {
     private val busy = RemoteProject("chan_b", "Busy", "2026-12-01T09:00:00Z", hasUnread = true)
     private val asking = RemoteProject("chan_a", "Asking", "2026-11-30T09:00:00Z")
 
-    private fun thread(id: String, project: RemoteProject, status: String, sessions: List<String> = emptyList(), at: String? = null, unread: Boolean = false) =
-        RemoteThread(id, project, "Thread $id", status, waitsOnPrompt = false, anyWorking = false, sessionIds = sessions, updatedAt = at, hasUnread = unread)
+    private fun thread(id: String, project: RemoteProject, status: String, sessions: List<String> = emptyList(), at: String? = null, unread: Boolean = false, buckets: List<String> = emptyList()) =
+        RemoteThread(id, project, "Thread $id", status, waitsOnPrompt = false, anyWorking = false, sessionIds = sessions, updatedAt = at, hasUnread = unread, buckets = buckets)
 
     private val snapshot = RemoteSnapshot(
         threads = listOf(
             thread("q1", quiet, "idle"),
             thread("q2", quiet, "resolved"),
             thread("b1", busy, "working", at = "2026-12-01T09:00:00Z"),
-            thread("b2", busy, "idle", listOf("cse_waits"), at = "2026-12-01T08:00:00Z"),
+            thread("b2", busy, "idle", listOf("cse_waits"), at = "2026-12-01T08:00:00Z", buckets = listOf("review_ready")),
             thread("b3", busy, "resolved", at = "2026-12-01T10:00:00Z"),
             thread("a1", asking, "needs_input", unread = true),
         ),
@@ -27,7 +27,7 @@ class ProjectOverviewTest {
         organization = "org",
         projects = listOf(quiet, busy, asking),
         sessions = listOf(
-            RemoteSession("session_waits", "Session title", "idle", "needs_input", null, null, null, null, stepsTitle = "Fix the widget"),
+            RemoteSession("session_waits", "Session title", "idle", "review_ready", null, null, null, null, stepsTitle = "Fix the widget"),
         ),
     )
 
@@ -56,6 +56,15 @@ class ProjectOverviewTest {
         assertEquals("Fix the widget", list[0].title)
         assertEquals("https://claude.ai/code/session_waits", list[0].url)
         assertNull(list[1].url)
+    }
+
+    @Test
+    fun `unread comes straight from has_unread on the project or its threads`() {
+        val byId = ProjectOverview.projects(snapshot).associateBy { it.id }
+        assertTrue(byId.getValue("chan_b").unread)
+        assertTrue(byId.getValue("chan_a").unread)
+        assertTrue(!byId.getValue("chan_q").unread)
+        assertTrue(ProjectOverview.threads(snapshot, "chan_a").single().unread)
     }
 
     @Test

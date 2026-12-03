@@ -121,11 +121,11 @@ object ClaudeAiSync {
             val before = same?.projects?.firstOrNull { it.id == project.id }
             val kept = same?.threads.orEmpty().filter { it.project.id == project.id }
             val readAt = same?.readAt?.get(mark)
-            if (newcomers.isEmpty() && RemoteThreads.keepsThreads(before, project, readAt, nowMillis)) {
+            if (newcomers.isEmpty() && RemoteThreads.keepsThreads(before, project, readAt, nowMillis, kept)) {
                 threadReads[mark] = readAt!!
                 return@flatMap kept.map { it.copy(project = project) }
             }
-            val answer = calls.get(ClaudeAi.Paths.threads(project.id, limit = THREADS_PER_STATUS))
+            val answer = calls.get(ClaudeAi.Paths.threadRoots(project.id))
             if (!answer.ok) return@flatMap kept.map { it.copy(project = project) }
             threadReads[mark] = nowMillis
             RemoteThreads.threads(answer.body, project)
@@ -149,7 +149,7 @@ object ClaudeAiSync {
      * what was read then. When the list doesn't answer, [previous]'s sessions stay.
      */
     private suspend fun sessions(calls: ClaudeAiCalls, previous: RemoteSnapshot?, nowMillis: Long): List<RemoteSession> {
-        val answer = calls.get(ClaudeAi.Paths.sessions(limit = SESSIONS_LIMIT))
+        val answer = calls.get(ClaudeAi.Paths.sessions())
         if (!answer.ok) return previous?.sessions.orEmpty()
         val before = previous?.sessions.orEmpty().associateBy { it.id }
         var reads = 0
@@ -175,7 +175,7 @@ object ClaudeAiSync {
     private suspend fun projectList(calls: ClaudeAiCalls, saved: String?): Pair<String, String>? {
         suspend fun tryOrg(org: String): Pair<String, String>? {
             calls.organization = org
-            val answer = calls.get(ClaudeAi.Paths.channels(limit = MAX_PROJECTS))
+            val answer = calls.get(ClaudeAi.Paths.channels())
             return if (answer.ok) org to answer.body else null
         }
         saved?.let { org -> tryOrg(org)?.let { return it } }
@@ -187,8 +187,6 @@ object ClaudeAiSync {
     const val MIN_GAP_MS = 60_000L
     const val FULL_READ_MS = 10 * 60_000L
     const val MAX_PROJECTS = 20
-    const val THREADS_PER_STATUS = 20
-    const val SESSIONS_LIMIT = 30
     const val EVENTS_LIMIT = 100
     const val MAX_EVENT_READS = 8
     const val ACTIVE_MS = 24 * 60 * 60 * 1000L

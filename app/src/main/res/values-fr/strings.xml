@@ -165,6 +165,7 @@
     <string name="activity_push_failed">Échec de git push</string>
     <string name="activity_rate_limited">En pause (limite d’utilisation) jusqu’à %1$s</string>
     <string name="activity_rate_limited_plain">En pause (limite d’utilisation)</string>
+    <string name="unread_marker">Pas encore lu</string>
     <string name="model_effort">effort %1$s</string>
     <string name="model_plan_mode">Mode plan</string>
     <string name="channel_live">Connexion en direct</string>

@@ -1,9 +1,13 @@
 package to.wim.clauder.claudeai
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import to.wim.clauder.tasks.SessionState
@@ -30,40 +34,94 @@ class LiveStreamsTest {
     }
 
     @Test
-    fun `only real events count as a change`() {
-        assertTrue(LiveStreams.isChange("event: session_activity"))
-        assertTrue(LiveStreams.isChange("data: {\"type\":\"channel_message\"}\r"))
-        assertTrue(LiveStreams.isChange("data: {\"thread_root_id\":\"cmsg_1\"}"))
-        assertFalse(LiveStreams.isChange("event: ping"))
-        assertFalse(LiveStreams.isChange("data: {\"type\":\"heartbeat\"}"))
-        assertFalse(LiveStreams.isChange(": keep-alive"))
-        assertFalse(LiveStreams.isChange("data: ping"))
-        assertFalse(LiveStreams.isChange(""))
+    fun `reads the event name from either line form`() {
+        assertEquals("session_activity", LiveStreams.eventName("event: session_activity"))
+        assertEquals("channel_message", LiveStreams.eventName("data: {\"type\":\"channel_message\"}\r"))
+        assertEquals("thread_resolved", LiveStreams.eventName("data: {\"event_type\":\"thread_resolved\"}"))
+        assertNull(LiveStreams.eventName("data: {\"thread_root_id\":\"cmsg_1\"}"))
+        assertNull(LiveStreams.eventName(": keep-alive"))
+        assertNull(LiveStreams.eventName("data: ping"))
+        assertNull(LiveStreams.eventName(""))
     }
 
-    private fun calls(results: Map<String, Pair<Long, StreamWait>>) = object : ClaudeAiCalls {
+    @Test
+    fun `only status events start a read`() {
+        val project = LiveStreams.eventsFor(ClaudeAi.Paths.channelStream("chan_1"))
+        listOf("thread_starting", "thread_session_bound", "channel_message_updated", "thread_resolved", "session_activity", "channel_message")
+            .forEach { assertTrue(it, it in project) }
+        assertFalse("session_partial_reply" in project)
+        assertFalse("session_recent_tools" in project)
+        val session = LiveStreams.eventsFor(ClaudeAi.Paths.sessionEventStream("session_P"))
+        assertEquals(setOf("session_update"), session)
+    }
+
+    @Test
+    fun `project streams start at the tail`() {
+        assertEquals("v1/code/channels/chan_1/messages/stream?from=tail", ClaudeAi.Paths.channelStream("chan_1"))
+    }
+
+    @Test
+    fun `a dropped stream waits longer each time, up to a minute`() {
+        assertEquals(listOf(2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L), (1..7).map { LiveStreams.backoff(it) })
+    }
+
+    @Test
+    fun `an open stream reads every few minutes, none every 15 seconds`() {
+        assertEquals(3 * 60_000L, LiveStreams.readEvery(connected = true))
+        assertEquals(15_000L, LiveStreams.readEvery(connected = false))
+    }
+
+    /** Each path opens (or not) and sends [events] with a small pause, then stays open. */
+    private fun calls(events: Map<String, List<String>>, opens: Set<String> = events.keys) = object : ClaudeAiCalls {
         override var organization: String? = null
+        val opened = mutableListOf<String>()
         override suspend fun get(path: String) = CallResult(404, "")
         override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
-        override suspend fun awaitEvent(path: String, millis: Long): StreamWait {
-            val (after, result) = results.getValue(path)
-            delay(after)
-            return result
+        override suspend fun listen(path: String, onOpen: () -> Unit, onEvent: (String) -> Unit) {
+            synchronized(opened) { opened += path }
+            if (path !in opens) return
+            onOpen()
+            events[path].orEmpty().forEach {
+                delay(10)
+                onEvent(it)
+            }
+            delay(60_000)
         }
     }
 
     @Test
-    fun `the first stream with an event ends the wait`() = runBlocking {
-        val calls = calls(mapOf("a" to (10_000L to StreamWait.Quiet), "b" to (10L to StreamWait.Changed)))
-        val started = System.currentTimeMillis()
-        assertEquals(StreamWait.Changed, LiveStreams.waitAny(calls, listOf("a", "b"), 10_000))
-        assertTrue(System.currentTimeMillis() - started < 5_000)
+    fun `a status event ends the wait, other events don't`() = runBlocking {
+        val calls = calls(mapOf("v1/code/channels/a/messages/stream?from=tail" to listOf("session_partial_reply", "thread_resolved")))
+        val scope = CoroutineScope(Dispatchers.Default)
+        val listener = LiveListener(calls, scope)
+        listener.follow(listOf("v1/code/channels/a/messages/stream?from=tail"))
+        assertTrue(listener.awaitChange(5_000))
+        assertTrue(listener.connected)
+        listener.close()
+        scope.cancel()
     }
 
     @Test
-    fun `quiet streams wait it out, failed ones say so`() = runBlocking {
-        assertEquals(StreamWait.Quiet, LiveStreams.waitAny(calls(mapOf("a" to (10L to StreamWait.Quiet), "b" to (5L to StreamWait.Failed))), listOf("a", "b"), 100))
-        assertEquals(StreamWait.Failed, LiveStreams.waitAny(calls(mapOf("a" to (5L to StreamWait.Failed))), listOf("a"), 100))
-        assertEquals(StreamWait.Failed, LiveStreams.waitAny(calls(emptyMap()), emptyList(), 100))
+    fun `tool calls on a session stream don't start a read`() = runBlocking {
+        val path = ClaudeAi.Paths.sessionEventStream("session_P")
+        val scope = CoroutineScope(Dispatchers.Default)
+        val listener = LiveListener(calls(mapOf(path to listOf("client_event", "ephemeral_event"))), scope)
+        listener.follow(listOf(path))
+        assertFalse(listener.awaitChange(300))
+        listener.close()
+        scope.cancel()
+    }
+
+    @Test
+    fun `a stream that won't open is not connected and is tried again`() = runBlocking {
+        val calls = calls(mapOf("v1/code/channels/a/messages/stream?from=tail" to emptyList()), opens = emptySet())
+        val scope = CoroutineScope(Dispatchers.Default)
+        val listener = LiveListener(calls, scope)
+        listener.follow(listOf("v1/code/channels/a/messages/stream?from=tail"))
+        assertFalse(listener.awaitChange(2_500))
+        assertFalse(listener.connected)
+        assertEquals(2, synchronized(calls.opened) { calls.opened.size })
+        listener.close()
+        scope.cancel()
     }
 }

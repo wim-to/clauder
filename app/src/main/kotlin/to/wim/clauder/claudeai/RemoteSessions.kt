@@ -64,27 +64,34 @@ data class RemoteSession(
     /** True while the latest rate limit event still holds the session at [nowMillis]. */
     fun rateLimited(nowMillis: Long): Boolean = (rateLimitUntil ?: 0) > nowMillis
 
+    /** Background tasks still run while the session is connected (see [backgroundTasks]). */
+    val runsInBackground: Boolean get() = (backgroundTasks ?: 0) > 0 && connection != DISCONNECTED
+
     /**
-     * The state Clauder shows. claude.ai's buckets come first: blocked and review_ready wait for the
-     * person (the Claude app lists both under Needs you). A session that still has background tasks
-     * running (a test run started in the background, say) is busy, even though its turn ended and
-     * claude.ai calls it idle or completed, unless its connection closed. Then completed is done,
-     * and the worker: idle or a closed connection is idle, any other worker state means Claude is busy.
+     * The state Clauder shows for a plain session (a project thread uses its thread's state, see
+     * [RemoteThreads.threadState]), from claude.ai's own values. An archived session or a failed
+     * one (status or bucket) has ended. Blocked and review_ready wait for the person (the Claude app
+     * lists both under Needs you), as does a worker that requires action. A session whose
+     * background tasks still run (a test run, say) is busy, even though its turn ended and
+     * claude.ai calls it completed. Then completed is done, working is busy, and otherwise the
+     * worker decides: running is busy, anything else is idle.
      */
     val state: SessionState
         get() = when {
-            status == "archived" -> SessionState.Ended
-            bucket in WAITING_BUCKETS -> SessionState.Waiting
-            (backgroundTasks ?: 0) > 0 && connection != "disconnected" -> SessionState.Running
+            status == "archived" || status == "failed" || bucket == "failed" -> SessionState.Ended
+            bucket in WAITING_BUCKETS || worker == REQUIRES_ACTION -> SessionState.Waiting
+            runsInBackground -> SessionState.Running
             bucket == "completed" -> SessionState.Done
-            bucket in WORKING_BUCKETS -> SessionState.Running
-            worker == null || worker == "idle" || connection == "disconnected" -> SessionState.Idle
-            else -> SessionState.Running
+            bucket == "working" -> SessionState.Running
+            worker == "running" && connection != DISCONNECTED -> SessionState.Running
+            else -> SessionState.Idle
         }
 
     companion object {
-        val WAITING_BUCKETS = setOf("blocked", "review_ready", "needs_input", "requires_action")
-        val WORKING_BUCKETS = setOf("working", "running", "in_progress")
+        /** claude.ai's buckets for a session that waits for the person. */
+        val WAITING_BUCKETS = setOf("blocked", "review_ready")
+        const val REQUIRES_ACTION = "requires_action"
+        const val DISCONNECTED = "disconnected"
     }
 }
 

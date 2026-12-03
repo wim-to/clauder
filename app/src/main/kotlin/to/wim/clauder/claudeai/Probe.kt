@@ -27,10 +27,10 @@ interface ClaudeAiCalls {
     suspend fun post(path: String, json: String): CallResult = CallResult(error = "unsupported")
 
     /**
-     * Opens the event stream at [path] and waits at most [millis] for an event that says something
-     * changed (see [LiveStreams.isChange]), then closes it.
+     * Keeps the event stream at [path] open until it ends or the call is cancelled: [onOpen] once
+     * it answers, then [onEvent] with each event's name (see [LiveStreams.eventName]).
      */
-    suspend fun awaitEvent(path: String, millis: Long): StreamWait = StreamWait.Failed
+    suspend fun listen(path: String, onOpen: () -> Unit, onEvent: (String) -> Unit) {}
 }
 
 /**
@@ -59,7 +59,7 @@ object Probe {
         var channels = CallResult()
         for ((i, org) in candidates.withIndex()) {
             calls.organization = org
-            channels = calls.get(ClaudeAi.Paths.channels(limit = 20))
+            channels = calls.get(ClaudeAi.Paths.channels())
             lines += line("channels (org ${i + 1} of ${candidates.size})", channels) { describeChannels(it) }
             if (channels.ok) break
         }
@@ -69,6 +69,7 @@ object Probe {
             val threads = calls.get(ClaudeAi.Paths.threads(channelId, limit = 20))
             if (threads.ok) threadSessionId = firstBoundSessionId(threads.body)
             lines += line("threads", threads) { describeThreads(it) }
+            lines += line("thread roots", calls.get(ClaudeAi.Paths.threadRoots(channelId))) { describeThreadRoots(it) }
             lines += line("project pull requests", calls.get(ClaudeAi.Paths.projectPullRequests(channelId))) { describePullRequests(it) }
             val threadId = if (threads.ok) firstThreadId(threads.body) else null
             if (threadId != null) {
@@ -79,9 +80,6 @@ object Probe {
         } else {
             lines += "threads: skipped (no project)"
         }
-        lines += line("notifications summary", calls.get(ClaudeAi.Paths.NOTIFICATIONS_SUMMARY)) { keysOf(JSONObject(it)) }
-        lines += line("notifications", calls.get(ClaudeAi.Paths.NOTIFICATIONS)) { describeList(it) }
-        lines += line("sessions watch", calls.stream(ClaudeAi.Paths.SESSIONS_WATCH, STREAM_MILLIS)) { describeStream(it) }
         lines += sessionLines(calls, threadSessionId)
         lines += line("pull request", calls.get(ClaudeAi.Paths.pullRequest(PROBE_OWNER, PROBE_REPO, PROBE_PR))) { body ->
             val pr = PullRequests.status(body, PrRef(PROBE_OWNER, PROBE_REPO, PROBE_PR))
@@ -101,7 +99,7 @@ object Probe {
      */
     private suspend fun sessionLines(calls: ClaudeAiCalls, threadSessionId: String?): List<String> {
         val lines = mutableListOf<String>()
-        val list = calls.get(ClaudeAi.Paths.sessions(limit = 20))
+        val list = calls.get(ClaudeAi.Paths.sessions())
         lines += line("sessions", list) { describeSessions(it) }
         val sessionId = threadSessionId ?: if (list.ok) firstSessionId(list.body) else null
         if (sessionId == null) {
@@ -110,7 +108,6 @@ object Probe {
         }
         lines += line("session", calls.get(ClaudeAi.Paths.session(sessionId))) { describeObject(it) }
         lines += line("session events", calls.get(ClaudeAi.Paths.sessionEvents(sessionId, limit = 50))) { describeEvents(it) }
-        lines += line("session events (v1/sessions)", calls.get(ClaudeAi.Paths.legacySessionEvents(sessionId, limit = 50))) { describeEvents(it) }
         lines += line("session event stream", calls.stream(ClaudeAi.Paths.sessionEventStream(sessionId), STREAM_MILLIS)) { describeStream(it) }
         return lines
     }
@@ -189,6 +186,19 @@ object Probe {
         val data = o.optJSONArray("data") ?: JSONArray()
         val first = data.optJSONObject(0)
         return "projects=${data.length()}, keys=${keysOf(o)}" + (first?.let { ", project keys=${keysOf(it)}" } ?: "")
+    }
+
+    /** How many thread roots the timeline gave, and the thread statuses and session buckets among them. */
+    fun describeThreadRoots(body: String): String {
+        val data = JSONObject(body).optJSONArray("data") ?: JSONArray()
+        val roots = (0 until data.length()).mapNotNull { data.optJSONObject(it) }
+        val statuses = roots.mapNotNull { it.optString("thread_status").takeIf { s -> s.isNotBlank() } }.toSortedSet()
+        val buckets = roots.flatMap { r ->
+            val bound = r.optJSONArray("bound_sessions") ?: JSONArray()
+            (0 until bound.length()).mapNotNull { bound.optJSONObject(it)?.optString("status_bucket")?.takeIf { b -> b.isNotBlank() } }
+        }.toSortedSet()
+        return "roots=${roots.size}, thread_status=${statuses.joinToString(",", "[", "]")}, buckets=${buckets.joinToString(",", "[", "]")}" +
+            (roots.firstOrNull()?.let { ", thread keys=${keysOf(it)}" }.orEmpty())
     }
 
     fun describeThreads(body: String): String {

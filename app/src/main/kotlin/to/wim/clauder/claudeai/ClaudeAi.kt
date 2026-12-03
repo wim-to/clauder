@@ -22,6 +22,7 @@ object ClaudeAi {
     /** Sent with every v1/code call, as the Claude app does (its sessions API client). */
     const val ANTHROPIC_VERSION = "2023-06-01"
     const val ANTHROPIC_BETA = "ccr-byoc-2025-07-29"
+    const val ANTHROPIC_CLIENT_FEATURE = "ccr"
 
     private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
@@ -56,6 +57,7 @@ object ClaudeAi {
         put("Accept", accept)
         put("Anthropic-Version", ANTHROPIC_VERSION)
         put("Anthropic-Beta", ANTHROPIC_BETA)
+        put("Anthropic-Client-Feature", ANTHROPIC_CLIENT_FEATURE)
         organization?.let { put("X-Organization-Uuid", it) }
     }
 
@@ -70,48 +72,49 @@ object ClaudeAi {
         /** The account's organizations (the web app's own endpoint, under /api/). */
         const val ORGANIZATIONS = "api/organizations"
 
-        /** The Claude app always asks for the projects the account has joined. */
-        fun channels(limit: Int) = "v1/code/channels?scope=joined&limit=$limit"
+        /** The projects the account has joined, as claude.ai's own web app asks for them. */
+        fun channels(limit: Int = 200) =
+            "v1/code/channels?scope=joined&include_archived=true&limit=$limit&include_needs_attention_thread_count=true"
+
+        /** A project's threads: only the thread roots of its timeline, each with its status and bound sessions. */
+        fun threadRoots(channelId: String, limit: Int = 200) =
+            "v1/code/channels/${encode(channelId)}/timeline?limit=$limit&thread_roots_only=true"
+
+        /** The older thread list, grouped in status sections. Only the Test report still reads it. */
         fun threads(channelId: String, limit: Int) = "v1/code/channels/${encode(channelId)}/threads?limit=$limit"
         /** The project chat: top-level messages, newest first. */
         fun timeline(channelId: String, limit: Int) = "v1/code/channels/${encode(channelId)}/timeline?limit=$limit"
         /** One thread; PATCH {"resolved": true} resolves it, as the Claude app's own Resolve does. */
         fun thread(channelId: String, threadId: String) = "v1/code/channels/${encode(channelId)}/threads/${encode(threadId)}"
-        const val NOTIFICATIONS_SUMMARY = "v1/code/notifications/summary"
-
-        /** Live events for every thread in a project (server-sent events). */
-        fun channelStream(channelId: String) = "v1/code/channels/${encode(channelId)}/messages/stream?scope=channel"
-
-        /** Live changes to the account's sessions (server-sent events). */
-        const val SESSIONS_WATCH = "v1/code/sessions/watch"
 
         /**
-         * The account's Code sessions, project threads and plain sessions alike. Found in the Claude
-         * app; the query it sends is not known yet, so the probe reports what claude.ai answers.
+         * Live events for every thread in a project (server-sent events). `from=tail` skips the
+         * history: claude.ai sends where each session stands, then every change as it happens.
          */
-        fun sessions(limit: Int) = "v1/code/sessions?limit=$limit"
-        fun session(sessionId: String) = "v1/code/sessions/${encode(sessionId)}"
+        fun channelStream(channelId: String) = "v1/code/channels/${encode(channelId)}/messages/stream?from=tail"
 
-        /** A session's transcript events: messages and tool calls, the checklist and tasks among them. */
-        fun sessionEvents(sessionId: String, limit: Int) = "v1/code/sessions/${encode(sessionId)}/events?limit=$limit"
+        /** The account's open Code sessions (active, paused or failed), project threads and plain sessions alike. */
+        fun sessions(limit: Int = 100) = "v1/code/sessions?limit=$limit&statuses=active&statuses=paused&statuses=failed"
+        fun session(sessionId: String) = "v1/code/sessions/${encode(sessionId)}?omit_bound_device=true"
+
+        /**
+         * A session's transcript events, newest first: messages and tool calls, the checklist and
+         * tasks among them. Streaming fragments, tool progress and keep-alives are left out.
+         */
+        fun sessionEvents(sessionId: String, limit: Int) = "v1/code/sessions/${encode(sessionId)}/events?limit=$limit" +
+            "&sort_order=desc&exclude_types=stream_event&exclude_types=tool_progress&exclude_types=keep_alive"
         fun sessionEventStream(sessionId: String) = "v1/code/sessions/${encode(sessionId)}/events/stream"
-
-        /** The same events under the older sessions API, which the Claude app also lists. */
-        fun legacySessionEvents(sessionId: String, limit: Int) = "v1/sessions/${encode(sessionId)}/events?limit=$limit"
 
         /** claude.ai's own GitHub lookup of one pull request, which the Claude app uses for PR cards. */
         fun pullRequest(owner: String, repo: String, number: Int) =
             "v1/code/github/pull-request?repo=${encode("$owner/$repo")}&number=$number"
 
         /** A project's pull requests, as the Claude app's PR list shows them. */
-        fun projectPullRequests(channelId: String) = "v1/code/channels/${encode(channelId)}/pull_requests"
+        fun projectPullRequests(channelId: String, limit: Int = 50) = "v1/code/channels/${encode(channelId)}/pull_requests?limit=$limit"
 
         /** What a thread delivered: its attached files, links and pages. */
         fun threadOutputs(channelId: String, threadId: String) =
             "v1/code/channels/${encode(channelId)}/threads/${encode(threadId)}/outputs"
-
-        /** claude.ai's own notifications (the bell in the Claude app). Only the probe reads it so far. */
-        const val NOTIFICATIONS = "v1/code/notifications"
 
         /** POST archives a Code session, as the Claude app's Archive does. */
         fun archiveSession(sessionId: String) = "v1/code/sessions/${encode(sessionId)}/archive"
