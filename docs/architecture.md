@@ -14,13 +14,16 @@ push service.
   chat or overview) that does. A row's key always starts with `claudeai:` (`claudeai:<thread id>`, or
   `claudeai:session:<session id>` for a plain session). Done, ended and idle sessions are not rows.
 - **States** (`tasks/SessionState`, `RemoteThread.state`, `RemoteSession.state`):
-  - A **thread**: `resolved` is Done, `archived` or `failed` is Ended, `needs_input` or a live
-    prompt it waits on is Waiting for you, `working` or any session working is Running, `idle` is Idle.
-    Unless it is resolved or ended, a thread also waits when one of its sessions waits (claude.ai
-    keeps a thread `idle` while its session is `review_ready`), and runs when one of them runs.
-  - A **plain session**: `status_bucket` blocked or review_ready is Waiting, completed is Done,
-    `status` archived is Ended, else a `worker_status` of idle (or a disconnected connection) is
-    Idle, any other worker state is Running. A session whose latest `background_tasks_changed`
+  - A **thread** follows Wim's endpoint map of 3 Dec 2026, with `thread_status` from the timeline
+    as the main source: `resolved` is Done, `archived` is Ended, a bound session's `status_bucket`
+    `failed` is Ended, `needs_input` or a live prompt it waits on is Waiting for you, `working` or
+    `thread_any_session_working` is Running, open decisions or a bound session's bucket
+    `review_ready` is Waiting, `idle` is Idle. A bucket never overrules `resolved` (claude.ai can
+    leave `blocked` standing after that). From the session list a thread only takes a
+    `worker_status` of `requires_action` (Waiting) and background tasks (Running, see below).
+  - A **plain session**: `status` archived or failed, or bucket failed, is Ended; `status_bucket`
+    blocked or review_ready, or `worker_status` requires_action, is Waiting; completed is Done;
+    working, or a running worker that is connected, is Running; anything else is Idle. A session whose latest `background_tasks_changed`
     event (read from its events) still lists tasks, such as a test run started in the background,
     is Running even when claude.ai calls it idle or completed, unless it waits for the person,
     is archived or its connection closed. This applies to a thread's sessions too.
@@ -28,7 +31,8 @@ push service.
     (`TaskList.shown`), and an Idle one whose checklist has a step in progress as Running.
 - **Steps, tasks and summary** (`claudeai/RemoteSessions`): for each Code session that is active
   (not completed or archived, an event in the last 24 hours) and whose `last_event_at` changed since
-  its last read, the phone reads the newest 100 events (`v1/code/sessions/{id}/events`), at most 8
+  its last read, the phone reads the newest 100 events (`v1/code/sessions/{id}/events?sort_order=desc`,
+  leaving out `stream_event`, `tool_progress` and `keep_alive`), at most 8
   sessions per read. From them it keeps the last `update_progress_checklist` call (a heading, then
   lines starting with a tick, a star or a circle) as the **steps** and the heading as the title, and
   the last `TodoWrite` list as the **tasks**. The session list's `status_line` is the summary. Progress
@@ -44,9 +48,12 @@ push service.
   empty: the decision's question, else the card's) or else the reply's start as its "need"; its
   summary is `status_line`, else the reply; the reply's link becomes the Open button; the model
   shows next to the state; a pause shows as "Paused by a rate limit until 14:30" (a `Doing` of
-  kind `RateLimited`) until the reset. Clauder shows no unread dots (removed 2 Dec 2026: claude.ai's
-  flags didn't clear reliably). A project whose `has_unread` changed has its thread list read again
-  even when its activity marks didn't move (`RemoteThreads.keepsThreads`).
+  kind `RateLimited`) until the reset. **Unread:** a thread (or plain session) whose `has_unread`
+  (`unread`) is true gets a dot after its title, and a project gets one when it or one of its
+  threads is unread; straight from claude.ai, Clauder never calls `mark_read`. A project whose
+  `has_unread` changed, or that has an unread thread, has its thread list read again even when its
+  activity marks didn't move (`RemoteThreads.keepsThreads`), because reading a thread in the Claude
+  app clears its flag without moving them.
   A new thread doesn't move them either: when the session list has a working or waiting session that
   no known thread has, every thread list is read once to find it (`RemoteThreads.newcomers`; the
   `unbound:` mark in `readAt` stops a plain Code session from causing that again). A row counts as changed for its
@@ -56,7 +63,7 @@ push service.
   `claudeai/ThreadOutputs`): after the lists, and only for rows that show (working or waiting), the
   read also asks for each thread's outputs (`v1/code/channels/{id}/threads/{id}/outputs`, again only
   when the thread changed, at most 6 per read), each such project's pull request list
-  (`v1/code/channels/{id}/pull_requests`, at most every minute) and claude.ai's lookup of each
+  (`v1/code/channels/{id}/pull_requests?limit=50`, at most every minute) and claude.ai's lookup of each
   linked pull request (`v1/code/github/pull-request?repo=owner/name&number=N`, at most every minute
   while it is open, at most 6 per read). A row's pull request is the one its outputs or the project
   list link to the thread, else the one its session watches (`subscribe_pr_activity`'s input), else
@@ -71,9 +78,13 @@ push service.
   `cost`, `work`, `error`, `effort` and `mode`. claude.ai does not give them to the phone yet, so
   they stay empty. The notification, the Tasks screen and the widget
   already know how to show them when they are filled.
-- **Reading claude.ai** (`claudeai/ClaudeAiSync`): lists the projects (channels) active in the last
-  7 days (at most 20), reads each project's thread list and the 30 newest Code sessions, at most once
-  a minute. It runs when the Tasks screen opens or refreshes, from `claudeai/ClaudeAiJob` and from
+- **Reading claude.ai** (`claudeai/ClaudeAiSync`): every `v1/code` call carries `anthropic-version`,
+  `anthropic-beta: ccr-byoc-2025-07-29`, `anthropic-client-feature: ccr` and `x-organization-uuid`
+  (`ClaudeAi.headers`). A read lists the projects
+  (`channels?scope=joined&include_archived=true&limit=200&include_needs_attention_thread_count=true`)
+  and keeps those active in the last 7 days and not archived (at most 20), reads each project's
+  thread roots (`timeline?limit=200&thread_roots_only=true`) and the open Code sessions
+  (`sessions?limit=100&statuses=active&statuses=paused&statuses=failed`), at most once a minute. It runs when the Tasks screen opens or refreshes, from `claudeai/ClaudeAiJob` and from
   `claudeai/LiveSyncService`. A project whose activity mark (`last_activity_at` and
   `last_message_seq`) and unread flag did not change keeps the threads read before, for
   up to 10 minutes after its list was last read (`RemoteSnapshot.readAt`, key `threads:` + project
@@ -84,10 +95,14 @@ push service.
   Claude's reply. No new library and no new permission.
 - **Following live** (`claudeai/LiveSyncService`, `claudeai/LiveFollow`): after a read that shows a
   session working, or waiting for under 2 hours, `ClauderApp.syncClaudeAi` starts a foreground
-  service of the data sync type. Between reads it listens on claude.ai's own event streams
-  (`claudeai/LiveStreams`, at most 4: a project's `messages/stream` for its threads, a plain
-  session's `events/stream`) and reads as soon as one brings an event other than a keep-alive,
-  at most every 4 seconds; without an event it reads after 15 seconds, as before. It stops by itself once nothing works or waits, on sign-out, or when Android's daily
+  service of the data sync type. It keeps claude.ai's own event streams open (`claudeai/LiveStreams`,
+  `LiveListener`, at most 4: a project's `messages/stream?from=tail` for its threads, a plain
+  session's `events/stream`). On a project stream only `thread_starting`, `thread_session_bound`,
+  `channel_message_updated`, `thread_resolved`, `session_activity` and `channel_message` (for the
+  project chat alerts) start a read; on a session stream only `session_update`. Reads come at most
+  every 4 seconds. A stream that drops is opened again after 2, 4, 8 … up to 60 seconds, and the
+  events it sends on connecting start a fresh read. While a stream is open, claude.ai is read
+  anyway every 3 minutes in case an event was missed; with none open, every 15 seconds. It stops by itself once nothing works or waits, on sign-out, or when Android's daily
   limit for this service type ends it (`onTimeout`). While it runs it shows a quiet,
   minimum-importance notification ("Following Claude live", channel `live`) with the number of
   sessions it follows. Android refuses to start it from the background unless the app's battery use

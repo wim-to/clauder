@@ -220,7 +220,7 @@ class TasksWidget : GlanceAppWidget() {
         )
     }
 
-    private fun title(list: TaskList) = list.title
+    private fun title(list: TaskList) = if (list.unread) list.title + " ●" else list.title
 
     /** A thread that waits for you, as in the app: ring, serif title, what Claude asks and where. */
     @Composable

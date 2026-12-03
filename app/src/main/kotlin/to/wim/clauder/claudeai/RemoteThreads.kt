@@ -51,17 +51,32 @@ data class RemoteThread(
     /** The pull request the thread works on (see [PrRef.key]), from its outputs or the project's
      * pull request list. */
     val prKey: String? = null,
+    /** The `status_bucket` of each bound session, as the thread root lists them. */
+    val buckets: List<String> = emptyList(),
 ) {
-    /** The state Clauder shows for it. Null for statuses it doesn't know (a new one, say). */
+    /**
+     * The state Clauder shows for it, with `thread_status` as the main source (claude.ai's own
+     * values: idle, working, needs_input, resolved, archived). A bound session's bucket adds what
+     * the thread status leaves out: failed, and review_ready (a result waiting for the person).
+     * A bucket never overrules resolved, because claude.ai can leave one standing after that.
+     * Null for a thread status Clauder doesn't know (a new one, say).
+     */
     val state: SessionState?
         get() = when {
             status == "resolved" -> SessionState.Done
-            status == "archived" || status == "failed" -> SessionState.Ended
+            status == "archived" -> SessionState.Ended
+            FAILED_BUCKET in buckets -> SessionState.Ended
             status == "needs_input" || waitsOnPrompt -> SessionState.Waiting
             status == "working" || anyWorking -> SessionState.Running
+            (openDecisions ?: 0) > 0 || REVIEW_BUCKET in buckets -> SessionState.Waiting
             status == "idle" -> SessionState.Idle
             else -> null
         }
+
+    companion object {
+        const val FAILED_BUCKET = "failed"
+        const val REVIEW_BUCKET = "review_ready"
+    }
 }
 
 /** Reads claude.ai's project and thread lists, and turns them into rows for the Tasks screen. */
@@ -92,14 +107,24 @@ object RemoteThreads {
         emptyList()
     }
 
-    /** The thread roots in a project's thread list, every status section together. */
+    /**
+     * The thread roots in a project's timeline (`thread_roots_only`, a flat `data` list). The
+     * older thread list, grouped in status `sections`, reads the same. A timeline entry without a
+     * `thread_status` is a plain project chat message, no thread.
+     */
     fun threads(body: String, project: RemoteProject): List<RemoteThread> = try {
-        val sections = JSONObject(body).optJSONArray("sections") ?: JSONArray()
-        (0 until sections.length()).mapNotNull { sections.optJSONObject(it) }.flatMap { section ->
-            val data = section.optJSONArray("data") ?: JSONArray()
-            (0 until data.length()).mapNotNull { data.optJSONObject(it) }.mapNotNull { root ->
-                thread(root, project, section.text("status"))
+        val root = JSONObject(body)
+        val sections = root.optJSONArray("sections")
+        if (sections != null) {
+            (0 until sections.length()).mapNotNull { sections.optJSONObject(it) }.flatMap { section ->
+                val data = section.optJSONArray("data") ?: JSONArray()
+                (0 until data.length()).mapNotNull { data.optJSONObject(it) }.mapNotNull { thread(it, project, section.text("status")) }
             }
+        } else {
+            val data = root.optJSONArray("data") ?: JSONArray()
+            (0 until data.length()).mapNotNull { data.optJSONObject(it) }
+                .filter { it.text("thread_status") != null }
+                .mapNotNull { thread(it, project, null) }
         }
     } catch (e: JSONException) {
         emptyList()
@@ -121,6 +146,7 @@ object RemoteThreads {
             hasUnread = root.optBoolean("has_unread", false),
             openDecisions = openDecisions(root.opt("open_decisions")),
             decisionQuestion = decisionQuestion(root.opt("open_decisions")),
+            buckets = sessions.mapNotNull { it.text("status_bucket") },
         )
     }
 
@@ -160,6 +186,7 @@ object RemoteThreads {
             pr = (thread?.prKey ?: session?.prRef)?.let { pullRequests[it] },
             outputs = thread?.outputs.orEmpty().filter { it.url != session?.link },
             doing = session?.takeIf { it.rateLimited(nowMillis) }?.rateLimitUntil?.let { Doing.rateLimited(it) },
+            unread = thread?.hasUnread ?: session?.unread ?: false,
         )
     }
 
@@ -221,18 +248,19 @@ object RemoteThreads {
     }
 
     /**
-     * The state a project thread's row shows. A resolved or ended thread stays so. Otherwise the
-     * thread waits when the thread or one of its [bound] sessions waits, and runs when one of them
-     * runs: the sessions list is read on every sync and often knows first, and claude.ai keeps a
-     * thread "idle" while its session waits for review.
+     * The state a project thread's row shows: the thread's own ([RemoteThread.state]). Its [bound]
+     * sessions, from the session list, only add two things the thread root doesn't carry: a worker
+     * that waits on the person (`requires_action`, such as a permission), and background tasks
+     * that still run after the turn ended (claude.ai calls the thread idle then; see
+     * [RemoteSession.backgroundTasks]).
      */
     fun threadState(thread: RemoteThread, bound: List<RemoteSession>): SessionState? {
         val own = thread.state
-        if (own == SessionState.Done || own == SessionState.Ended) return own
-        val all = listOfNotNull(own) + bound.map { it.state }
         return when {
-            SessionState.Waiting in all -> SessionState.Waiting
-            SessionState.Running in all -> SessionState.Running
+            own == SessionState.Done || own == SessionState.Ended || own == SessionState.Waiting -> own
+            bound.any { it.worker == RemoteSession.REQUIRES_ACTION } -> SessionState.Waiting
+            own == SessionState.Running -> own
+            bound.any { it.runsInBackground } -> SessionState.Running
             else -> own
         }
     }
@@ -273,18 +301,21 @@ object RemoteThreads {
     /**
      * Whether a sync can keep the threads that [before] (the project as the last sync saw it)
      * had, instead of reading [project]'s thread list again. Only when nothing in it can have
-     * changed: the same activity mark and unread flag, and the list read at [readAt] less than
-     * [maxAgeMillis] before [nowMillis].
+     * changed: the same activity mark and unread flag, none of [kept] (its threads as last read)
+     * unread, and the list read at [readAt] less than [maxAgeMillis] before [nowMillis]. A thread
+     * that is unread is read again every time: reading it in the Claude app clears `has_unread`
+     * without moving the project's activity mark.
      */
     fun keepsThreads(
         before: RemoteProject?,
         project: RemoteProject,
         readAt: Long?,
         nowMillis: Long,
+        kept: List<RemoteThread> = emptyList(),
         maxAgeMillis: Long = ClaudeAiSync.FULL_READ_MS,
     ): Boolean = before != null && readAt != null && nowMillis - readAt < maxAgeMillis &&
         project.threadsMark != null && before.threadsMark == project.threadsMark &&
-        before.hasUnread == project.hasUnread
+        before.hasUnread == project.hasUnread && kept.none { it.hasUnread }
 
     /** What a new read changed for the notifications: each shown session that changed (with
      * the copy shown before, if any), and the keys no longer shown at all. */
@@ -328,6 +359,7 @@ object RemoteThreads {
                         .put("outputs", JSONArray(t.outputs.map { JSONObject().put("url", it.url).put("title", it.title ?: JSONObject.NULL) }))
                         .put("outputsMark", t.outputsMark ?: JSONObject.NULL)
                         .put("prKey", t.prKey ?: JSONObject.NULL)
+                        .put("buckets", JSONArray(t.buckets))
                 },
             ),
         )
@@ -364,6 +396,7 @@ object RemoteThreads {
                 outputs = outputsFrom(t.optJSONArray("outputs")),
                 outputsMark = t.text("outputsMark"),
                 prKey = t.text("prKey"),
+                buckets = t.optJSONArray("buckets")?.let { b -> (0 until b.length()).map { b.optString(it) }.filter { it.isNotBlank() } }.orEmpty(),
             )
         }
         val sessionsArray = o.optJSONArray("sessions") ?: JSONArray()

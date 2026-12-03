@@ -139,22 +139,52 @@ class RemoteThreadsTest {
         RemoteThread("t9", project, "T", status, waitsOnPrompt = false, anyWorking = false, sessionIds = listOf(session), updatedAt = null)
 
     @Test
-    fun `an idle thread whose session waits for review shows as waiting`() {
-        val rows = RemoteThreads.rows(listOf(thread("idle", "cse_9")), now, listOf(session("session_9", "review_ready")))
+    fun `an idle thread whose bound session waits for review shows as waiting`() {
+        val rows = RemoteThreads.rows(listOf(thread("idle", "cse_9").copy(buckets = listOf("review_ready"))), now, listOf(session("session_9", "review_ready")))
         assertEquals(listOf("claudeai:t9"), rows.map { it.key })
         assertEquals(SessionState.Waiting, rows.single().state)
     }
 
     @Test
-    fun `an idle thread whose session works shows as running`() {
-        val rows = RemoteThreads.rows(listOf(thread("idle", "session_9")), now, listOf(session("session_9", "working")))
-        assertEquals(SessionState.Running, rows.single().state)
+    fun `the thread status decides, not the session list`() {
+        // The session list says working, the thread root says idle with nothing working: idle.
+        assertEquals(SessionState.Idle, RemoteThreads.threadState(thread("idle", "session_9"), listOf(session("session_9", "working"))))
+        // thread_any_session_working is the thread root's own word for it.
+        val working = thread("idle", "session_9").copy(anyWorking = true)
+        assertEquals(SessionState.Running, RemoteThreads.threadState(working, listOf(session("session_9", "completed"))))
     }
 
     @Test
-    fun `a thread state claude_ai adds later still shows through its session`() {
-        val rows = RemoteThreads.rows(listOf(thread("something_new", "session_9")), now, listOf(session("session_9", "blocked")))
-        assertEquals(SessionState.Waiting, rows.single().state)
+    fun `a worker that requires action makes the thread wait`() {
+        val asks = session("session_9", "working").copy(worker = "requires_action")
+        assertEquals(SessionState.Waiting, RemoteThreads.threadState(thread("working", "session_9"), listOf(asks)))
+    }
+
+    @Test
+    fun `buckets follow the map, failed ends, review_ready and open decisions wait, resolved wins`() {
+        val t = thread("idle", "session_9")
+        assertEquals(SessionState.Ended, t.copy(buckets = listOf("failed")).state)
+        assertEquals(SessionState.Waiting, t.copy(openDecisions = 1).state)
+        assertEquals(SessionState.Done, t.copy(status = "resolved", buckets = listOf("blocked")).state)
+        // Blocked alone says nothing the thread status doesn't: needs_input carries it.
+        assertEquals(SessionState.Idle, t.copy(buckets = listOf("blocked")).state)
+    }
+
+    @Test
+    fun `background tasks keep an idle thread running`() {
+        val busy = session("session_9", "completed").copy(backgroundTasks = 1)
+        assertEquals(SessionState.Running, RemoteThreads.threadState(thread("idle", "session_9"), listOf(busy)))
+    }
+
+    @Test
+    fun `timeline thread roots read like the sectioned list, plain chat messages left out`() {
+        val body = """{"data":[${root("t1", "working", "session_A")},{"id":"m1","thread_root_id":null,"body":"hi"},
+            {"id":"t5","thread_status":"idle","has_unread":true,"bound_sessions":[{"id":"cse_5","status_bucket":"review_ready"}]}]}"""
+        val list = RemoteThreads.threads(body, project)
+        assertEquals(listOf("t1", "t5"), list.map { it.id })
+        assertEquals(listOf("completed"), list[0].buckets)
+        assertEquals(SessionState.Waiting, list[1].state)
+        assertTrue(list[1].hasUnread)
     }
 
     @Test
@@ -286,12 +316,12 @@ class RemoteThreadsTest {
         asked.clear()
         val second = ClaudeAiSync.read(calls, GOOD, now + 60_000, first)!!
         // Only the project's pull request list is read again (it holds CI, which changes no activity mark).
-        assertEquals(listOf("v1/code/channels?scope=joined&limit=20", "v1/code/sessions?limit=30", "v1/code/channels/chan_1/pull_requests"), asked)
+        assertEquals(listOf("v1/code/channels?scope=joined&include_archived=true&limit=200&include_needs_attention_thread_count=true", "v1/code/sessions?limit=100&statuses=active&statuses=paused&statuses=failed", "v1/code/channels/chan_1/pull_requests?limit=50"), asked)
         assertEquals(first.threads.map { it.id }, second.threads.map { it.id })
         asked.clear()
         ClaudeAiSync.read(calls, GOOD, now + ClaudeAiSync.FULL_READ_MS + 1, first)
         assertEquals(4, asked.size)
-        assertTrue(asked.any { it.contains("/threads") })
+        assertTrue(asked.any { it.contains("thread_roots_only") })
     }
 
     @Test
@@ -313,7 +343,7 @@ class RemoteThreadsTest {
         unread = false
         asked.clear()
         ClaudeAiSync.read(calls, GOOD, now + 60_000, first)
-        assertTrue(asked.any { it.contains("/threads") })
+        assertTrue(asked.any { it.contains("thread_roots_only") })
     }
 
     @Test
@@ -334,7 +364,7 @@ class RemoteThreadsTest {
         for (minute in 1..ClaudeAiSync.FULL_READ_MS / 60_000 + 1) {
             asked.clear()
             snapshot = ClaudeAiSync.read(calls, GOOD, now + minute * 60_000, snapshot)!!
-            if (asked.any { it.startsWith("v1/code/channels/chan_1/threads?") }) reads++
+            if (asked.any { it.startsWith("v1/code/channels/chan_1/timeline?") }) reads++
         }
         assertEquals(1, reads)
     }
@@ -346,7 +376,7 @@ class RemoteThreadsTest {
             override var organization: String? = null
             override suspend fun get(path: String): CallResult = when {
                 path.startsWith("v1/code/channels?") -> CallResult(200, projects)
-                path.startsWith("v1/code/channels/chan_1/threads?") -> if (fail) CallResult(500, "") else CallResult(200, threads)
+                path.startsWith("v1/code/channels/chan_1/timeline?") -> if (fail) CallResult(500, "") else CallResult(200, threads)
                 else -> CallResult(404, "")
             }
             override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
@@ -385,11 +415,11 @@ class RemoteThreadsTest {
         newSession = true
         asked.clear()
         val second = ClaudeAiSync.read(calls, GOOD, now + 60_000, first)!!
-        assertTrue(asked.any { it.startsWith("v1/code/channels/chan_1/threads?") })
+        assertTrue(asked.any { it.startsWith("v1/code/channels/chan_1/timeline?") })
         // Still unbound after that look: a plain session, not looked for again.
         asked.clear()
         ClaudeAiSync.read(calls, GOOD, now + 120_000, second)
-        assertFalse(asked.any { it.startsWith("v1/code/channels/chan_1/threads?") })
+        assertFalse(asked.any { it.startsWith("v1/code/channels/chan_1/timeline?") })
     }
 
     @Test
@@ -402,7 +432,7 @@ class RemoteThreadsTest {
                 return when {
                     path == "api/organizations" -> CallResult(200, """[{"uuid":"$OLD"},{"uuid":"$GOOD"}]""")
                     path.startsWith("v1/code/channels?") -> if (organization == GOOD) CallResult(200, projects) else CallResult(400, "{}")
-                    path.startsWith("v1/code/channels/chan_1/threads") -> CallResult(200, threads)
+                    path.startsWith("v1/code/channels/chan_1/timeline") -> CallResult(200, threads)
                     else -> CallResult(404, "{}")
                 }
             }
@@ -414,15 +444,15 @@ class RemoteThreadsTest {
         assertEquals(now, snapshot.fetchedAtMillis)
         assertEquals(
             listOf(
-                "$OLD v1/code/channels?scope=joined&limit=20",
+                "$OLD v1/code/channels?scope=joined&include_archived=true&limit=200&include_needs_attention_thread_count=true",
                 "$OLD api/organizations",
-                "$GOOD v1/code/channels?scope=joined&limit=20",
-                "$GOOD v1/code/sessions?limit=30",
-                "$GOOD v1/code/channels/chan_1/threads?limit=20",
+                "$GOOD v1/code/channels?scope=joined&include_archived=true&limit=200&include_needs_attention_thread_count=true",
+                "$GOOD v1/code/sessions?limit=100&statuses=active&statuses=paused&statuses=failed",
+                "$GOOD v1/code/channels/chan_1/timeline?limit=200&thread_roots_only=true",
                 // What the shown threads delivered, and the project's pull requests.
                 "$GOOD v1/code/channels/chan_1/threads/t1/outputs",
                 "$GOOD v1/code/channels/chan_1/threads/t3/outputs",
-                "$GOOD v1/code/channels/chan_1/pull_requests",
+                "$GOOD v1/code/channels/chan_1/pull_requests?limit=50",
             ),
             asked,
         )

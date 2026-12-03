@@ -1,32 +1,25 @@
 package to.wim.clauder.claudeai
 
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONException
 import org.json.JSONObject
 import to.wim.clauder.tasks.TaskList
-
-/** How waiting on claude.ai's event streams ended. */
-enum class StreamWait {
-    /** An event came in: something changed, read claude.ai now. */
-    Changed,
-
-    /** The streams stayed open and quiet for the whole wait. */
-    Quiet,
-
-    /** No stream could be opened (or every one closed early): wait the usual time instead. */
-    Failed,
-}
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * While the phone follows claude.ai live (see LiveSyncService), it listens on claude.ai's own event
- * streams, the ones the Claude app keeps open, instead of only reading every 15 seconds: a
- * project's stream for its threads, a session's stream for a plain Code session. When an event
- * arrives, it reads at once (but not more often than every [MIN_GAP_MS]); the 15-second read stays
- * as the fallback.
+ * While the phone follows claude.ai live (see LiveSyncService), it keeps claude.ai's own event
+ * streams open: a project's stream (`messages/stream?from=tail`) for its threads, a session's
+ * stream for a plain Code session. Only the events that change a status start a read; a stream that
+ * drops is opened again after a growing pause, and the events it sends on connecting start a fresh
+ * read. While a stream is open, claude.ai is read again every [RECONCILE_MS] in case an event was
+ * missed; without one, every [LiveFollow.POLL_MS].
  */
 object LiveStreams {
     /** The shortest time between two reads that events start. */
@@ -35,11 +28,24 @@ object LiveStreams {
     /** At most this many streams at once. */
     const val MAX_STREAMS = 4
 
-    /** Events in the first moment after connecting can be a replay of what is already known. */
-    const val SETTLE_MS = 1_000L
+    /** How often claude.ai is read anyway while a stream is open. */
+    const val RECONCILE_MS = 3 * 60_000L
 
-    /** Event names that only keep the connection alive. */
-    private val KEEP_ALIVE = setOf("ping", "heartbeat", "keepalive", "keep_alive", "keep-alive", "connected", "open", "hello")
+    /** The pause before opening a dropped stream again: doubles each time, up to [MAX_BACKOFF_MS]. */
+    const val FIRST_BACKOFF_MS = 2_000L
+    const val MAX_BACKOFF_MS = 60_000L
+
+    /**
+     * The project stream's events that change what Clauder shows: the five that carry a thread's
+     * status, and a new message (`channel_message`), which the project chat alerts need.
+     */
+    val PROJECT_EVENTS = setOf(
+        "thread_starting", "thread_session_bound", "channel_message_updated", "thread_resolved", "session_activity",
+        "channel_message",
+    )
+
+    /** A session stream sends every tool call too; only `session_update` changes its status. */
+    val SESSION_EVENTS = setOf("session_update")
 
     /** The streams worth listening on for the [followed] rows, at most [MAX_STREAMS]. */
     fun paths(followed: List<TaskList>): List<String> = followed.mapNotNull { row ->
@@ -51,49 +57,83 @@ object LiveStreams {
         }
     }.distinct().take(MAX_STREAMS)
 
+    /** The events that start a read on the stream at [path]. */
+    fun eventsFor(path: String): Set<String> = if (path.startsWith("v1/code/sessions/")) SESSION_EVENTS else PROJECT_EVENTS
+
     /**
-     * True when one line of an event stream says something happened: an `event:` line, or a
-     * `data:` line with JSON, unless it only keeps the connection alive. Comments (lines starting
-     * with a colon) and blank lines never count.
+     * The event named by one line of an event stream: an `event:` line's name, or the `type` (else
+     * `event_type`) of a `data:` line's JSON. Null for anything else.
      */
-    fun isChange(line: String): Boolean {
+    fun eventName(line: String): String? {
         val text = line.trimEnd('\r')
         return when {
-            text.startsWith("event:") -> text.removePrefix("event:").trim().let { it.isNotEmpty() && it.lowercase() !in KEEP_ALIVE }
+            text.startsWith("event:") -> text.removePrefix("event:").trim().ifEmpty { null }
             text.startsWith("data:") -> try {
                 val o = JSONObject(text.removePrefix("data:").trim())
-                val type = o.optString("type").lowercase()
-                if (type.isEmpty()) o.length() > 0 else type !in KEEP_ALIVE
+                o.optString("type").ifEmpty { o.optString("event_type") }.ifEmpty { null }
             } catch (e: JSONException) {
-                false
+                null
             }
-            else -> false
+            else -> null
         }
     }
 
-    /**
-     * Listens on every path in [paths] for at most [millis] and returns as soon as one of them
-     * brings an event. The other streams are closed then.
-     */
-    suspend fun waitAny(calls: ClaudeAiCalls, paths: List<String>, millis: Long): StreamWait {
-        if (paths.isEmpty()) return StreamWait.Failed
-        return coroutineScope {
-            val first = CompletableDeferred<StreamWait>()
-            val results = mutableListOf<StreamWait>()
-            val jobs = paths.map { path ->
-                launch {
-                    val result = calls.awaitEvent(path, millis)
-                    synchronized(results) { results += result }
-                    if (result == StreamWait.Changed) first.complete(StreamWait.Changed)
-                }
-            }
-            launch {
-                jobs.joinAll()
-                first.complete(if (synchronized(results) { StreamWait.Quiet in results }) StreamWait.Quiet else StreamWait.Failed)
-            }
-            val result = first.await()
-            coroutineContext.cancelChildren()
-            result
+    /** The pause before the [failures]th attempt to open a stream again. */
+    fun backoff(failures: Int): Long =
+        (FIRST_BACKOFF_MS shl (failures - 1).coerceIn(0, 10)).coerceAtMost(MAX_BACKOFF_MS)
+
+    /** How long to wait for an event before reading claude.ai anyway. */
+    fun readEvery(connected: Boolean): Long = if (connected) RECONCILE_MS else LiveFollow.POLL_MS
+}
+
+/**
+ * Keeps one stream open per path given to [follow], each opened again after [LiveStreams.backoff]
+ * when it drops, and tells [awaitChange] when one of them brings an event in [LiveStreams.eventsFor].
+ */
+class LiveListener(private val calls: ClaudeAiCalls, private val scope: CoroutineScope) {
+    private val changes = Channel<Unit>(Channel.CONFLATED)
+    private val jobs = mutableMapOf<String, Job>()
+    private val open = ConcurrentHashMap.newKeySet<String>()
+
+    /** True while at least one stream is open. */
+    val connected: Boolean get() = open.isNotEmpty()
+
+    /** Listens on exactly [paths]: opens the new ones, closes those no longer given. */
+    fun follow(paths: List<String>) {
+        (jobs.keys - paths.toSet()).forEach { path ->
+            jobs.remove(path)?.cancel()
+            open.remove(path)
         }
+        paths.filter { it !in jobs }.forEach { path -> jobs[path] = scope.launch { keep(path) } }
+    }
+
+    private suspend fun keep(path: String) {
+        val wanted = LiveStreams.eventsFor(path)
+        var failures = 0
+        while (currentCoroutineContext().isActive) {
+            calls.listen(
+                path,
+                onOpen = {
+                    open += path
+                    // Opened again after a drop: read now, something may have changed meanwhile.
+                    if (failures > 0) changes.trySend(Unit)
+                    failures = 0
+                },
+                onEvent = { name -> if (name in wanted) changes.trySend(Unit) },
+            )
+            open -= path
+            failures++
+            delay(LiveStreams.backoff(failures))
+        }
+    }
+
+    /** Waits at most [millis] for an event that changes a status; true when one came. */
+    suspend fun awaitChange(millis: Long): Boolean = withTimeoutOrNull(millis) { changes.receive() } != null
+
+    /** Closes every stream. */
+    fun close() {
+        jobs.values.forEach { it.cancel() }
+        jobs.clear()
+        open.clear()
     }
 }

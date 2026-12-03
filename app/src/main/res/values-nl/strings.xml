@@ -155,6 +155,7 @@
     <string name="activity_push_failed">git push mislukt</string>
     <string name="activity_rate_limited">Gepauzeerd door een limiet tot %1$s</string>
     <string name="activity_rate_limited_plain">Gepauzeerd door een limiet</string>
+    <string name="unread_marker">Nog niet gelezen</string>
     <string name="model_effort">inspanning %1$s</string>
     <string name="model_plan_mode">Planmodus</string>
     <string name="channel_live">Live verbinding</string>

@@ -109,7 +109,7 @@ class RemoteSessionsTest {
             asked += path
             return when {
                 path.startsWith("v1/code/channels?") -> CallResult(200, project)
-                path.contains("/threads") -> CallResult(200, threads)
+                path.contains("thread_roots_only") -> CallResult(200, threads)
                 path.startsWith("v1/code/sessions?") -> CallResult(200, list)
                 path.contains("/events") -> if (eventsOk) CallResult(200, events(1 to checklistCall(checklist))) else CallResult(500, "")
                 else -> CallResult(404, "")
@@ -124,7 +124,7 @@ class RemoteSessionsTest {
         val snapshot = ClaudeAiSync.read(calls(asked = asked), "org", now)!!
         assertEquals(5, snapshot.sessions.size)
         assertEquals(
-            listOf("v1/code/sessions/session_plain/events?limit=100", "v1/code/sessions/session_bound/events?limit=100", "v1/code/sessions/session_chat/events?limit=100"),
+            listOf("plain", "bound", "chat").map { "v1/code/sessions/session_$it/events?limit=100&sort_order=desc&exclude_types=stream_event&exclude_types=tool_progress&exclude_types=keep_alive" },
             asked.filter { it.contains("/events") },
         )
         assertEquals(3, snapshot.sessions.first().steps.size)
@@ -231,7 +231,7 @@ class RemoteSessionsTest {
             override var organization: String? = "org"
             override suspend fun get(path: String): CallResult = when {
                 path.startsWith("v1/code/channels?") -> CallResult(200, project)
-                path.contains("/threads") -> CallResult(200, decisionThreads)
+                path.contains("thread_roots_only") -> CallResult(200, decisionThreads)
                 path.startsWith("v1/code/sessions?") -> CallResult(200, listUnread)
                 path.contains("/events") -> CallResult(200, replyEvents)
                 else -> CallResult(404, "")

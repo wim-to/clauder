@@ -69,6 +69,7 @@ import to.wim.clauder.ui.tasks.stateLabelRes
 import to.wim.clauder.ui.tasks.RingSize
 import to.wim.clauder.ui.tasks.SignInState
 import to.wim.clauder.ui.tasks.StatusRingGlyph
+import to.wim.clauder.ui.tasks.UnreadDot
 import to.wim.clauder.ui.tasks.rowTitleStyle
 import to.wim.clauder.tasks.StatusRing
 import to.wim.clauder.ui.theme.EmptyState
@@ -156,7 +157,7 @@ private fun ProjectRow(project: ProjectOverview.Project, onClick: () -> Unit) {
         leadingContent = {
             StatusRingGlyph(StatusRing.forProject(project.waiting, project.working, project.open), RingSize.Large)
         },
-        headlineContent = { RowTitle(project.name) },
+        headlineContent = { RowTitle(project.name, project.unread) },
         supportingContent = { Text(line, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
@@ -167,10 +168,13 @@ private fun ProjectRow(project: ProjectOverview.Project, onClick: () -> Unit) {
     )
 }
 
-/** A serif title, as on the Sessions screen. */
+/** A serif title with claude.ai's "not read yet" dot after it, as on the Sessions screen. */
 @Composable
-private fun RowTitle(title: String) {
-    Text(title, style = rowTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun RowTitle(title: String, unread: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = rowTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (unread) UnreadDot(Modifier.padding(start = 8.dp))
+    }
 }
 
 /** One project's threads, newest first within waiting, working, idle and finished. A tap opens the
@@ -236,7 +240,7 @@ private fun ProjectThreadRow(thread: ProjectOverview.Thread, onAction: (TaskList
         RowMenu(row, menu, onDismiss = { menu = false }, onAction = onAction)
         ListItem(
             leadingContent = { StatusRingGlyph(StatusRing.forState(thread.state), RingSize.Small) },
-            headlineContent = { RowTitle(thread.title) },
+            headlineContent = { RowTitle(thread.title, thread.unread) },
             supportingContent = {
                 Text(
                     stringResource(stateLabelRes(thread.state)),

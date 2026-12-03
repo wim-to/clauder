@@ -28,7 +28,7 @@ class ClaudeAiTest {
     @Test
     fun `paths encode the channel id`() {
         assertEquals("v1/code/channels/chan_1/threads?limit=20", ClaudeAi.Paths.threads("chan_1", 20))
-        assertEquals("v1/code/channels/a%2Fb/messages/stream?scope=channel", ClaudeAi.Paths.channelStream("a/b"))
+        assertEquals("v1/code/channels/a%2Fb/messages/stream?from=tail", ClaudeAi.Paths.channelStream("a/b"))
     }
 
     @Test
@@ -167,19 +167,16 @@ class ClaudeAiTest {
         assertEquals(
             listOf(
                 "api/organizations",
-                "v1/code/channels?scope=joined&limit=20",
+                "v1/code/channels?scope=joined&include_archived=true&limit=200&include_needs_attention_thread_count=true",
                 "v1/code/channels/chan_1/threads?limit=20",
-                "v1/code/channels/chan_1/pull_requests",
+                "v1/code/channels/chan_1/timeline?limit=200&thread_roots_only=true",
+                "v1/code/channels/chan_1/pull_requests?limit=50",
                 "v1/code/channels/chan_1/threads/cmsg_1/outputs",
                 "v1/code/channels/chan_1/timeline?limit=10",
-                "v1/code/channels/chan_1/messages/stream?scope=channel",
-                "v1/code/notifications/summary",
-                "v1/code/notifications",
-                "v1/code/sessions/watch",
-                "v1/code/sessions?limit=20",
-                "v1/code/sessions/session_1",
-                "v1/code/sessions/session_1/events?limit=50",
-                "v1/sessions/session_1/events?limit=50",
+                "v1/code/channels/chan_1/messages/stream?from=tail",
+                "v1/code/sessions?limit=100&statuses=active&statuses=paused&statuses=failed",
+                "v1/code/sessions/session_1?omit_bound_device=true",
+                "v1/code/sessions/session_1/events?limit=50&sort_order=desc&exclude_types=stream_event&exclude_types=tool_progress&exclude_types=keep_alive",
                 "v1/code/sessions/session_1/events/stream",
                 "v1/code/github/pull-request?repo=wimvdon%2Fclauder&number=63",
             ),
@@ -191,7 +188,7 @@ class ClaudeAiTest {
         assertFalse(report.contains("Step one"))
         assertEquals("organizations: HTTP 200, 1 in list, capabilities=[]", report.lines().first())
         assertTrue(report.lines()[1].startsWith("channels (org 1 of 1): HTTP 200, projects=1"))
-        assertTrue(report.contains("notifications summary: HTTP 200, [newest_cursor,unseen_count]"))
+        assertFalse(report.contains("notifications"))
         assertFalse(report.contains("Clauder"))
         assertFalse(report.contains("Fix it"))
     }
@@ -217,7 +214,7 @@ class ClaudeAiTest {
         assertTrue(report.contains("channels (org 1 of 2): HTTP 400, invalid_request_error: scope is required"))
         assertTrue(report.contains("channels (org 2 of 2): HTTP 400"))
         assertTrue(report.contains("threads: skipped (no project)"))
-        assertTrue(report.contains("notifications summary: HTTP 404, not_found_error: Not found"))
+        assertTrue(report.contains("sessions: HTTP 404, not_found_error: Not found"))
         assertFalse(report.contains(ORG))
     }
 

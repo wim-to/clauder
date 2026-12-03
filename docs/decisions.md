@@ -670,3 +670,19 @@ tasks still running (an empty list once they finish). Clauder now reads the late
 the steps and shows the session, and its thread, as Working while that list isn't empty. Raw data
 only: no guessing from the text of replies. A session whose connection closed doesn't count, and
 the 12-hour silence rule still turns a forgotten one idle.
+
+## 2026-12-03: Use claude.ai's endpoints as Wim's endpoint map describes them
+
+Wim mapped every `/v1/code` endpoint by following claude.ai's own traffic and a live dummy thread,
+and asked Clauder to use them as literally as possible. So: the `anthropic-client-feature: ccr`
+header; thread roots from the project timeline (`thread_roots_only=true`) instead of the older
+sectioned thread list, with each bound session's `status_bucket`; the thread state from
+`thread_status` first, by the map's table, so the session list no longer overrules it (only a worker
+that requires action and background tasks still add to it); and the query strings the web app
+itself sends. The live connection keeps the project streams open with `from=tail` instead of
+reopening them every 15 seconds and skipping their first second, starts a read only on the five
+status events (plus new messages, for project chat alerts), reconnects with backoff, and checks
+with a full read every 3 minutes. The Test no longer tries `sessions/watch`, `notifications` and the
+older `v1/sessions` events, which the map lists as not usable. The unread dot comes back, now straight
+from `has_unread` and with no `mark_read` (Wim's choice on 3 Dec). Background tasks (2 Dec) stay:
+the map doesn't cover a test run that outlives the turn.

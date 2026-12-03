@@ -162,7 +162,10 @@ private fun Hero(list: TaskList, now: Long) {
                 },
             )
         }
-        Text(list.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(list.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
+            if (list.unread) UnreadDot(Modifier.padding(start = 12.dp))
+        }
         list.group?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }

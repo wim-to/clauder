@@ -63,42 +63,36 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
         }
     }
 
-    override suspend fun awaitEvent(path: String, millis: Long): StreamWait {
+    override suspend fun listen(path: String, onOpen: () -> Unit, onEvent: (String) -> Unit) {
         val open = AtomicReference<HttpURLConnection?>()
-        // The read blocks; closing the connection is the only way to stop it early, so it runs
-        // outside this coroutine and is closed here when the wait is cancelled.
+        // The read blocks; closing the connection is the only way to stop it, so it runs outside
+        // this coroutine and is closed here when the listening is cancelled.
         val reader = CoroutineScope(Dispatchers.IO).async {
             try {
                 val connection = URL(ClaudeAi.BASE + path).openConnection() as HttpURLConnection
                 open.set(connection)
                 try {
                     connection.connectTimeout = 10_000
-                    connection.readTimeout = millis.toInt()
+                    connection.readTimeout = STREAM_READ_TIMEOUT_MS
                     connection.instanceFollowRedirects = false
                     ClaudeAi.headers(sessionKey, organization, "text/event-stream").forEach { (name, value) -> connection.setRequestProperty(name, value) }
                     connection.setRequestProperty("User-Agent", "Clauder/${BuildConfig.VERSION_NAME} (Android)")
-                    if (connection.responseCode !in 200..299) return@async StreamWait.Failed
-                    val opened = System.currentTimeMillis()
-                    val deadline = opened + millis
+                    if (connection.responseCode !in 200..299) return@async
+                    onOpen()
                     val lines = connection.inputStream.bufferedReader()
-                    while (System.currentTimeMillis() < deadline) {
-                        val line = lines.readLine() ?: return@async StreamWait.Failed
-                        if (System.currentTimeMillis() - opened >= LiveStreams.SETTLE_MS && LiveStreams.isChange(line)) {
-                            return@async StreamWait.Changed
-                        }
+                    while (true) {
+                        val line = lines.readLine() ?: break
+                        LiveStreams.eventName(line)?.let(onEvent)
                     }
-                    StreamWait.Quiet
                 } finally {
                     connection.disconnect()
                 }
-            } catch (e: SocketTimeoutException) {
-                StreamWait.Quiet
             } catch (e: IOException) {
-                StreamWait.Failed
+                // Dropped or silent too long: the caller opens it again.
             }
         }
         try {
-            return reader.await()
+            reader.await()
         } finally {
             if (!reader.isCompleted) {
                 open.get()?.disconnect()
@@ -125,5 +119,8 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
 
     private companion object {
         const val MAX_STREAM_CHARS = 200_000
+
+        /** A stream with nothing at all for this long counts as dropped. */
+        const val STREAM_READ_TIMEOUT_MS = 120_000
     }
 }

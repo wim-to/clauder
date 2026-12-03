@@ -383,10 +383,19 @@ internal fun OpenInClaudeButton(list: TaskList) {
     }
 }
 
-/** The serif title. */
+/** The serif title, bolder while claude.ai says it is unread, with the unread dot after it. */
 @Composable
 private fun TitleLine(list: TaskList) {
-    Text(list.title, style = rowTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            list.title,
+            style = if (list.unread) rowTitleStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) else rowTitleStyle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (list.unread) UnreadDot(Modifier.padding(start = 8.dp))
+    }
 }
 
 /** Small parts joined by dots; in the error colour when the pull request's checks failed. */

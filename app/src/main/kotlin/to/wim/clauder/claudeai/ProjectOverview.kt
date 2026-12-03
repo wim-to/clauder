@@ -16,6 +16,8 @@ object ProjectOverview {
         val working: Int,
         /** Threads that are not resolved, archived or failed. */
         val open: Int,
+        /** claude.ai's `has_unread` for the project, or for one of its threads. */
+        val unread: Boolean,
         val lastActivityAt: String?,
     )
 
@@ -23,6 +25,7 @@ object ProjectOverview {
         val id: String,
         val title: String,
         val state: SessionState,
+        val unread: Boolean,
         val url: String?,
         val updatedAt: String?,
     ) {
@@ -36,6 +39,7 @@ object ProjectOverview {
                 seq = 0,
                 updatedAt = updatedAt ?: "",
                 tasks = emptyList(),
+                unread = unread,
             )
     }
 
@@ -51,6 +55,7 @@ object ProjectOverview {
                 waiting = states.count { it == SessionState.Waiting },
                 working = states.count { it == SessionState.Running },
                 open = states.count { it != SessionState.Done && it != SessionState.Ended },
+                unread = p.hasUnread || snapshot.threads.any { it.project.id == p.id && it.hasUnread },
                 lastActivityAt = p.lastActivityAt,
             )
         }.sortedWith(
@@ -73,6 +78,7 @@ object ProjectOverview {
                 id = t.id,
                 title = bound.firstNotNullOfOrNull { it.stepsTitle } ?: t.title ?: t.project.name,
                 state = stateOf(t, sessions),
+                unread = t.hasUnread,
                 url = t.sessionIds.firstOrNull()?.let { RemoteThreads.sessionUrl(it) },
                 updatedAt = t.updatedAt,
             )
