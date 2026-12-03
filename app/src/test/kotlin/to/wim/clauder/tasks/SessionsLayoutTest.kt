@@ -82,4 +82,20 @@ class SessionsLayoutTest {
         assertEquals(keys.size, keys.toSet().size)
         assertTrue(SessionsLayout.layout(emptyList()).isEmpty)
     }
+
+    @Test
+    fun `select all and section headers pick only the threads shown`() {
+        val wait = list("wait", ThreadStatus.NeedsYou, "2026-12-02T14:00:00Z")
+        val run1 = list("run1", ThreadStatus.Working, "2026-12-02T14:50:00Z")
+        val run2 = list("run2", ThreadStatus.Working, "2026-12-02T14:40:00Z")
+        val done = list("done", ThreadStatus.Resolved, "2026-12-02T09:00:00Z")
+        val layout = SessionsLayout.layout(listOf(wait, run1, run2, done))
+        val folded = SessionsLayout.rows(layout, foldedOpen = false)
+        assertEquals(listOf("wait", "run1", "run2"), SessionsLayout.shownLists(folded).map { it.key })
+        assertEquals(listOf("run1", "run2"), SessionsLayout.sectionKeys(folded, Section.Working))
+        assertEquals(emptyList<String>(), SessionsLayout.sectionKeys(folded, Section.Resolved))
+        val open = SessionsLayout.rows(layout, foldedOpen = true)
+        assertEquals(listOf("done"), SessionsLayout.sectionKeys(open, Section.Resolved))
+        assertEquals(4, SessionsLayout.shownLists(open).size)
+    }
 }

@@ -168,7 +168,6 @@
     <string name="action_retry">Opnieuw proberen</string>
     <string name="resolved_done">Opgelost</string>
     <string name="action_undo">Ongedaan maken</string>
-    <string name="row_more_actions">Meer acties</string>
     <string name="thread_claude_asks">Claude vraagt</string>
     <string name="action_answer">Antwoorden</string>
     <string name="thread_steps">Stappen</string>
@@ -195,5 +194,23 @@
     <plurals name="chip_review">
         <item quantity="one">%d klaar voor review</item>
         <item quantity="other">%d klaar voor review</item>
+    </plurals>
+    <string name="action_select">Selecteren</string>
+    <string name="action_mark_read">Markeer gelezen</string>
+    <string name="mark_read_failed">Als gelezen markeren lukte niet. Probeer opnieuw.</string>
+    <string name="action_select_all">Alles selecteren</string>
+    <string name="action_stop_selecting">Selectie stoppen</string>
+    <string name="select_section">Alles selecteren in %1$s</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d geselecteerd</item>
+        <item quantity="other">%d geselecteerd</item>
+    </plurals>
+    <plurals name="resolved_count">
+        <item quantity="one">%d opgelost</item>
+        <item quantity="other">%d opgelost</item>
+    </plurals>
+    <plurals name="marked_read_count">
+        <item quantity="one">%d als gelezen gemarkeerd</item>
+        <item quantity="other">%d als gelezen gemarkeerd</item>
     </plurals>
 </resources>

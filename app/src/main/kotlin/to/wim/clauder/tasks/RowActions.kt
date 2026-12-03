@@ -1,16 +1,55 @@
 package to.wim.clauder.tasks
 
-/** What a session row offers on a swipe or a long press. */
-enum class RowAction { Close }
+/** What a session row offers on its buttons, on the Thread details page and on a selection. */
+enum class RowAction { MarkRead, Resolve }
 
 object RowActions {
-    /** The long-press menu of [list]: Close while it isn't finished. */
-    fun menu(list: TaskList): List<RowAction> = listOfNotNull(swipeLeft(list))
+    /** The buttons of [list]: Mark as read while claude.ai says it is unread, Resolve while it isn't finished. */
+    fun buttons(list: TaskList): List<RowAction> = listOfNotNull(
+        RowAction.MarkRead.takeIf { applies(list, it) },
+        RowAction.Resolve.takeIf { applies(list, it) },
+    )
 
-    /** A swipe to the left closes (resolves) a row that isn't finished, with a moment to undo. */
-    fun swipeLeft(list: TaskList): RowAction? = RowAction.Close.takeIf { !list.isFinished }
+    /** Whether [action] does something for [list]. */
+    fun applies(list: TaskList, action: RowAction): Boolean = when (action) {
+        RowAction.MarkRead -> list.unread
+        RowAction.Resolve -> !list.isFinished
+    }
 
-    /** [lists] without the rows being closed, which hide while their Undo is offered. */
+    /** The rows of [lists] among [selected] that [action] does something for, in list order. */
+    fun targets(lists: List<TaskList>, selected: Set<String>, action: RowAction): List<TaskList> =
+        lists.filter { it.key in selected && applies(it, action) }
+
+    /** [lists] without the rows being resolved, which hide while their Undo is offered. */
     fun hidden(lists: List<TaskList>, closing: Set<String>): List<TaskList> =
         if (closing.isEmpty()) lists else lists.filter { it.key !in closing }
+}
+
+/**
+ * Which rows are selected. A long press starts a selection; while one is going, a tap toggles a
+ * row and a section header (or Select all) selects all its rows, or clears them when all already are.
+ */
+object Selection {
+    enum class State { None, Some, All }
+
+    fun toggle(selected: Set<String>, key: String): Set<String> =
+        if (key in selected) selected - key else selected + key
+
+    /** Selects all of [keys], or takes them all out when every one already is selected. */
+    fun toggleAll(selected: Set<String>, keys: Collection<String>): Set<String> =
+        if (keys.isNotEmpty() && selected.containsAll(keys)) selected - keys.toSet() else selected + keys
+
+    /** How many of [keys] are selected: none, some or all (a section header's checkbox). */
+    fun state(selected: Set<String>, keys: Collection<String>): State = when {
+        keys.isEmpty() -> State.None
+        selected.containsAll(keys) -> State.All
+        keys.any { it in selected } -> State.Some
+        else -> State.None
+    }
+
+    /** [selected] without rows that are no longer shown (resolved elsewhere, or gone). */
+    fun prune(selected: Set<String>, shown: Collection<String>): Set<String> {
+        val keep = shown.toSet()
+        return if (selected.all { it in keep }) selected else selected.filter { it in keep }.toSet()
+    }
 }

@@ -33,8 +33,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   and so are the outputs' links and the pull requests. Nothing of it is sent anywhere.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
   id and project id, nothing else), the same as Resolve in the Claude app. When you mark a thread or session
-  as read (swipe or long press), it asks claude.ai to mark it read (the session ids, and for a
-  project thread its id and project id, nothing else), the same as opening it in the Claude app. For a session row it
+  as read, it asks claude.ai to mark it read (for a project thread its id, its project id and the
+  id of its newest message; for a plain session its id and the id of its newest event; nothing else), the same as opening it in the Claude app. For a session row it
   first asks claude.ai which thread that session belongs to; a Code session outside any project is
   archived on claude.ai (its id, nothing else), the same as Archive in the Claude app. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
   messages, a project's pull request list, one thread's outputs, your sessions, one session's

@@ -1,28 +1,40 @@
 package to.wim.clauder.tasks
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RowActionsTest {
-    private fun row(key: String = "k", state: SessionState = SessionState.Waiting) = TaskList(
+    private fun row(key: String = "k", state: SessionState = SessionState.Waiting, unread: Boolean = false) = TaskList(
         key = key, title = "Row", url = null, state = state, seq = 0, updatedAt = "2026-11-23T11:30:00Z",
-        tasks = emptyList(),
+        tasks = emptyList(), unread = unread,
     )
 
     @Test
     fun `an open row offers resolve`() {
-        val list = row(state = SessionState.Running)
-        assertEquals(listOf(RowAction.Close), RowActions.menu(list))
-        assertEquals(RowAction.Close, RowActions.swipeLeft(list))
-        assertEquals(listOf(RowAction.Close), RowActions.menu(row(state = SessionState.Idle)))
+        assertEquals(listOf(RowAction.Resolve), RowActions.buttons(row(state = SessionState.Running)))
+        assertEquals(listOf(RowAction.Resolve), RowActions.buttons(row(state = SessionState.Idle)))
     }
 
     @Test
-    fun `a finished row can't be resolved again`() {
-        assertEquals(emptyList<RowAction>(), RowActions.menu(row(state = SessionState.Done)))
-        assertEquals(emptyList<RowAction>(), RowActions.menu(row(state = SessionState.Ended)))
-        assertNull(RowActions.swipeLeft(row(state = SessionState.Done)))
+    fun `an unread row also offers mark as read`() {
+        assertEquals(listOf(RowAction.MarkRead, RowAction.Resolve), RowActions.buttons(row(unread = true)))
+    }
+
+    @Test
+    fun `a finished row can't be resolved again but can be marked read`() {
+        assertEquals(emptyList<RowAction>(), RowActions.buttons(row(state = SessionState.Done)))
+        assertEquals(emptyList<RowAction>(), RowActions.buttons(row(state = SessionState.Ended)))
+        assertEquals(listOf(RowAction.MarkRead), RowActions.buttons(row(state = SessionState.Done, unread = true)))
+    }
+
+    @Test
+    fun `a selection acts only on the rows the action fits`() {
+        val lists = listOf(row("a", unread = true), row("b"), row("c", SessionState.Done, unread = true), row("d"))
+        val selected = setOf("a", "b", "c")
+        assertEquals(listOf("a", "c"), RowActions.targets(lists, selected, RowAction.MarkRead).map { it.key })
+        assertEquals(listOf("a", "b"), RowActions.targets(lists, selected, RowAction.Resolve).map { it.key })
     }
 
     @Test
@@ -30,5 +42,35 @@ class RowActionsTest {
         val lists = listOf(row("a"), row("b"), row("c"))
         assertEquals(listOf("a", "c"), RowActions.hidden(lists, setOf("b")).map { it.key })
         assertEquals(lists, RowActions.hidden(lists, emptySet()))
+    }
+
+    @Test
+    fun `a tap toggles one row`() {
+        assertEquals(setOf("a"), Selection.toggle(emptySet(), "a"))
+        assertEquals(emptySet<String>(), Selection.toggle(setOf("a"), "a"))
+    }
+
+    @Test
+    fun `a section header selects all its rows, or clears them when all are selected`() {
+        val section = listOf("a", "b")
+        assertEquals(setOf("a", "b", "x"), Selection.toggleAll(setOf("a", "x"), section))
+        assertEquals(setOf("x"), Selection.toggleAll(setOf("a", "b", "x"), section))
+        assertEquals(setOf("x"), Selection.toggleAll(setOf("x"), emptyList()))
+    }
+
+    @Test
+    fun `a section header shows none, some or all`() {
+        assertEquals(Selection.State.None, Selection.state(setOf("x"), listOf("a", "b")))
+        assertEquals(Selection.State.Some, Selection.state(setOf("a"), listOf("a", "b")))
+        assertEquals(Selection.State.All, Selection.state(setOf("a", "b"), listOf("a", "b")))
+        assertEquals(Selection.State.None, Selection.state(setOf("a"), emptyList()))
+    }
+
+    @Test
+    fun `rows that disappear leave the selection`() {
+        val kept = Selection.prune(setOf("a", "b"), listOf("a", "c"))
+        assertEquals(setOf("a"), kept)
+        assertTrue(Selection.prune(emptySet(), listOf("a")).isEmpty())
+        assertFalse("b" in kept)
     }
 }

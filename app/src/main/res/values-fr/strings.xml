@@ -178,7 +178,6 @@
     <string name="action_retry">Réessayer</string>
     <string name="resolved_done">Résolu</string>
     <string name="action_undo">Annuler</string>
-    <string name="row_more_actions">Plus d’actions</string>
     <string name="thread_claude_asks">Claude demande</string>
     <string name="action_answer">Répondre</string>
     <string name="thread_steps">Étapes</string>
@@ -206,5 +205,26 @@
         <item quantity="one">%d prêt pour relecture</item>
         <item quantity="other">%d prêts pour relecture</item>
         <item quantity="many">%d prêts pour relecture</item>
+    </plurals>
+    <string name="action_select">Sélectionner</string>
+    <string name="action_mark_read">Marquer comme lu</string>
+    <string name="mark_read_failed">Impossible de le marquer comme lu. Réessayez.</string>
+    <string name="action_select_all">Tout sélectionner</string>
+    <string name="action_stop_selecting">Arrêter la sélection</string>
+    <string name="select_section">Tout sélectionner dans %1$s</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d sélectionné</item>
+        <item quantity="other">%d sélectionnés</item>
+        <item quantity="many">%d sélectionnés</item>
+    </plurals>
+    <plurals name="resolved_count">
+        <item quantity="one">%d résolu</item>
+        <item quantity="other">%d résolus</item>
+        <item quantity="many">%d résolus</item>
+    </plurals>
+    <plurals name="marked_read_count">
+        <item quantity="one">%d marqué comme lu</item>
+        <item quantity="other">%d marqués comme lus</item>
+        <item quantity="many">%d marqués comme lus</item>
     </plurals>
 </resources>

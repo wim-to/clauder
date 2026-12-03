@@ -26,9 +26,11 @@ import androidx.compose.runtime.setValue
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.TaskList
-import to.wim.clauder.ui.tasks.RowMenu
-import to.wim.clauder.ui.tasks.SwipeActions
-import to.wim.clauder.ui.tasks.rememberMenuState
+import to.wim.clauder.ui.tasks.RowButtons
+import to.wim.clauder.ui.tasks.RowSelection
+import to.wim.clauder.ui.tasks.SelectionMark
+import to.wim.clauder.ui.tasks.SelectionTopBar
+import to.wim.clauder.ui.tasks.rememberRowSelection
 import to.wim.clauder.ui.tasks.rememberRowActions
 import to.wim.clauder.ui.tasks.rowGestures
 import androidx.compose.material3.ScaffoldDefaults
@@ -178,8 +180,8 @@ private fun RowTitle(title: String, unread: Boolean) {
 }
 
 /** One project's threads, newest first within waiting, working, idle and finished. A tap opens the
- * thread's session in the Claude app; a swipe or long press marks it as read or resolves it, as on
- * the Sessions screen. A child page: back arrow, no navigation bar. */
+ * thread's session in the Claude app; its buttons mark it read or resolve it, and a long press starts
+ * a selection, as on the Sessions screen. A child page: back arrow, no navigation bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectScreen(app: ClauderApp, projectId: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -190,6 +192,8 @@ fun ProjectScreen(app: ClauderApp, projectId: String, onBack: () -> Unit, modifi
     val threads = remember(remote, projectId, actions.closing) {
         ProjectOverview.threads(remote, projectId).filter { RemoteThreads.KEY_PREFIX + it.id !in actions.closing }
     }
+    val rows = remember(threads) { threads.map { it.row } }
+    val selection = rememberRowSelection(rows.map { it.key })
     val refreshing by ClaudeAiRefresh.running.collectAsState()
     val scope = rememberCoroutineScope()
 
@@ -197,6 +201,10 @@ fun ProjectScreen(app: ClauderApp, projectId: String, onBack: () -> Unit, modifi
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
+            if (selection.active) {
+                SelectionTopBar(rows, selection, actions.onBulk)
+                return@Scaffold
+            }
             TopAppBar(
                 title = { Text(project?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
@@ -222,7 +230,7 @@ fun ProjectScreen(app: ClauderApp, projectId: String, onBack: () -> Unit, modifi
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Top,
                 ) {
-                    items(threads, key = { it.id }) { thread -> ProjectThreadRow(thread, actions.onAction) }
+                    items(threads, key = { it.id }) { thread -> ProjectThreadRow(thread, selection, actions.onAction) }
                 }
             }
         }
@@ -231,36 +239,49 @@ fun ProjectScreen(app: ClauderApp, projectId: String, onBack: () -> Unit, modifi
 
 /** One thread of a project: its ring, title and state. */
 @Composable
-private fun ProjectThreadRow(thread: ProjectOverview.Thread, onAction: (TaskList, RowAction) -> Unit) {
+private fun ProjectThreadRow(thread: ProjectOverview.Thread, selection: RowSelection, onAction: (TaskList, RowAction) -> Unit) {
     val context = LocalContext.current
     val row = thread.row
     val waiting = thread.state == SessionState.Waiting
-    var menu by rememberMenuState()
-    SwipeActions(row, MaterialTheme.shapes.medium, onAction, Modifier.readableWidth()) {
-        RowMenu(row, menu, onDismiss = { menu = false }, onAction = onAction)
-        ListItem(
-            leadingContent = { StatusRingGlyph(StatusRing.forStatus(thread.status), RingSize.Small) },
-            headlineContent = { RowTitle(thread.title, thread.unread) },
-            supportingContent = {
-                Text(
-                    stringResource(statusLabelRes(thread.status)),
-                    color = if (waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            trailingContent = thread.url?.let {
-                {
-                    Icon(
-                        painterResource(R.drawable.ic_open_in_new),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
+    val selected = row.key in selection.selected
+    ListItem(
+        leadingContent = {
+            if (selection.active) {
+                SelectionMark(selected)
+            } else {
+                StatusRingGlyph(StatusRing.forStatus(thread.status), RingSize.Small)
+            }
+        },
+        headlineContent = { RowTitle(thread.title, thread.unread) },
+        supportingContent = {
+            Text(
+                stringResource(statusLabelRes(thread.status)),
+                color = if (waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        trailingContent = if (selection.active) {
+            null
+        } else {
+            {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RowButtons(row, onAction)
+                    if (thread.url != null) {
+                        Icon(
+                            painterResource(R.drawable.ic_open_in_new),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp).size(20.dp),
+                        )
+                    }
                 }
-            },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.medium)
-                .rowGestures(row, onOpen = { thread.url?.let { ClaudeApp.open(context, it) } }, onMenu = { menu = true }, onAction = onAction),
-        )
-    }
+            }
+        },
+        colors = ListItemDefaults.colors(
+            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        ),
+        modifier = Modifier
+            .readableWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .rowGestures(row, selection, onOpen = { thread.url?.let { ClaudeApp.open(context, it) } }, onAction = onAction),
+    )
 }

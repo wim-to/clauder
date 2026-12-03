@@ -73,6 +73,7 @@ import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.SessionsLayout
+import to.wim.clauder.tasks.Selection
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.readableWidth
@@ -80,10 +81,11 @@ import to.wim.clauder.ui.theme.readableWidth
 /**
  * The Sessions tab: what waits for you first, then everything Claude is working on in one
  * panel, then what finished today, with older threads folded at the end. A tap on a thread opens
- * its details; the button at its end opens it in the Claude app.
+ * its details; the buttons at its end mark it read, resolve it or open it in the Claude app. A long
+ * press starts a selection: then section headers and Select all pick rows to act on together.
  *
  * [resolveRequest] is a thread the details page asked to resolve: it goes through the same Undo
- * as a swipe, then [onResolveHandled] clears it.
+ * as a row's Resolve, then [onResolveHandled] clears it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,12 +107,17 @@ fun TasksScreen(
     val closing = actions.closing
     val onAction = actions.onAction
     val sessions = remember(remote, closing) { RowActions.hidden(RemoteThreads.rows(remote, includeInactive = true), closing) }
+    // Resolved starts folded; a tap on its header opens it.
+    var foldedOpen by rememberSaveable { mutableStateOf(false) }
+    val rows = remember(sessions, foldedOpen) { SessionsLayout.rows(SessionsLayout.layout(sessions), foldedOpen) }
+    val shown = remember(rows) { SessionsLayout.shownLists(rows) }
+    val selection = rememberRowSelection(shown.map { it.key })
     val muted by app.store.muted.collectAsState(emptySet())
     val claudeAiConnected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
     val scope = rememberCoroutineScope()
     LaunchedEffect(resolveRequest) {
         val key = resolveRequest ?: return@LaunchedEffect
-        sessions.firstOrNull { it.key == key }?.let { onAction(it, RowAction.Close) }
+        sessions.firstOrNull { it.key == key }?.let { onAction(it, RowAction.Resolve) }
         onResolveHandled()
     }
     // Whether the first read since the screen opened has finished, so an empty answer can show as
@@ -128,6 +135,10 @@ fun TasksScreen(
         contentWindowInsets = contentWindowInsets,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
+            if (selection.active) {
+                SelectionTopBar(shown, selection, actions.onBulk)
+                return@Scaffold
+            }
             TopAppBar(
                 title = { Text(stringResource(R.string.tasks_title)) },
                 actions = {
@@ -148,7 +159,7 @@ fun TasksScreen(
                 modifier = inner.fillMaxSize(),
             ) {
                 when {
-                    sessions.isNotEmpty() -> SessionList(sessions, muted, onOpenThread, onAction)
+                    sessions.isNotEmpty() -> SessionList(rows, muted, selection, onOpenThread, onAction, onToggleFolded = { foldedOpen = !foldedOpen })
                     remote == null && (!firstReadDone || refreshing) -> SessionsLoading()
                     remote == null -> EmptyState(
                         icon = R.drawable.ic_cloud_off,
@@ -170,10 +181,12 @@ fun TasksScreen(
 
 @Composable
 private fun SessionList(
-    sessions: List<TaskList>,
+    rows: List<SessionsLayout.Row>,
     muted: Set<String>,
+    selection: RowSelection,
     onOpenThread: (String) -> Unit,
     onAction: (TaskList, RowAction) -> Unit,
+    onToggleFolded: () -> Unit,
 ) {
     // The "12 min. ago" depends on the time, so re-read it every minute.
     val now by produceState(System.currentTimeMillis()) {
@@ -182,10 +195,7 @@ private fun SessionList(
             value = System.currentTimeMillis()
         }
     }
-    val layout = SessionsLayout.layout(sessions)
-    // Resolved starts folded; a tap on its header opens it.
-    var foldedOpen by rememberSaveable { mutableStateOf(false) }
-    val rows = SessionsLayout.rows(layout, foldedOpen)
+    val rowCtx = RowContext(selection, onOpenThread, onAction)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -194,12 +204,18 @@ private fun SessionList(
     ) {
         items(rows, key = SessionsLayout::key, contentType = { it::class.simpleName }) { row ->
             when (row) {
-                is SessionsLayout.Row.Header -> SectionHeader(row, first = row == rows.first(), onToggle = { foldedOpen = !foldedOpen })
-                is SessionsLayout.Row.WorkingPanel -> WorkingPanel(row.lists, muted, now, first = row == rows.first(), onOpenThread, onAction)
+                is SessionsLayout.Row.Header -> SectionHeader(
+                    row,
+                    first = row == rows.first(),
+                    keys = SessionsLayout.sectionKeys(rows, row.section),
+                    selection = selection,
+                    onToggle = onToggleFolded,
+                )
+                is SessionsLayout.Row.WorkingPanel -> WorkingPanel(row.lists, muted, now, first = row == rows.first(), rowCtx)
                 is SessionsLayout.Row.Thread -> if (row.section == SessionsLayout.Section.WaitingOnYou || row.section == SessionsLayout.Section.ReadyForReview) {
-                    YourTurnRow(row.list, row.list.key in muted, now, onOpenThread, onAction)
+                    YourTurnRow(row.list, row.list.key in muted, now, rowCtx)
                 } else {
-                    QuietRow(row.list, row.list.key in muted, now, onOpenThread, onAction)
+                    QuietRow(row.list, row.list.key in muted, now, rowCtx)
                 }
             }
         }
@@ -221,10 +237,18 @@ internal fun SignInState(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
 
 /** A section's label with its count, in the sans face so the serif thread titles lead. Waiting on
  * you is in the primary colour, Failed in the error colour. Only Resolved folds: it gets a chevron
- * and opens or closes on a tap. */
+ * and opens or closes on a tap. While rows are selected, a section with rows shown ([keys]) gets a
+ * checkbox, and a tap selects all its rows. */
 @Composable
-private fun SectionHeader(row: SessionsLayout.Row.Header, first: Boolean, onToggle: () -> Unit) {
-    val folds = row.section == SessionsLayout.FOLDED
+private fun SectionHeader(
+    row: SessionsLayout.Row.Header,
+    first: Boolean,
+    keys: List<String>,
+    selection: RowSelection,
+    onToggle: () -> Unit,
+) {
+    val selecting = selection.active && keys.isNotEmpty()
+    val folds = row.section == SessionsLayout.FOLDED && !selecting
     val color = when (row.section) {
         SessionsLayout.Section.WaitingOnYou -> MaterialTheme.colorScheme.primary
         SessionsLayout.Section.Failed -> MaterialTheme.colorScheme.error
@@ -237,10 +261,20 @@ private fun SectionHeader(row: SessionsLayout.Row.Header, first: Boolean, onTogg
             .padding(top = if (first) 0.dp else 12.dp)
             .heightIn(min = 48.dp)
             .clip(MaterialTheme.shapes.small)
-            .then(if (folds) Modifier.clickable(role = Role.Button, onClick = onToggle) else Modifier)
+            .then(
+                when {
+                    selecting -> Modifier.clickable(
+                        role = Role.Checkbox,
+                        onClickLabel = stringResource(R.string.select_section, stringResource(sectionLabelRes(row.section))),
+                    ) { selection.toggleAll(keys) }
+                    folds -> Modifier.clickable(role = Role.Button, onClick = onToggle)
+                    else -> Modifier
+                },
+            )
             .padding(horizontal = 4.dp)
             .semantics(mergeDescendants = true) { heading() },
     ) {
+        if (selecting) SectionMark(Selection.state(selection.selected, keys), Modifier.padding(end = 8.dp))
         SectionLabel(stringResource(sectionLabelRes(row.section)), row.count, color, Modifier.weight(1f))
         if (folds) {
             Icon(
@@ -265,9 +299,9 @@ private fun SectionLabel(text: String, count: Int, color: androidx.compose.ui.gr
 /** A thread that waits on you: its ring, title, what Claude asks in two lines, its status and
  * where it lives. */
 @Composable
-private fun YourTurnRow(list: TaskList, muted: Boolean, now: Long, onOpenThread: (String) -> Unit, onAction: (TaskList, RowAction) -> Unit) {
+private fun YourTurnRow(list: TaskList, muted: Boolean, now: Long, ctx: RowContext) {
     val status = stringResource(statusLabelRes(list))
-    ThreadRow(list, onOpenThread, onAction, RingSize.Large) {
+    ThreadRow(list, ctx, RingSize.Large) {
         TitleLine(list)
         (list.need ?: list.summary)?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -278,8 +312,8 @@ private fun YourTurnRow(list: TaskList, muted: Boolean, now: Long, onOpenThread:
 
 /** Any other thread: its ring, title, status and when. */
 @Composable
-private fun QuietRow(list: TaskList, muted: Boolean, now: Long, onOpenThread: (String) -> Unit, onAction: (TaskList, RowAction) -> Unit) {
-    ThreadRow(list, onOpenThread, onAction, RingSize.Small) {
+private fun QuietRow(list: TaskList, muted: Boolean, now: Long, ctx: RowContext) {
+    ThreadRow(list, ctx, RingSize.Small) {
         TitleLine(list)
         MetaLine(
             list,
@@ -295,8 +329,7 @@ private fun WorkingPanel(
     muted: Set<String>,
     now: Long,
     first: Boolean,
-    onOpenThread: (String) -> Unit,
-    onAction: (TaskList, RowAction) -> Unit,
+    ctx: RowContext,
 ) {
     val glow = rememberGlowPhase()
     Column(
@@ -308,12 +341,32 @@ private fun WorkingPanel(
             .runningGlow(glow, 0)
             .padding(vertical = 8.dp),
     ) {
-        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp).semantics(mergeDescendants = true) { heading() }, contentAlignment = Alignment.CenterStart) {
+        val keys = lists.map { it.key }
+        val selection = ctx.selection
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .then(
+                    if (selection.active) {
+                        Modifier.clickable(
+                            role = Role.Checkbox,
+                            onClickLabel = stringResource(R.string.select_section, stringResource(R.string.status_working)),
+                        ) { selection.toggleAll(keys) }
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = 16.dp)
+                .semantics(mergeDescendants = true) { heading() },
+        ) {
+            if (selection.active) SectionMark(Selection.state(selection.selected, keys), Modifier.padding(end = 8.dp))
             SectionLabel(stringResource(R.string.status_working), lists.size, MaterialTheme.colorScheme.onSurfaceVariant)
         }
         lists.forEach { list ->
             val doing = list.current?.subject ?: list.summary ?: activityLine(list, now) ?: stringResource(statusLabelRes(list))
-            ThreadRow(list, onOpenThread, onAction, RingSize.Medium, background = MaterialTheme.colorScheme.surfaceContainerLow, horizontal = 4.dp) {
+            ThreadRow(list, ctx, RingSize.Medium, background = MaterialTheme.colorScheme.surfaceContainerLow, horizontal = 4.dp) {
                 TitleLine(list)
                 Text(doing, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 MetaLine(list, listOfNotNull(stepLabel(list), list.group, list.pr?.let { prLabel(it) }, mutedLabel(list.key in muted)))
@@ -324,35 +377,48 @@ private fun WorkingPanel(
 
 private val PanelShape = RoundedCornerShape(24.dp)
 
+/** What every thread row on the Sessions screen shares: the selection and what a tap or button does. */
+private class RowContext(
+    val selection: RowSelection,
+    val onOpenThread: (String) -> Unit,
+    val onAction: (TaskList, RowAction) -> Unit,
+)
+
 /**
- * The shared shape of a thread row: ring, [content] and the open-in-Claude button. A tap opens
- * the details page, a swipe or long press its actions.
+ * The shared shape of a thread row: ring, [content], and its buttons (Mark as read, Resolve, open in
+ * Claude). A tap opens the details page, a long press starts a selection. While one is going, a
+ * checkbox takes the ring's place, the buttons step aside and a tap selects the row.
  */
 @Composable
 private fun ThreadRow(
     list: TaskList,
-    onOpenThread: (String) -> Unit,
-    onAction: (TaskList, RowAction) -> Unit,
+    ctx: RowContext,
     ring: androidx.compose.ui.unit.Dp,
     background: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surface,
     horizontal: androidx.compose.ui.unit.Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
-    var menu by rememberMenuState()
-    SwipeActions(list, MaterialTheme.shapes.large, onAction, Modifier.readableWidth().padding(horizontal = horizontal)) {
-        RowMenu(list, menu, onDismiss = { menu = false }, onAction = onAction)
-        Row(
-            verticalAlignment = Alignment.Top,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.large)
-                .background(background)
-                .rowGestures(list, onOpen = { onOpenThread(list.key) }, onMenu = { menu = true }, onAction = onAction)
-                .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
-        ) {
+    val selecting = ctx.selection.active
+    val selected = list.key in ctx.selection.selected
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier
+            .readableWidth()
+            .padding(horizontal = horizontal)
+            .clip(MaterialTheme.shapes.large)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else background)
+            .rowGestures(list, ctx.selection, onOpen = { ctx.onOpenThread(list.key) }, onAction = ctx.onAction)
+            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+    ) {
+        if (selecting) {
+            Box(Modifier.size(ring), contentAlignment = Alignment.Center) { SelectionMark(selected) }
+        } else {
             StatusRingGlyph(list, ring, Modifier.padding(top = 2.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+        if (!selecting) {
+            RowButtons(list, ctx.onAction)
             OpenInClaudeButton(list)
         }
     }

@@ -84,6 +84,19 @@ class ClauderApp : Application() {
         return true
     }
 
+    /**
+     * Mark as read: marks the thread or session behind [key] read on claude.ai, as opening it in the
+     * Claude app does. True when it worked; the unread dot then goes right away.
+     */
+    suspend fun markRead(key: String): Boolean {
+        val sessionKey = claudeAiLogin.sessionKey() ?: return false
+        ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
+        val snapshot = ClaudeAiSync.markRead(ClaudeAiClient(sessionKey), claudeAiLogin.organization(), key) ?: return false
+        claudeAiLogin.saveSnapshot(snapshot)
+        Widgets.updateTasks(this)
+        return true
+    }
+
     /** Reads claude.ai in the background, when signed in there (see [syncClaudeAi]). */
     fun refreshClaudeAi() {
         scope.launch { syncClaudeAi() }
