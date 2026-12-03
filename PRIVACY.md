@@ -1,16 +1,11 @@
 # Privacy policy
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-02_
 
 Clauder shows the task lists of your own Claude Code sessions. It talks only to claude.ai, and
 only after you sign in to claude.ai in Settings. It has no server of its own.
 
 ## What the app sends and receives
-
-- **To the Assistant app on this phone:** three numbers (how many sessions wait on you, are working
-  and are ready for review), so Assistant's widget can show them. Only apps signed with the same key
-  as Clauder can read them, and nothing else (no titles, names or ids) is shared. They never leave
-  the phone.
 
 - **To claude.ai, only after you sign in there in Settings:** claude.ai's own sign-in page, shown
   in the app. Clauder keeps the sign-in cookie claude.ai sets (`sessionKey`) and the id of the

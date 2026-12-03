@@ -2,18 +2,6 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
-## 2026-12-03: Status counts shared with the Assistant app
-
-Wim wanted Assistant's widget (his app launcher for AI assistants, wimvdon/assistant) to show a
-Clauder status row while Clauder keeps doing all the reading of claude.ai. Clauder now has a
-read-only content provider (`share/StatusProvider`) with three counts: Waiting on you, Working and
-Ready for review, the same numbers as the status widget and the tile (muted sessions left out). No
-titles, names or ids. It is protected by a signature permission, so only apps signed with Clauder's
-own key (Wim's apps) can read it. When the counts change, Clauder sends Assistant a broadcast with no
-data in it, and Assistant reads the provider again. Rejected: putting Clauder's widget inside
-Assistant's (Android widgets can't host other widgets), and a full sessions list in Assistant (two
-widgets doing the same job).
-
 ## 2026-12-03: Emulator tests, started by hand when a change needs them
 
 Planner's swipe fixes passed every unit test and still failed on the phone; an emulator in CI
