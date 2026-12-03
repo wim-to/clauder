@@ -53,11 +53,13 @@ class ThreadStatusTest {
     }
 
     @Test
-    fun `a waiting thread alerts again when its status changes`() {
+    fun `a permission after a question alerts again, an unchanged status does not`() {
         val question = list("a", ThreadStatus.NeedsYou, need = "Which one?")
         val permission = question.copy(status = ThreadStatus.RequiresAction)
-        assertTrue(NotificationPlan.alertsAgain(question, permission, 0L))
-        assertFalse(NotificationPlan.alertsAgain(question, question.copy(seq = 2), 0L))
+        val (first, mark) = AlertLedger.decide(null, question, null, 0L)
+        assertTrue(first)
+        assertTrue(AlertLedger.decide(question, permission, mark, 1_000L).first)
+        assertFalse(AlertLedger.decide(question, question.copy(seq = 2), mark, 1_000L).first)
     }
 
     @Test

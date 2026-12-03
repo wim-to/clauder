@@ -701,3 +701,17 @@ with a full read every 3 minutes. The Test no longer tries `sessions/watch`, `no
 older `v1/sessions` events, which the map lists as not usable. The unread dot comes back, now straight
 from `has_unread` and with no `mark_read` (Wim's choice on 3 Dec). Background tasks (2 Dec) stay:
 the map doesn't cover a test run that outlives the turn.
+
+## 2026-12-03: One sound per hand-over, remembered per thread
+
+After 0.4.7 Wim got many needless alerts. Three causes: Ready for review now counts as waiting, and a
+busy thread goes Working and back to Ready for review on every wake (a pull request event, a helper
+that finished, a message from the coordinator), and each return sounded; every new reply in a
+waiting thread changed its text and sounded again; and a notification that was posted anew (after a
+working spell, or after it was swiped away) used the alerting channel without being marked silent.
+The Claude app's own notifications are pushed by Anthropic's servers (FCM), so there is no
+on-phone logic to copy, and the inbox endpoints it reads (`v1/code/notifications`, `/summary`,
+`/mark_seen`) answer 404 for this account. So Clauder now keeps a small ledger per thread
+(`AlertLedger`): a thread sounds when it first hands over to the person and again only after a real
+new turn (2 minutes of work in one go), a new permission request, being resolved, or 6 hours. All
+other posts are silent.

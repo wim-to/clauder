@@ -65,7 +65,9 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 Your theme and notification choices are included in Android's own backup (to your Google
 account, if you turned that on) and in a transfer to a new phone. The sessions you muted stay on
 this phone only. So does the claude.ai sign-in, encrypted with a key that never leaves this
-phone's Android Keystore; the sign-in page's own cookies are cleared once it is copied. Earlier
+phone's Android Keystore; the sign-in page's own cookies are cleared once it is copied. Which
+threads last made a sound, and when, also stays on this phone only (so a thread doesn't alert twice
+for the same thing); signing out deletes it. Earlier
 versions also kept a Worker address and token, a Firebase token and the sessions the Worker sent;
 this version deletes them from the phone the first time it starts.
 

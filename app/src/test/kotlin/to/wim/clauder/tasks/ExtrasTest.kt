@@ -161,14 +161,14 @@ class ExtrasTest {
     }
 
     @Test
-    fun `a waiting thread alerts once, and again only when it asks something else`() {
+    fun `a waiting thread alerts once, and not again for a new reply`() {
         val asking = session(state = SessionState.Waiting).copy(need = "Which font?")
-        assertTrue(NotificationPlan.alertsAgain(null, asking, now))
-        assertTrue(NotificationPlan.alertsAgain(session(), asking, now))
-        // Claude goes on while the card is open, or the summary arrives: no second sound.
-        assertFalse(NotificationPlan.alertsAgain(asking, asking.copy(seq = 2, summary = "Fonts ready"), now))
-        assertTrue(NotificationPlan.alertsAgain(asking, asking.copy(need = "Which colour?"), now))
-        assertFalse(NotificationPlan.alertsAgain(asking, session(), now))
+        val (first, mark) = AlertLedger.decide(session(), asking, null, now)
+        assertTrue(first)
+        // Claude goes on while the card is open, the summary arrives or it writes again: no second sound.
+        assertFalse(AlertLedger.decide(asking, asking.copy(seq = 2, summary = "Fonts ready"), mark, now).first)
+        assertFalse(AlertLedger.decide(asking, asking.copy(need = "Which colour?"), mark, now).first)
+        assertFalse(AlertLedger.decide(asking, session(), mark, now).first)
     }
 
     private val release = WorkflowRun("Release", "https://github.com/wimvdon/clauder/actions/runs/500", CiState.Running)

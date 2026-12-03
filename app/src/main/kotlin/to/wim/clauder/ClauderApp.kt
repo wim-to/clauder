@@ -24,7 +24,7 @@ import to.wim.clauder.claudeai.PullRequests
 import to.wim.clauder.claudeai.RemoteSnapshot
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.settings.SettingsStore
-import to.wim.clauder.tasks.NotificationPlan
+import to.wim.clauder.tasks.AlertLedger
 import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tile.ClauderTileService
 import to.wim.clauder.widget.Widgets
@@ -146,11 +146,18 @@ class ClauderApp : Application() {
         val muted = store.muted.first()
         val prefs = store.current().notify
         val now = System.currentTimeMillis()
-        changes.gone.forEach { TaskNotifier.cancel(this, it) }
-        changes.shown.forEach { (previous, list) ->
-            val alert = before != null && NotificationPlan.alertsAgain(previous, list, now)
-            TaskNotifier.apply(this, list, board, muted, prefs, alert)
+        // Which threads made a sound when, so one that keeps going back and forth makes one.
+        val marks = claudeAiLogin.alertMarks().toMutableMap()
+        changes.gone.forEach {
+            TaskNotifier.cancel(this, it)
+            marks[it]?.let { m -> marks[it] = m.copy(workingSince = null) }
         }
+        changes.shown.forEach { (previous, list) ->
+            val (sound, mark) = AlertLedger.decide(previous, list, marks[list.key], now)
+            marks[list.key] = mark
+            TaskNotifier.apply(this, list, board, muted, prefs, alert = before != null && sound)
+        }
+        claudeAiLogin.saveAlertMarks(AlertLedger.prune(marks, now))
         Widgets.updateTasks(this)
         ClauderTileService.refresh(this)
     }
