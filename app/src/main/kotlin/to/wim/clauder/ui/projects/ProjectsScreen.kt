@@ -52,6 +52,7 @@ import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.claudeai.ClaudeAiSync
+import to.wim.clauder.claudeai.ProjectChat
 import to.wim.clauder.claudeai.ProjectOverview
 import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.notes.NoteProject
@@ -89,8 +90,8 @@ import to.wim.clauder.ui.theme.readableWidth
 
 /** Every claude.ai project of the last week, each with the icon and colour picked for it in
  * claude.ai: what waits for you, what runs, how many threads are open, how many notes it has and
- * when it last changed. A tap opens the project's page; the button at a row's end starts a note in
- * it. [firstReadDone] says the read started when the app opened has finished. */
+ * when it last changed. A tap opens the project's page; the buttons at a row's end open the project
+ * on claude.ai and start a note in it. [firstReadDone] says the read started when the app opened has finished. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectsScreen(
@@ -203,6 +204,7 @@ private fun ProjectRow(project: ProjectOverview.Project, notes: Int, now: Long, 
                 )
             }
         }
+        ProjectLinkButton(project.id, project.name)
         IconButton(onClick = onAddNote) {
             Icon(
                 painterResource(R.drawable.ic_note_add),
@@ -210,6 +212,21 @@ private fun ProjectRow(project: ProjectOverview.Project, notes: Int, now: Long, 
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** Opens the project itself on claude.ai (the Claude app, or the browser when the app doesn't open
+ * project pages). */
+@Composable
+private fun ProjectLinkButton(projectId: String, name: String) {
+    val context = LocalContext.current
+    IconButton(onClick = { ClaudeApp.open(context, ProjectChat.url(projectId)) }) {
+        Icon(
+            painterResource(R.drawable.ic_open_in_new),
+            contentDescription = stringResource(R.string.project_open, name),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -286,7 +303,10 @@ fun ProjectScreen(
                 Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
             }
         },
-        actions = { RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } } },
+        actions = {
+            ProjectLinkButton(projectId, project?.name.orEmpty())
+            RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } }
+        },
         floatingActionButton = { if (tab == ProjectTab.Notes.ordinal && !selection.active) NewNoteFab { onOpenNote(null) } },
     ) { padding ->
         Column(Modifier.fillMaxSize()) {

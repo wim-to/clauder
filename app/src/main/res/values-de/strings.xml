@@ -220,6 +220,7 @@
     <string name="nav_notes">Notizen</string>
     <string name="notes_new">Neue Notiz</string>
     <string name="project_add_note">Notiz zu %1$s hinzufügen</string>
+    <string name="project_open">%1$s in Claude öffnen</string>
     <string name="notes_loose">Projekt wählen</string>
     <string name="notes_empty_title">Noch keine Notizen</string>
     <string name="notes_empty_body">Schreib auf, worum du dich später kümmern willst. Jede Notiz gehört zu einem Projekt, wo Claude sie lesen kann.</string>

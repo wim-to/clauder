@@ -234,6 +234,7 @@
     <string name="nav_notes">Note</string>
     <string name="notes_new">Nuova nota</string>
     <string name="project_add_note">Aggiungi nota a %1$s</string>
+    <string name="project_open">Apri %1$s in Claude</string>
     <string name="notes_loose">Scegli un progetto</string>
     <string name="notes_empty_title">Ancora nessuna nota</string>
     <string name="notes_empty_body">Scrivi ciò che vuoi riprendere più tardi. Ogni nota appartiene a un progetto, dove Claude può leggerla.</string>
