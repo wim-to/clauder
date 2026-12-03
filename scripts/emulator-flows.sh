@@ -164,6 +164,38 @@ ACTION=to.wim.clauder.action
 # Android's own permission popup would cover the first screen; the install already grants it.
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2> /dev/null
 
+# check_tap_fab STEP: taps the floating "New note" button. Its label doesn't reach uiautomator
+# (the dump shows the button without text), so it is found as the button in the right half of
+# the screen whose whole area is clickable.
+check_tap_fab() {
+  local at
+  dump
+  at=$(python3 - "$OUT/ui.xml" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+B = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+for n in ET.parse(sys.argv[1]).getroot().iter("node"):
+    if n.get("clickable") != "true":
+        continue
+    for c in n:
+        if c.get("class") == "android.widget.Button" and c.get("bounds") == n.get("bounds"):
+            x1, y1, x2, y2 = map(int, B.match(n.get("bounds")).groups())
+            if x1 > 400:
+                print((x1 + x2) // 2, (y1 + y2) // 2)
+                sys.exit(0)
+sys.exit(1)
+PY
+  )
+  if [ -n "$at" ]; then
+    adb shell input tap $at
+    sleep 1.5
+    shot "$FLOW-$1"
+    result OK "$1" "tapped the New note button" "$FLOW-$1.png"
+  else
+    shot "$FLOW-$1-missing"
+    result FAIL "$1" "the New note button is not on screen" "$FLOW-$1-missing.png"
+  fi
+}
+
 # open_with ACTION: starts the app from scratch the way an app-icon shortcut does.
 open_with() {
   adb shell am force-stop "$PKG"
@@ -205,7 +237,7 @@ FLOW=notes
 rec_start notes
 check_tap tab "Notes"
 check_text empty "No notes yet"
-check_tap new "New note"
+check_tap_fab new
 check_text editor "Sign in to claude.ai to pick a project" 10
 sleep 1
 adb shell input text "Buy%smilk"
@@ -296,7 +328,7 @@ start_app
 check_text opens "Sign in to claude.ai" 20
 check_tap notes "Notes"
 check_text notes "No notes yet"
-check_tap new "New note"
+check_tap_fab new
 check_text editor "Sign in to claude.ai to pick a project" 10
 check_tap back "Back"
 check_tap settings "Settings"
@@ -314,7 +346,7 @@ check_tap sessions "Sessies"
 check_text sessions "Claude-sessies"
 check_tap notes "Notities"
 check_text notes "Nog geen notities"
-check_tap new "Nieuwe notitie"
+check_tap_fab new
 check_text editor "Log in bij claude.ai om een project te kiezen" 10
 check_tap back "Terug"
 check_tap settings "Instellingen"
