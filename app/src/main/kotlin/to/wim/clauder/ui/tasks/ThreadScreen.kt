@@ -55,6 +55,7 @@ import to.wim.clauder.tasks.MuteList
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.TaskNotifier
+import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.readableWidth
 
@@ -74,8 +75,8 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
             value = System.currentTimeMillis()
         }
     }
-    val sessions = remember(remote) { RemoteThreads.rows(remote, includeIdle = true) }
-    val list = sessions.firstOrNull { it.key == key }?.shown(now)
+    val sessions = remember(remote) { RemoteThreads.rows(remote, includeInactive = true) }
+    val list = sessions.firstOrNull { it.key == key }
     val muted by app.store.muted.collectAsState(emptySet())
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -153,10 +154,10 @@ private fun Hero(list: TaskList, now: Long) {
             StatusRingGlyph(list, RingSize.Hero)
             Spacer(Modifier.width(16.dp))
             Text(
-                listOfNotNull(stringResource(stateLabelRes(list)), relativeTime(list, now)).joinToString(" · "),
+                listOfNotNull(stringResource(statusLabelRes(list)), relativeTime(list, now)).joinToString(" · "),
                 style = MaterialTheme.typography.labelLarge,
                 color = when {
-                    list.stoppedByError -> MaterialTheme.colorScheme.error
+                    list.stoppedByError || list.apiStatus == ThreadStatus.Failed -> MaterialTheme.colorScheme.error
                     list.state == SessionState.Waiting -> MaterialTheme.colorScheme.primary
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -183,7 +184,7 @@ private fun AskCard(list: TaskList, onAnswer: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.thread_claude_asks), style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
-        val ask = list.need ?: list.summary ?: stringResource(stateLabelRes(list))
+        val ask = list.need ?: list.summary ?: stringResource(statusLabelRes(list))
         Text(ask, style = MaterialTheme.typography.bodyLarge, color = colors.onPrimaryContainer)
         Button(onClick = onAnswer) { Text(stringResource(R.string.action_answer)) }
     }

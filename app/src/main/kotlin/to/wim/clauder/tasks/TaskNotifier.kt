@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import to.wim.clauder.R
 import to.wim.clauder.links.ClaudeApp
+import to.wim.clauder.ui.tasks.statusLabelRes
 
 /** Shows one notification per Claude session: a Live Update on Android 16, an ongoing progress
  * notification on older versions. */
@@ -69,7 +70,7 @@ object TaskNotifier {
         refreshBundles(context)
     }
 
-    /** Opens the system settings of the "Waiting for you" channel (sound, vibration, pop-up). */
+    /** Opens the system settings of the "Waiting on you" channel (sound, vibration, pop-up). */
     fun waitingChannelSettings(context: Context): Intent =
         Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -101,7 +102,7 @@ object TaskNotifier {
     }
 
     /** One ongoing notification for everything that is working or waiting. It never alerts: the
-     * sessions that wait for you are posted on their own, on the "Waiting for you" channel. */
+     * sessions that wait for you are posted on their own, on the "Waiting on you" channel. */
     private fun showSummary(context: Context, board: List<TaskList>, muted: Set<String>, summaryMode: Boolean, now: Long) {
         val manager = NotificationManagerCompat.from(context)
         val summary = Summary.from(board, muted, now)
@@ -155,11 +156,11 @@ object TaskNotifier {
 
     /** The status bar chip, which is also what a watch shows of the Live Update in its tray. */
     fun chipText(context: Context, chip: Chip): String = when (chip) {
-        is Chip.Waiting -> context.resources.getQuantityString(R.plurals.chip_waiting, chip.count, chip.count)
+        is Chip.WaitingOnYou -> context.resources.getQuantityString(R.plurals.chip_waiting, chip.count, chip.count)
+        is Chip.ReadyForReview -> context.resources.getQuantityString(R.plurals.chip_review, chip.count, chip.count)
         is Chip.Working -> context.resources.getQuantityString(R.plurals.chip_working, chip.count, chip.count)
-        Chip.WaitsForYou -> context.getString(R.string.chip_waits_for_you)
+        is Chip.Status -> context.getString(statusLabelRes(chip.status))
         is Chip.Steps -> context.getString(R.string.notification_short, chip.done, chip.total)
-        Chip.Done -> context.getString(R.string.state_done)
     }
 
     private fun blockColor(context: Context, kind: SummaryBar.Kind): Int = context.getColor(
@@ -170,17 +171,18 @@ object TaskNotifier {
         },
     )
 
-    /** "2 working · 1 waiting for you". */
+    /** "1 waiting on you · 1 ready for review · 2 working", in the Sessions screen's order. */
     fun summaryText(context: Context, summary: Summary): String {
         val res = context.resources
         val parts = listOfNotNull(
-            summary.working.takeIf { it > 0 }?.let { res.getQuantityString(R.plurals.summary_working, it, it) },
-            summary.waiting.takeIf { it > 0 }?.let { res.getQuantityString(R.plurals.summary_waiting, it, it) },
+            summary.waiting.takeIf { it > 0 }?.let { res.getQuantityString(R.plurals.chip_waiting, it, it) },
+            summary.review.takeIf { it > 0 }?.let { res.getQuantityString(R.plurals.chip_review, it, it) },
+            summary.working.takeIf { it > 0 }?.let { res.getQuantityString(R.plurals.chip_working, it, it) },
         )
         return parts.ifEmpty { listOf(context.getString(R.string.summary_nothing)) }.joinToString(" · ")
     }
 
-    /** "Title: Now: step" or "Title: Waiting for you". */
+    /** "Title: Now: step" or "Title: Needs you: question". */
     private fun sessionLine(context: Context, list: TaskList, now: Long): String {
         val update = LiveUpdate.from(list, now) ?: return list.title
         return context.getString(R.string.summary_line, update.title, statusText(context, update, counts(context, update)))
@@ -193,20 +195,26 @@ object TaskNotifier {
         update.total,
     )
 
-    /** What a session's notification says it is doing now. */
+    /** What a session's notification says it is doing now: claude.ai's status in the Claude
+     * app's word, with what Claude asks when it waits for the person. */
     private fun statusText(context: Context, update: LiveUpdate, counts: String): String = when (update.status) {
-        LiveUpdate.Status.Done -> update.headline ?: context.getString(R.string.state_done)
-        LiveUpdate.Status.Waiting -> if (update.error) {
-            update.need?.let { context.getString(R.string.state_error_need, it) } ?: context.getString(R.string.state_error)
-        } else {
-            (update.need ?: update.headline)?.let { context.getString(R.string.state_waiting_need, it) }
-                ?: context.getString(R.string.state_waiting)
+        LiveUpdate.Status.Done -> update.headline ?: context.getString(statusLabelRes(update.threadStatus))
+        LiveUpdate.Status.Waiting -> {
+            val status = context.getString(statusLabelRes(update.threadStatus))
+            (update.need ?: update.headline)?.let { context.getString(R.string.summary_line, status, it) } ?: status
         }
-        LiveUpdate.Status.Idle -> update.headline ?: context.getString(R.string.state_idle)
+        LiveUpdate.Status.Idle -> update.headline ?: context.getString(statusLabelRes(update.threadStatus))
         LiveUpdate.Status.Tasks -> update.headline
             ?: update.currentTask?.let { context.getString(R.string.notification_now, it) }
             ?: update.holding?.let { holdingText(context, update) }
             ?: counts
+    }
+
+    /** The Claude app's notification title for a thread that waits on the person, or null. */
+    fun askTitleRes(update: LiveUpdate): Int? = when (update.ask) {
+        LiveUpdate.Ask.Input -> R.string.notify_needs_input
+        LiveUpdate.Ask.Permission -> R.string.notify_needs_permission
+        null -> null
     }
 
     /** "Waiting on CI for PR #22", "Back at 20:00", "3 helpers working". */
@@ -408,7 +416,14 @@ object TaskNotifier {
     private fun build(context: Context, update: LiveUpdate, key: String, alert: Boolean, alerting: Boolean, ring: StatusRing): android.app.Notification {
         val id = idFor(key)
         val counts = counts(context, update)
-        val text = statusText(context, update, counts)
+        // A thread that waits on the person says so as the Claude app's own notifications do
+        // ("Claude needs your input"), with the thread and what it asks as the text.
+        val ask = askTitleRes(update)
+        val text = if (ask != null) {
+            (update.need ?: update.headline)?.let { context.getString(R.string.summary_line, update.title, it) } ?: update.title
+        } else {
+            statusText(context, update, counts)
+        }
         // While Claude is on a step, what it also waits on (CI, a reminder) or else the tool it runs
         // goes on its own line; a finished session shows what Claude changed there.
         val holding = (
@@ -430,7 +445,7 @@ object TaskNotifier {
         val channel = if (alerting) CHANNEL_WAITING else CHANNEL_PROGRESS
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_clauder)
-            .setContentTitle(update.title)
+            .setContentTitle(ask?.let { context.getString(it) } ?: update.title)
             .setContentText(text)
             .setContentIntent(open)
             .setOnlyAlertOnce(!alert || !alerting)

@@ -6,6 +6,7 @@ import org.json.JSONObject
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskItem
 import to.wim.clauder.tasks.TaskStatus
+import to.wim.clauder.tasks.ThreadStatus
 
 /**
  * One Code session as claude.ai's session list reports it: project threads and plain sessions
@@ -68,28 +69,36 @@ data class RemoteSession(
     val runsInBackground: Boolean get() = (backgroundTasks ?: 0) > 0 && connection != DISCONNECTED
 
     /**
-     * The state Clauder shows for a plain session (a project thread uses its thread's state, see
-     * [RemoteThreads.threadState]), from claude.ai's own values. An archived session or a failed
-     * one (status or bucket) has ended. Blocked and review_ready wait for the person (the Claude app
-     * lists both under Needs you), as does a worker that requires action. A session whose
-     * background tasks still run (a test run, say) is busy, even though its turn ended and
-     * claude.ai calls it completed. Then completed is done, working is busy, and otherwise the
-     * worker decides: running is busy, anything else is idle.
+     * claude.ai's status for a plain session (a project thread uses its thread's, see
+     * [RemoteThreads.threadStatus]), from its own values. Archived and failed (status or bucket)
+     * come first. A worker that requires action (a permission) waits for the person, as do the
+     * blocked and review_ready buckets. A session whose background tasks still run (a test run,
+     * say) is working, even though its turn ended and claude.ai calls it completed. Then the
+     * completed and working buckets, a running worker, a paused session, and otherwise idle.
      */
-    val state: SessionState
+    val apiStatus: ThreadStatus
         get() = when {
-            status == "archived" || status == "failed" || bucket == "failed" -> SessionState.Ended
-            bucket in WAITING_BUCKETS || worker == REQUIRES_ACTION -> SessionState.Waiting
-            runsInBackground -> SessionState.Running
-            bucket == "completed" -> SessionState.Done
-            bucket == "working" -> SessionState.Running
-            worker == "running" && connection != DISCONNECTED -> SessionState.Running
-            else -> SessionState.Idle
+            status == "archived" -> ThreadStatus.Archived
+            status == FAILED || bucket == FAILED -> ThreadStatus.Failed
+            worker == REQUIRES_ACTION -> ThreadStatus.RequiresAction
+            bucket == BLOCKED -> ThreadStatus.NeedsYou
+            bucket == REVIEW_READY -> ThreadStatus.ReadyForReview
+            runsInBackground -> ThreadStatus.Working
+            bucket == "completed" -> ThreadStatus.Completed
+            bucket == "working" -> ThreadStatus.Working
+            worker == "running" && connection != DISCONNECTED -> ThreadStatus.Working
+            status == "paused" -> ThreadStatus.Paused
+            else -> ThreadStatus.Idle
         }
 
+    /** The coarse state of [apiStatus]. */
+    val state: SessionState get() = apiStatus.state
+
     companion object {
-        /** claude.ai's buckets for a session that waits for the person. */
-        val WAITING_BUCKETS = setOf("blocked", "review_ready")
+        /** claude.ai's values that [apiStatus] reads. */
+        const val BLOCKED = "blocked"
+        const val REVIEW_READY = "review_ready"
+        const val FAILED = "failed"
         const val REQUIRES_ACTION = "requires_action"
         const val DISCONNECTED = "disconnected"
     }

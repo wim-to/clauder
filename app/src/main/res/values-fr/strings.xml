@@ -2,11 +2,6 @@
 <resources>
     <string name="tasks_title">Sessions Claude</string>
     <string name="action_back">Retour</string>
-    <string name="state_running">En cours</string>
-    <string name="state_waiting">Vous attend</string>
-    <string name="state_done">Terminé</string>
-    <string name="state_ended">Terminée</string>
-    <string name="state_ended_early">Arrêtée avant la fin</string>
     <string name="task_done">Terminée</string>
     <string name="task_in_progress">En cours</string>
     <string name="task_pending">À faire</string>
@@ -69,13 +64,11 @@
     <string name="waiting_alert_body">Choisissez le son, la vibration et la fenêtre pour « Vous attend ».</string>
     <string name="waiting_alert_setting_summary">Désactivez-la si l’app Claude vous prévient déjà. La progression reste visible.</string>
     <string name="action_change_alert">Modifier l’alerte</string>
-    <string name="state_idle">Inactif</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d session inactive</item>
         <item quantity="other">%d sessions inactives</item>
         <item quantity="many">%d sessions inactives</item>
     </plurals>
-    <string name="state_waiting_need">Vous attend : %1$s</string>
     <string name="shortcuts_removed">Clauder n’a plus de raccourcis. Retirez celui-ci de votre écran d’accueil.</string>
     <string name="summary_nothing">Rien en cours</string>
     <string name="summary_line">%1$s : %2$s</string>
@@ -95,27 +88,16 @@
     <string name="pr_merged">PR #%d fusionnée</string>
     <string name="pr_closed">PR #%d fermée</string>
     <string name="usage_line">%1$s jetons · ≈ %2$s</string>
-    <plurals name="summary_working">
-        <item quantity="one">%d en cours</item>
-        <item quantity="other">%d en cours</item>
-        <item quantity="many">%d en cours</item>
-    </plurals>
-    <plurals name="summary_waiting">
-        <item quantity="one">%d vous attend</item>
-        <item quantity="other">%d vous attendent</item>
-        <item quantity="many">%d vous attendent</item>
-    </plurals>
     <plurals name="holding_helpers">
         <item quantity="one">%d assistant au travail</item>
         <item quantity="other">%d assistants au travail</item>
         <item quantity="many">%d assistants au travail</item>
     </plurals>
     <!-- Status bar chip; a watch shows it next to the app name. Keep it short. -->
-    <string name="chip_waits_for_you">Attend</string>
     <plurals name="chip_waiting">
-        <item quantity="one">%d attend</item>
-        <item quantity="other">%d attendent</item>
-        <item quantity="many">%d attendent</item>
+        <item quantity="one">%d vous attend</item>
+        <item quantity="other">%d vous attendent</item>
+        <item quantity="many">%d vous attendent</item>
     </plurals>
     <plurals name="chip_working">
         <item quantity="one">%d en cours</item>
@@ -157,15 +139,13 @@
     <string name="claude_ai_testing">Test en cours, environ 20 secondes…</string>
     <string name="claude_ai_unreadable">La connexion n’est plus lisible sur ce téléphone. Déconnectez-vous et connectez-vous à nouveau.</string>
     <string name="claude_ai_report_help">Copiez ce rapport dans le fil Claude qui l’a demandé. Il ne contient que des noms de champs, des nombres et des codes d’état.</string>
-    <string name="state_error">Arrêté par une erreur</string>
-    <string name="state_error_need">Arrêté par une erreur : %1$s</string>
     <string name="activity_blocked">Le mode auto a bloqué une étape : %1$s</string>
     <string name="activity_blocked_plain">Le mode auto a bloqué une étape</string>
     <string name="activity_compacting">Compactage de la conversation</string>
     <string name="activity_push_failed">Échec de git push</string>
     <string name="activity_rate_limited">En pause (limite d’utilisation) jusqu’à %1$s</string>
     <string name="activity_rate_limited_plain">En pause (limite d’utilisation)</string>
-    <string name="unread_marker">Pas encore lu</string>
+    <string name="unread_marker">Non lu</string>
     <string name="model_effort">effort %1$s</string>
     <string name="model_plan_mode">Mode plan</string>
     <string name="channel_live">Connexion en direct</string>
@@ -199,10 +179,6 @@
     <string name="resolved_done">Résolu</string>
     <string name="action_undo">Annuler</string>
     <string name="row_more_actions">Plus d’actions</string>
-    <string name="tasks_section_your_turn">À vous</string>
-    <string name="tasks_section_working">En cours</string>
-    <string name="tasks_section_earlier">Plus tôt aujourd’hui</string>
-    <string name="tasks_section_older">Plus anciens</string>
     <string name="thread_claude_asks">Claude demande</string>
     <string name="action_answer">Répondre</string>
     <string name="thread_steps">Étapes</string>
@@ -212,4 +188,23 @@
     <string name="thread_gone_body">Il a peut-être été résolu ou archivé sur claude.ai.</string>
     <string name="widget_counts_title">Compteurs Clauder</string>
     <string name="widget_counts_description">Combien de fils vous attendent et combien sont en cours</string>
+    <!-- Thread statuses and section titles, in the Claude app's own words. -->
+    <string name="status_needs_you">A besoin de vous</string>
+    <string name="status_requires_action">Action requise</string>
+    <string name="status_ready_for_review">Prêt pour relecture</string>
+    <string name="status_working">En cours</string>
+    <string name="status_idle">Inactif</string>
+    <string name="status_paused">En pause</string>
+    <string name="status_failed">Échec</string>
+    <string name="status_resolved">Résolu</string>
+    <string name="status_completed">Terminé</string>
+    <string name="status_archived">Archivé</string>
+    <string name="section_waiting_on_you">Vous attend</string>
+    <string name="notify_needs_input">Claude a besoin de votre réponse</string>
+    <string name="notify_needs_permission">Claude a besoin de votre autorisation</string>
+    <plurals name="chip_review">
+        <item quantity="one">%d prêt pour relecture</item>
+        <item quantity="other">%d prêts pour relecture</item>
+        <item quantity="many">%d prêts pour relecture</item>
+    </plurals>
 </resources>

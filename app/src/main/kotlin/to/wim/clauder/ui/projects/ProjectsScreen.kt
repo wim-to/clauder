@@ -65,7 +65,7 @@ import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.ui.tasks.RefreshButton
 import to.wim.clauder.ui.tasks.SessionsLoading
-import to.wim.clauder.ui.tasks.stateLabelRes
+import to.wim.clauder.ui.tasks.statusLabelRes
 import to.wim.clauder.ui.tasks.RingSize
 import to.wim.clauder.ui.tasks.SignInState
 import to.wim.clauder.ui.tasks.StatusRingGlyph
@@ -239,11 +239,11 @@ private fun ProjectThreadRow(thread: ProjectOverview.Thread, onAction: (TaskList
     SwipeActions(row, MaterialTheme.shapes.medium, onAction, Modifier.readableWidth()) {
         RowMenu(row, menu, onDismiss = { menu = false }, onAction = onAction)
         ListItem(
-            leadingContent = { StatusRingGlyph(StatusRing.forState(thread.state), RingSize.Small) },
+            leadingContent = { StatusRingGlyph(StatusRing.forStatus(thread.status), RingSize.Small) },
             headlineContent = { RowTitle(thread.title, thread.unread) },
             supportingContent = {
                 Text(
-                    stringResource(stateLabelRes(thread.state)),
+                    stringResource(statusLabelRes(thread.status)),
                     color = if (waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },

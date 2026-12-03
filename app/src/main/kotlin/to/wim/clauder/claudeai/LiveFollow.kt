@@ -16,7 +16,7 @@ object LiveFollow {
     const val WAITING_FOLLOW_MS = 2 * 60 * 60 * 1000L
 
     /** The sessions in [board] (as shown at [nowMillis]) that are worth following live. */
-    fun followed(board: List<TaskList>, nowMillis: Long): List<TaskList> = board.map { it.shown(nowMillis) }.filter { list ->
+    fun followed(board: List<TaskList>, nowMillis: Long): List<TaskList> = board.filter { list ->
         when (list.state) {
             SessionState.Running -> true
             SessionState.Waiting -> millis(list.updatedAt)?.let { nowMillis - it < WAITING_FOLLOW_MS } ?: false

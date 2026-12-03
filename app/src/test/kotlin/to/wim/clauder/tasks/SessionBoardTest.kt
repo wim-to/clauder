@@ -73,7 +73,7 @@ class SessionBoardTest {
     }
 
     @Test
-    fun `a session between turns with a step in progress stays with the active ones`() {
+    fun `a session between turns stays idle, even with a step in progress`() {
         val now = java.time.Instant.parse("2026-11-22T14:00:00Z").toEpochMilli()
         val working = TaskList(
             "a", "Fix crash", null, SessionState.Idle, 1, "2026-11-22T13:50:00Z",
@@ -82,8 +82,8 @@ class SessionBoardTest {
             project = "Clauder",
         )
         val board = SessionBoard.board(listOf(working), now)
-        assertEquals(listOf(working.copy(state = SessionState.Running)), board.running.single().sessions)
-        assertEquals(emptyList<SessionBoard.Section>(), board.inactive)
+        assertEquals(emptyList<SessionBoard.Section>(), board.running)
+        assertEquals(listOf(working), board.inactive.single().sessions)
     }
 
     @Test

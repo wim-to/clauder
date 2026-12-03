@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
 
@@ -30,7 +31,7 @@ class LiveFollowTest {
     fun `nothing going on means no live connection`() {
         assertFalse(LiveFollow.shouldFollow(emptyList(), now))
         assertFalse(LiveFollow.shouldFollow(listOf(row("idle", SessionState.Idle), row("old", SessionState.Waiting, "2026-12-01T12:00:00Z")), now))
-        // A session that went silent for half a day counts as idle, so it isn't followed either.
-        assertFalse(LiveFollow.shouldFollow(listOf(row("stale", SessionState.Running, "2026-12-01T20:00:00Z")), now))
+        // claude.ai decides what works: a session it reports as working is followed, however long ago it spoke.
+        assertTrue(LiveFollow.shouldFollow(listOf(row("quiet", SessionState.Running, "2026-12-01T20:00:00Z")), now))
     }
 }

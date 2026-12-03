@@ -263,10 +263,11 @@ app apart from their package (and `R` import) lines. Copy a change to the other 
   notification.
 - **Navigation:** a bottom navigation bar with Sessions and Projects. Settings, sign-in, a
   thread's details and a project's threads are child pages. Sessions are list rows (ring, serif
-  title, sans meta line, an open-in-Claude button at the end) in sections with sans labels: Your
-  turn (in the primary colour), Working (one `surfaceContainerLow` panel with 24dp corners and a
-  slow glow), Earlier today and Older (folded). A tap opens the details page; Settings uses list
+  title, sans meta line, an open-in-Claude button at the end) in sections named as in the Claude
+  app, with sans labels: Waiting on you (in the primary colour), Working (one `surfaceContainerLow`
+  panel with 24dp corners and a slow glow), Ready for review, Failed (in the error colour), Idle and
+  Resolved (folded). A tap opens the details page; Settings uses list
   rows. Projects show a ring per project (a segment per open thread). The widgets follow the app:
-  Your turn and Working with the ring on every thread, the same card colour (`surfaceContainerLow`,
+  Waiting on you, Working and Ready for review with the ring on every thread, the same card colour (`surfaceContainerLow`,
   because terracotta text on `surfaceVariant` misses WCAG AA), a serif header with a refresh
   button, and a 2×2 widget with the two counts.

@@ -12,11 +12,19 @@ push service.
 - **Rows:** only sessions that need attention are rows. That is each project thread that waits for
   you or works, and each plain Code session (not bound to a project thread, not a project's own
   chat or overview) that does. A row's key always starts with `claudeai:` (`claudeai:<thread id>`, or
-  `claudeai:session:<session id>` for a plain session). Done, ended and idle sessions are not rows.
+  `claudeai:session:<session id>` for a plain session). The Sessions screen also lists idle,
+  failed, resolved and completed threads (`includeInactive`); archived ones never show.
+- **Status** (`tasks/ThreadStatus`): every row carries one status named after claude.ai's own values
+  and the Claude app's own words: Needs you (`needs_input`, `blocked`), Requires action
+  (`worker_status` `requires_action`), Ready for review (`review_ready`), Working, Idle, Paused
+  (session `status` paused), Failed, Resolved, Completed (bucket `completed`) and Archived. Each
+  status has a coarse `SessionState` and a Sessions screen section. The screens, the widgets, the
+  status bar chip, the summary and the notifications all read their words and grouping from it
+  (`statusLabelRes`, `sectionLabelRes`), so they always agree.
 - **States** (`tasks/SessionState`, `RemoteThread.state`, `RemoteSession.state`):
   - A **thread** follows Wim's endpoint map of 3 Dec 2026, with `thread_status` from the timeline
     as the main source: `resolved` is Done, `archived` is Ended, a bound session's `status_bucket`
-    `failed` is Ended, `needs_input` or a live prompt it waits on is Waiting for you, `working` or
+    `failed` is Ended, `needs_input` or a live prompt it waits on is Waiting (Needs you), `working` or
     `thread_any_session_working` is Running, open decisions or a bound session's bucket
     `review_ready` is Waiting, `idle` is Idle. A bucket never overrules `resolved` (claude.ai can
     leave `blocked` standing after that). From the session list a thread only takes a
@@ -27,8 +35,9 @@ push service.
     event (read from its events) still lists tasks, such as a test run started in the background,
     is Running even when claude.ai calls it idle or completed, unless it waits for the person,
     is archived or its connection closed. This applies to a thread's sessions too.
-  - The phone also shows a Running session that has been silent for 12 hours as Idle
-    (`TaskList.shown`), and an Idle one whose checklist has a step in progress as Running.
+  - The phone shows what claude.ai reports, literally: no guessing from silence or from the steps
+    (until 3 Dec 2026 a session silent for 12 hours showed as Idle, and an idle one with a step in
+    progress as Running).
 - **Steps, tasks and summary** (`claudeai/RemoteSessions`): for each Code session that is active
   (not completed or archived, an event in the last 24 hours) and whose `last_event_at` changed since
   its last read, the phone reads the newest 100 events (`v1/code/sessions/{id}/events?sort_order=desc`,
@@ -134,52 +143,53 @@ push service.
   and message ids (`ChatWatch`), never message text.
 - **Notifications:** one per session by default (id from the session key). `tasks/LiveUpdate` works
   out what it shows: one progress segment per step (or task), done ones filled, a point on the
-  active one, the current and next one, and "Waiting for you" when Claude waits. Android 16 shows it
+  active one, the current and next one, and the thread's status in the Claude app's words when it
+  waits or has finished. A thread that needs you is titled "Claude needs your input", one that
+  requires action "Claude needs your permission", as the Claude app's own notifications are. Android 16 shows it
   as a Live Update (`ProgressStyle`, promoted ongoing); older versions get a standard progress
   notification. A tap opens the session on claude.ai.
   With "One notification for all sessions" (`Settings.summaryNotification`, backed up) the phone
   posts one ongoing summary (`Summary`, `TaskNotifier.showSummary`) and only the sessions that wait
   for you get their own, alerting, notification (`NotificationPlan`). The summary is then the only
-  Live Update: those "Waiting for you" notifications are plain ones, not ongoing or promoted, so
+  Live Update: those "Waiting on you" notifications are plain ones, not ongoing or promoted, so
   they can be swiped away (`LiveUpdate.from(summaryMode = true)`). They also have no progress bar and
   no status bar chip (`LiveUpdate.plain`), so on Android 16 they don't look like a second Live
   Update. "Alert when Claude waits" (`Settings.waitingAlerts`, backed up, on by default) can be
   turned off for people who rely on the Claude app's own notifications: a session that waits for
-  you then goes on the quiet progress channel, still saying "Waiting for you" (or, in summary mode,
+  you then goes on the quiet progress channel, still saying its status (or, in summary mode,
   shows only in the summary) (`NotifyPrefs`, `NotificationPlan.alerts`). On Android 16 the summary's
-  progress bar has one block per session (`SummaryBar`), waiting for you or working, each in its own
+  progress bar has one block per session (`SummaryBar`), waiting on you or working, each in its own
   colour (`res/values*/colors.xml`), with a dot at how far that session is. Its status bar chip
-  (`Chip`) reads "1 waiting" when any session waits for you, else "2 working"; a session's own Live
-  Update chip reads "3/5" or "Waiting". A Wear OS watch (Wear OS 7 and later) shows a bridged Live
+  (`Chip`) reads "1 waiting on you" when any thread is in Waiting on you, else "1 ready for review",
+  else "2 working"; a session's own Live Update chip reads "3/5" while it works, else its status
+  ("Needs you", "Ready for review", "Resolved"). A Wear OS watch (Wear OS 7 and later) shows a bridged Live
   Update in its tray as the app name plus this chip, so the chip says what is going on instead of a
   bare count. A Live Update can't be expanded, so its one collapsed line carries what matters: for a
   session, what Claude is on or asks; for the summary, the sessions' projects (else repository, else
   thread title) in the blocks' order, each once with "x2" when it has several sessions (or, with one
   session, what that session is doing), with the steps done as sub text.
-- **Waiting alert:** "Waiting for you" uses its own channel (`waiting`, default importance), so it
+- **Waiting alert:** "Waiting on you" uses its own channel (`waiting`, default importance), so it
   can alert while progress stays quiet. Settings opens that channel's system settings. It sounds
-  once per wait (`NotificationPlan.alertsAgain`): later reads while the thread keeps waiting
-  update it silently, and a plain alert the person swiped away stays away.
+  once per wait (`NotificationPlan.alertsAgain`), and again when the status changes (a permission
+  after a question): later reads while the thread keeps waiting update it silently, and a plain alert the person swiped away stays away.
 - **Screens:** Sessions (`ui/tasks/TasksScreen`), a thread's details (`ui/tasks/ThreadScreen`) and
   Settings (claude.ai sign-in, notifications, appearance), with the claude.ai sign-in page as a
-  child of Settings. The Sessions screen has four sections, in this order (`tasks/SessionsLayout`):
-  Your turn (waiting for you, newest first), Working (one panel), Earlier today (idle or finished
-  since local midnight) and Older (folded). Threads that have waited for you more than 24 hours
-  since their last activity (`updatedAt`: claude.ai's last reply or event; `SessionBoard.waitingLong`)
-  go to the top of Older, ahead of older finished threads, so fresh questions stand out. A time that
-  can't be read counts as recent. Empty sections are left out. Section labels are sans serif with a
-  count; thread titles are serif.
+  child of Settings. The Sessions screen has the Claude app's own sections, in its order
+  (`tasks/SessionsLayout`, `ThreadStatus.Section`): Waiting on you (Needs you and Requires action),
+  Working (one panel), Ready for review, Failed, Idle (Idle and Paused) and Resolved (Resolved and
+  Completed, folded). Newest first in each; a time that can't be read counts as recent. Empty
+  sections are left out. Section labels are sans serif with a count; thread titles are serif.
   Every thread shows the status ring (`tasks/StatusRing`, drawn by `ui/tasks/StatusRingGlyph`): the
   app icon's segmented ring with one segment per step (or task), at most eight; longer lists scale
   down, rounded so the ring never looks further along than the list. Done segments are filled, the
   step Claude is on pulses (still when animations are off), and the middle holds a dot when the thread
   waits for you or a check when it is done. An error turns it red; a thread that ended early or went
   quiet is grey. The ring is decorative: the row always says the state in words.
-  A Your turn row shows the ring, title, what Claude asks (two lines) and
+  A Waiting on you or Ready for review row shows the ring, title, what Claude asks (two lines) and
   "project · time · PR". Working is one panel on `surfaceContainerLow` (24dp corners) with a soft
   glow in the primary colour drifting behind it (`RunningGlow`, `GlowMotion`; still when animations
   are off); each row shows the current step (else the summary or the tool running) and "Step x of
-  y · project". Earlier and Older rows show the state, PR, project and time. A tap on a row opens
+  y · project". Rows in the other sections show the status, PR, project and time. A tap on a row opens
   its details; the button at its end opens it in the Claude app.
   The details page is a child page: the large ring with the state and time, the serif title and
   project; while it waits, a "Claude asks" card with Answer (opens the Claude app); else what it is doing or its summary. Then the steps (and Claude Code's tasks,
@@ -192,8 +202,8 @@ push service.
   thread, at most eight, filled for the ones that wait or work, a dot while one waits), the serif name, how many threads wait for you (in the
   primary colour), how many are working, and how many are open. Projects with a waiting thread
   come first, then those with a working one, then by latest activity. A tap opens the project's
-  threads (waiting first, then working, idle, done), each with a one-segment ring for its state
-  (`StatusRing.forState`), and a tap on a thread opens it in the Claude app.
+  threads in the Sessions screen's section order, each with a one-segment ring for its status
+  (`StatusRing.forStatus`), and a tap on a thread opens it in the Claude app.
 - **Sign-in:** until Clauder is signed in to claude.ai, Sessions and Projects show what it reads,
   the warning about private endpoints and a Sign in button that opens the sign-in page directly.
 - **Refresh:** the Sessions and Projects app bars and the widget header have a refresh button
@@ -202,15 +212,16 @@ push service.
   `widget/RefreshAction`.
 - **Quick Settings tile** (`tile/ClauderTileService`): shows the same summary line when Quick
   Settings opens, and opens Clauder when tapped. Settings offers to add it on Android 13 and later.
-- **Widgets (Glance):** `widget/TasksWidget` shows the Sessions screen's Your turn and Working
-  sections (`SessionsLayout`), under a serif header with the same summary line as the tile and a
-  refresh button. Threads that waited over a day, and idle and finished ones, stay in the app (only
+- **Widgets (Glance):** `widget/TasksWidget` shows the Sessions screen's Waiting on you, Working
+  and Ready for review sections (`SessionsLayout`), under a serif header with the same summary line
+  as the tile and a refresh button. Failed, idle and resolved threads stay in the app (only
   "No sessions right now" when nothing is left). Each thread has its status ring, drawn as a bitmap
   (`widget/RingBitmap`, the same shape as `StatusRingGlyph` without the pulse) in the widget's own
-  colours. A Your turn row is a card (`surfaceContainerLow`, `widgetSurfaces`) with the ring, serif
+  colours. A Waiting on you or Ready for review row is a card (`surfaceContainerLow`, `widgetSurfaces`) with the ring, serif
   title, what Claude asks in two lines and "project · time"; the working threads share one card,
   each with the step it is on and "Step x of y". `widget/CountsWidget` is a small 2×2 widget with
-  two numbers, Your turn (in the primary colour) and Working; a tap opens Clauder. Both use the
+  two numbers, Waiting on you (in the primary colour) and Working, plus Ready for review when there
+  is one; a tap opens Clauder. Both use the
   system widget corner radii and read `SettingsStore` flows inside their content, so a widget on
   screen follows every change; `widget/Widgets` redraws both after a read, or a change of theme or
   mutes (`ClauderApp`). Taps on them and on notifications go through `links/OpenLinkActivity` (not

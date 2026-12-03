@@ -45,7 +45,7 @@ object SessionBoard {
     /** [lists] with each session's state as shown at [nowMillis] (see [TaskList.shown]), split by
      * [status] and grouped by project within each (sessions without a project last). */
     fun board(lists: List<TaskList>, nowMillis: Long): Board {
-        val byStatus = lists.map { it.shown(nowMillis) }.groupBy { status(it) }
+        val byStatus = lists.groupBy { status(it) }
         val (long, fresh) = byStatus[Status.NeedsInput].orEmpty().partition { waitingLong(it, nowMillis) }
         return Board(sections(fresh), sections(byStatus[Status.Running].orEmpty()), sections(byStatus[Status.Inactive].orEmpty()), sections(long))
     }

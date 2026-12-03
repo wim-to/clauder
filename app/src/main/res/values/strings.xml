@@ -3,21 +3,16 @@
     <string name="app_name" translatable="false">Clauder</string>
     <string name="tasks_title">Claude sessions</string>
     <string name="action_back">Back</string>
-    <string name="state_running">Working</string>
-    <string name="state_waiting">Waiting for you</string>
-    <string name="state_done">Done</string>
-    <string name="state_ended">Ended</string>
-    <string name="state_ended_early">Ended early</string>
-    <string name="task_done">Done</string>
+    <string name="task_done">Completed</string>
     <string name="task_in_progress">In progress</string>
-    <string name="task_pending">To do</string>
+    <string name="task_pending">Pending</string>
     <string name="notification_short" translatable="false">%1$d/%2$d</string>
     <!-- Status bar chip of the summary notification: active sessions · sessions waiting for you. -->
     <string name="notification_now">Now: %s</string>
     <string name="notification_next">Next: %s</string>
     <string name="channel_progress">Task progress</string>
     <string name="channel_progress_description">Live progress of each Claude session</string>
-    <string name="channel_waiting">Waiting for you</string>
+    <string name="channel_waiting">Waiting on you</string>
     <string name="channel_waiting_description">When Claude stops and waits for your answer</string>
     <string name="channel_replies">Claude’s replies in project chats</string>
     <string name="channel_replies_description">When Claude answers you in a project chat</string>
@@ -68,15 +63,13 @@
     <string name="resolve_failed">Couldn\'t resolve it. Try again.</string>
     <string name="action_unmute">Unmute</string>
     <string name="waiting_alert">Alert when Claude waits</string>
-    <string name="waiting_alert_body">Choose the sound, vibration and pop-up for “Waiting for you”.</string>
+    <string name="waiting_alert_body">Choose the sound, vibration and pop-up for “Waiting on you”.</string>
     <string name="waiting_alert_setting_summary">Turn off if the Claude app already notifies you. Progress stays in view.</string>
     <string name="action_change_alert">Change alert</string>
-    <string name="state_idle">Idle</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactive session</item>
         <item quantity="other">%d inactive sessions</item>
     </plurals>
-    <string name="state_waiting_need">Waiting for you: %1$s</string>
     <string name="shortcuts_removed">Clauder no longer has shortcuts. Remove this one from your home screen.</string>
     <string name="summary_nothing">Nothing running</string>
     <string name="summary_line">%1$s: %2$s</string>
@@ -96,23 +89,14 @@
     <string name="pr_merged">PR #%d merged</string>
     <string name="pr_closed">PR #%d closed</string>
     <string name="usage_line">%1$s tokens · ≈ %2$s</string>
-    <plurals name="summary_working">
-        <item quantity="one">%d working</item>
-        <item quantity="other">%d working</item>
-    </plurals>
-    <plurals name="summary_waiting">
-        <item quantity="one">%d waiting for you</item>
-        <item quantity="other">%d waiting for you</item>
-    </plurals>
     <plurals name="holding_helpers">
         <item quantity="one">%d helper working</item>
         <item quantity="other">%d helpers working</item>
     </plurals>
     <!-- Status bar chip; a watch shows it next to the app name. Keep it short. -->
-    <string name="chip_waits_for_you">Waiting</string>
     <plurals name="chip_waiting">
-        <item quantity="one">%d waiting</item>
-        <item quantity="other">%d waiting</item>
+        <item quantity="one">%d waiting on you</item>
+        <item quantity="other">%d waiting on you</item>
     </plurals>
     <plurals name="chip_working">
         <item quantity="one">%d working</item>
@@ -154,15 +138,13 @@
     <string name="claude_ai_testing">Testing, this takes about 20 seconds…</string>
     <string name="claude_ai_unreadable">The sign-in can no longer be read on this phone. Sign out and connect again.</string>
     <string name="claude_ai_report_help">Copy this report into the Claude thread that asked for it. It holds only field names, counts and status codes.</string>
-    <string name="state_error">Stopped by an error</string>
-    <string name="state_error_need">Stopped by an error: %1$s</string>
     <string name="activity_blocked">Auto mode blocked a step: %1$s</string>
     <string name="activity_blocked_plain">Auto mode blocked a step</string>
     <string name="activity_compacting">Compacting the conversation</string>
     <string name="activity_push_failed">git push failed</string>
     <string name="activity_rate_limited">Paused by a rate limit until %1$s</string>
     <string name="activity_rate_limited_plain">Paused by a rate limit</string>
-    <string name="unread_marker">Not read yet</string>
+    <string name="unread_marker">Unread</string>
     <string name="model_effort">%1$s effort</string>
     <string name="model_plan_mode">Plan mode</string>
     <string name="channel_live">Live connection</string>
@@ -194,10 +176,6 @@
     <string name="resolved_done">Resolved</string>
     <string name="action_undo">Undo</string>
     <string name="row_more_actions">More actions</string>
-    <string name="tasks_section_your_turn">Your turn</string>
-    <string name="tasks_section_working">Working</string>
-    <string name="tasks_section_earlier">Earlier today</string>
-    <string name="tasks_section_older">Older</string>
     <string name="thread_claude_asks">Claude asks</string>
     <string name="action_answer">Answer</string>
     <string name="thread_steps">Steps</string>
@@ -207,4 +185,22 @@
     <string name="thread_gone_body">It may have been resolved or archived on claude.ai.</string>
     <string name="widget_counts_title">Clauder counts</string>
     <string name="widget_counts_description">How many threads wait for you and how many are working</string>
+    <!-- Thread statuses and section titles, in the Claude app's own words. -->
+    <string name="status_needs_you">Needs you</string>
+    <string name="status_requires_action">Requires action</string>
+    <string name="status_ready_for_review">Ready for review</string>
+    <string name="status_working">Working</string>
+    <string name="status_idle">Idle</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_failed">Failed</string>
+    <string name="status_resolved">Resolved</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_archived">Archived</string>
+    <string name="section_waiting_on_you">Waiting on you</string>
+    <string name="notify_needs_input">Claude needs your input</string>
+    <string name="notify_needs_permission">Claude needs your permission</string>
+    <plurals name="chip_review">
+        <item quantity="one">%d ready for review</item>
+        <item quantity="other">%d ready for review</item>
+    </plurals>
 </resources>

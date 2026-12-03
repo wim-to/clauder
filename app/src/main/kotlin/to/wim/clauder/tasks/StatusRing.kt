@@ -15,7 +15,7 @@ data class StatusRing(val segments: Int, val done: Int, val active: Int?, val ki
 
         fun of(list: TaskList): StatusRing {
             val kind = when {
-                list.stoppedByError -> Kind.Error
+                list.stoppedByError || list.apiStatus == ThreadStatus.Failed -> Kind.Error
                 list.state == SessionState.Ended -> if (list.endedEarly) Kind.Idle else Kind.Done
                 else -> kindOf(list.state)
             }
@@ -33,8 +33,8 @@ data class StatusRing(val segments: Int, val done: Int, val active: Int?, val ki
             return StatusRing(segments, done, active, kind)
         }
 
-        /** A thread known only by its state, such as a row on a project's page: one whole ring. */
-        fun forState(state: SessionState): StatusRing = whole(kindOf(state))
+        /** A thread known only by its status, such as a row on a project's page: one whole ring. */
+        fun forStatus(status: ThreadStatus): StatusRing = whole(if (status == ThreadStatus.Failed) Kind.Error else kindOf(status.state))
 
         /**
          * A project: one segment per open thread (at most eight), filled for the ones that wait for

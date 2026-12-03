@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.tasks.SessionState
 
 class ProjectOverviewTest {
@@ -49,13 +50,15 @@ class ProjectOverviewTest {
     }
 
     @Test
-    fun `threads sort by state, then newest first, with the session's steps title`() {
+    fun `threads sort by section, then newest first, with the session's steps title`() {
         val list = ProjectOverview.threads(snapshot, "chan_b")
-        assertEquals(listOf("b2", "b1", "b3"), list.map { it.id })
-        assertEquals(SessionState.Waiting, list[0].state)
-        assertEquals("Fix the widget", list[0].title)
-        assertEquals("https://claude.ai/code/session_waits", list[0].url)
-        assertNull(list[1].url)
+        // Working comes before Ready for review, as in the Claude app's thread list.
+        assertEquals(listOf("b1", "b2", "b3"), list.map { it.id })
+        assertEquals(ThreadStatus.Working, list[0].status)
+        assertEquals(ThreadStatus.ReadyForReview, list[1].status)
+        assertEquals("Fix the widget", list[1].title)
+        assertEquals("https://claude.ai/code/session_waits", list[1].url)
+        assertNull(list[0].url)
     }
 
     @Test

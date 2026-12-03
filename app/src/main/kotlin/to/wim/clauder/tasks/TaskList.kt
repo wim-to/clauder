@@ -74,7 +74,14 @@ data class TaskList(
     val mode: String? = null,
     /** claude.ai's `has_unread`: something in this thread the person hasn't seen yet. */
     val unread: Boolean = false,
+    /** claude.ai's own status for it (see [ThreadStatus]); null when only [state] is known. */
+    val status: ThreadStatus? = null,
 ) {
+    /** The status every label, section and notification shows: claude.ai's own, else the one
+     * [state] stands for. A status that no longer fits [state] (after a copy that changed only the
+     * state) gives way to it. */
+    val apiStatus: ThreadStatus get() = status?.takeIf { it.state == state } ?: ThreadStatus.of(state)
+
     /** The turn stopped on an error, and nothing goes on until the person writes. */
     val stoppedByError: Boolean get() = state == SessionState.Waiting && error != null
 
@@ -101,22 +108,6 @@ data class TaskList(
     /** The session closed before its last step or task was done. */
     val endedEarly: Boolean get() = state == SessionState.Ended && doneCount < items.size
 
-    /**
-     * The state to show at [nowMillis]. The checklist decides: a step (or task) marked in progress
-     * means Claude is working, even between turns (while it waits on CI or a reminder). Only a
-     * session that has been silent for [STALE_MS] counts as idle, so an abandoned one moves out of
-     * the way.
-     */
-    fun shown(nowMillis: Long): TaskList {
-        val silent = updatedMillis()?.let { nowMillis - it > STALE_MS } ?: false
-        val next = when {
-            state == SessionState.Idle && current != null && !silent -> SessionState.Running
-            state == SessionState.Running && silent -> SessionState.Idle
-            else -> state
-        }
-        return if (next == state) this else copy(state = next)
-    }
-
     /** When the session last did something, if [updatedAt] can be read. */
     fun updatedMillis(): Long? = parseMillis(updatedAt)
 
@@ -126,10 +117,6 @@ data class TaskList(
     companion object {
         /** Keys of threads that only claude.ai knows, so they can't clash with session keys. */
         const val CLAUDE_AI_KEY_PREFIX = "claudeai:"
-
-        /** How long a session may stay silent before it counts as idle: long enough for a slow CI
-         * run or a reminder later in the day. */
-        const val STALE_MS = 12 * 60 * 60 * 1000L
 
         private fun parseMillis(text: String): Long? = try {
             java.time.Instant.parse(text).toEpochMilli()
