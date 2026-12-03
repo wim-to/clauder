@@ -2,6 +2,13 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-03: No status sharing with the Assistant app
+
+Clauder 0.4.13 shared its Waiting on you, Working and Ready for review counts with Wim's Assistant
+app, for a status row in Assistant's widget. Wim tried it and didn't like it, so it is removed again:
+no content provider, no READ_STATUS permission, no broadcast to Assistant. Clauder's own widgets
+stay the place for its status.
+
 ## 2026-12-03: Emulator tests, started by hand when a change needs them
 
 Planner's swipe fixes passed every unit test and still failed on the phone; an emulator in CI
