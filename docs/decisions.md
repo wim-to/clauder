@@ -2,6 +2,17 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-03: Notes match the updated mockup (0.4.12)
+
+0.4.11 was built from the first version of the mockup, before Wim's four comments on it. Now as
+agreed there: an add-note button on every Projects row instead of a FAB there; the note's project
+is a field that opens a bottom sheet (chips got cut off with more than four projects); the file is
+one `NOTES.md` per project with a dated heading per note, newest first. Wim chose that the app stays
+the source: hand edits to `NOTES.md` are overwritten, not read back (reading back would need a new
+claude.ai read and a merge when both sides change). The old `clauder-notes.md` is no longer written.
+The status widget's pills get their status ring, as in the mockup; the Ready for review pill stays,
+since that state now alerts on its own channel.
+
 ## 2026-12-03: Notes in projects, Projects first, shortcuts back, slim status widget
 
 Wim approved a mockup after asking for: the Notes tab in the same style as the rest, a FAB and a

@@ -1,5 +1,7 @@
 package to.wim.clauder.notes
 
+import java.time.ZoneId
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -73,11 +75,34 @@ class NotesTest {
 
     @Test
     fun `the file lists a project's notes newest first and says edits there are lost`() {
-        val text = NotesFile.markdown("Clauder", listOf(clauderOld, clauder))
+        val text = NotesFile.markdown("Clauder", listOf(clauderOld, clauder), ZoneOffset.UTC)
         assertTrue(text.startsWith("# Notes for later: Clauder"))
         assertTrue(text.contains("edits made here are lost"))
         assertTrue(text.indexOf("Widget: show the first line") < text.indexOf("Dark ring"))
-        assertTrue(text.contains("## Note 1"))
+        assertTrue(text.contains("## " + NotesFile.heading(clauder, ZoneOffset.UTC) + "\n\n"))
+    }
+
+    @Test
+    fun `each note's heading has its time and the start of its id`() {
+        val note = Note("3f9a2c-77e1-4b", "x", "chan_c", "Clauder", 1_764_770_520_000) // 2025-12-03 14:02 UTC
+        assertEquals("2025-12-03 14:02 · 3f9a2c", NotesFile.heading(note, ZoneOffset.UTC))
+        assertEquals("2025-12-03 15:02 · 3f9a2c", NotesFile.heading(note, ZoneId.of("Europe/Brussels")))
+        assertEquals("3f9a2c", NotesFile.heading(note.copy(updatedMillis = 0), ZoneOffset.UTC))
+    }
+
+    @Test
+    fun `the file is NOTES md`() {
+        assertEquals("NOTES.md", NotesFile.PATH)
+    }
+
+    @Test
+    fun `the picker lists projects with the newest notes first, then the rest in order`() {
+        val a = NoteProject("chan_a", "A")
+        val b = NoteProject("chan_b", "B")
+        val c = NoteProject("chan_c", "Clauder")
+        val notes = listOf(Note("1", "x", "chan_b", "B", 10), Note("2", "y", "chan_c", "Clauder", 20), Note("3", "z", "chan_b", "B", 5))
+        assertEquals(listOf(c, b, a), Notes.byLastUsed(notes, listOf(a, b, c)))
+        assertEquals(listOf(a, b, c), Notes.byLastUsed(emptyList(), listOf(a, b, c)))
     }
 
     @Test

@@ -187,6 +187,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                 onOpenProject = { openProject = it },
                 onOpenThread = { openThread = it },
                 onOpenNote = { id -> if (id == null) newNote(null) else openNote = id },
+                onNewNoteIn = { project -> newNote(project) },
                 onSignIn = { showClaudeAiLogin = true },
                 resolveRequest = resolveRequest,
                 onResolveHandled = { resolveRequest = null },
@@ -206,6 +207,8 @@ private fun Tabs(
     onOpenThread: (String) -> Unit,
     /** Opens the note with this id, or a new note for null. */
     onOpenNote: (id: String?) -> Unit,
+    /** Opens a new note in this project. */
+    onNewNoteIn: (projectId: String) -> Unit,
     onSignIn: () -> Unit,
     resolveRequest: String?,
     onResolveHandled: () -> Unit,
@@ -228,7 +231,7 @@ private fun Tabs(
                 Tab.Projects -> ProjectsScreen(
                     app,
                     onOpenProject = onOpenProject,
-                    onNewNote = { onOpenNote(null) },
+                    onNewNote = onNewNoteIn,
                     onOpenSettings = onOpenSettings,
                     onSignIn = onSignIn,
                     contentWindowInsets = insets,

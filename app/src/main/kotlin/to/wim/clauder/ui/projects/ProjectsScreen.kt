@@ -93,7 +93,7 @@ import to.wim.clauder.ui.theme.readableWidth
 fun ProjectsScreen(
     app: ClauderApp,
     onOpenProject: (String) -> Unit,
-    onNewNote: () -> Unit,
+    onNewNote: (projectId: String) -> Unit,
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
@@ -116,7 +116,6 @@ fun ProjectsScreen(
             if (connected) RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } }
             RoundIconButton(R.drawable.ic_settings_outlined, stringResource(R.string.settings_title), onOpenSettings)
         },
-        floatingActionButton = { if (connected && projects.isNotEmpty()) NewNoteFab(onNewNote) },
     ) { padding ->
         when {
             !connected -> SignInState(onSignIn)
@@ -128,10 +127,10 @@ fun ProjectsScreen(
                 when {
                     projects.isNotEmpty() -> LazyColumn(
                         Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 96.dp + padding.calculateBottomPadding()),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + padding.calculateBottomPadding()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        items(projects, key = { it.id }) { ProjectRow(it, noteCounts[it.id] ?: 0, now, onClick = { onOpenProject(it.id) }) }
+                        items(projects, key = { it.id }) { ProjectRow(it, noteCounts[it.id] ?: 0, now, onClick = { onOpenProject(it.id) }, onAddNote = { onNewNote(it.id) }) }
                     }
                     remote == null -> SessionsLoading()
                     else -> EmptyState(
@@ -146,9 +145,11 @@ fun ProjectsScreen(
 }
 
 /** A project: its icon on its colour, its name with the unread dot and when it last changed, then
- * what waits for you (in the primary colour), what runs, how many threads are open and its notes. */
+ * what waits for you (in the primary colour), what runs, how many threads are open and its notes.
+ * The add-note button at the end sits beside the row, not in it, so a tap on the row still opens
+ * the project. */
 @Composable
-private fun ProjectRow(project: ProjectOverview.Project, notes: Int, now: Long, onClick: () -> Unit) {
+private fun ProjectRow(project: ProjectOverview.Project, notes: Int, now: Long, onClick: () -> Unit, onAddNote: () -> Unit) {
     val waiting = project.waiting.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_waiting, it, it) }
     val rest = listOfNotNull(
         project.working.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_working, it, it) },
@@ -163,36 +164,45 @@ private fun ProjectRow(project: ProjectOverview.Project, notes: Int, now: Long, 
         }
         append(rest)
     }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .readableWidth()
-            .clip(MaterialTheme.shapes.large)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-    ) {
-        ProjectBadge(project.look)
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(project.name, style = rowTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (project.unread) UnreadDot(Modifier.padding(start = 8.dp))
-                Spacer(Modifier.weight(0.0001f).width(8.dp))
-                project.lastActivityMillis?.let {
-                    Text(
-                        shortTimeLabel(it, now),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.readableWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .weight(1f)
+                .clip(MaterialTheme.shapes.large)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        ) {
+            ProjectBadge(project.look)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(project.name, style = rowTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (project.unread) UnreadDot(Modifier.padding(start = 8.dp))
+                    Spacer(Modifier.weight(0.0001f).width(8.dp))
+                    project.lastActivityMillis?.let {
+                        Text(
+                            shortTimeLabel(it, now),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
                 }
+                Text(
+                    line,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Text(
-                line,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        }
+        IconButton(onClick = onAddNote) {
+            Icon(
+                painterResource(R.drawable.ic_note_add),
+                contentDescription = stringResource(R.string.project_add_note, project.name),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

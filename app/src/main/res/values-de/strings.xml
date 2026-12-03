@@ -217,17 +217,20 @@
     </plurals>
     <string name="nav_notes">Notizen</string>
     <string name="notes_new">Neue Notiz</string>
+    <string name="project_add_note">Notiz zu %1$s hinzufügen</string>
     <string name="notes_loose">Projekt wählen</string>
     <string name="notes_empty_title">Noch keine Notizen</string>
     <string name="notes_empty_body">Schreib auf, worum du dich später kümmern willst. Jede Notiz gehört zu einem Projekt, wo Claude sie lesen kann.</string>
     <string name="note_body_hint">Notiz</string>
+    <string name="note_pick_project">Projekt wählen</string>
+    <string name="note_pick_project_order">Zuletzt benutzt zuerst</string>
     <string name="note_project">Projekt</string>
     <string name="action_delete">Löschen</string>
     <string name="cancel">Abbrechen</string>
     <string name="note_delete_title">Diese Notiz löschen?</string>
     <string name="note_loose_hint">Wähl ein Projekt, damit Claude diese Notiz lesen kann.</string>
-    <string name="note_project_hint">Wird beim Tippen gespeichert. Claude kann das in der Projektdatei clauder-notes.md lesen.</string>
-    <string name="notes_claude_reads">Claude kann sie in clauder-notes.md lesen</string>
+    <string name="note_project_hint">Wird beim Tippen gespeichert. Alle Notizen dieses Projekts stehen in einer NOTES.md in seinen Projektdateien, damit Claude sie lesen kann.</string>
+    <string name="notes_claude_reads">Claude kann sie in NOTES.md lesen</string>
     <string name="notes_claude_pending">Claudes Kopie wird aktualisiert…</string>
     <string name="notes_claude_failed">Claudes Kopie wurde nicht aktualisiert: %1$s</string>
     <string name="notes_claude_signed_out">Melde dich bei claude.ai an, damit Claude sie lesen kann</string>

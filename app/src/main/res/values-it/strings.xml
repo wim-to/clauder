@@ -231,17 +231,20 @@
     </plurals>
     <string name="nav_notes">Note</string>
     <string name="notes_new">Nuova nota</string>
+    <string name="project_add_note">Aggiungi nota a %1$s</string>
     <string name="notes_loose">Scegli un progetto</string>
     <string name="notes_empty_title">Ancora nessuna nota</string>
     <string name="notes_empty_body">Scrivi ciò che vuoi riprendere più tardi. Ogni nota appartiene a un progetto, dove Claude può leggerla.</string>
     <string name="note_body_hint">Nota</string>
+    <string name="note_pick_project">Scegli un progetto</string>
+    <string name="note_pick_project_order">Ultimi usati prima</string>
     <string name="note_project">Progetto</string>
     <string name="action_delete">Elimina</string>
     <string name="cancel">Annulla</string>
     <string name="note_delete_title">Eliminare questa nota?</string>
     <string name="note_loose_hint">Scegli un progetto perché Claude possa leggere questa nota.</string>
-    <string name="note_project_hint">Salvata mentre scrivi. Claude può leggerla nel file clauder-notes.md del progetto.</string>
-    <string name="notes_claude_reads">Claude può leggerle in clauder-notes.md</string>
+    <string name="note_project_hint">Salvata mentre scrivi. Tutte le note di questo progetto sono in un unico NOTES.md nei suoi file, così Claude può leggerle.</string>
+    <string name="notes_claude_reads">Claude può leggerle in NOTES.md</string>
     <string name="notes_claude_pending">Aggiornamento della copia di Claude…</string>
     <string name="notes_claude_failed">La copia di Claude non è stata aggiornata: %1$s</string>
     <string name="notes_claude_signed_out">Accedi a claude.ai perché Claude possa leggerle</string>

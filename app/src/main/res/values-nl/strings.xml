@@ -217,17 +217,20 @@
     </plurals>
     <string name="nav_notes">Notities</string>
     <string name="notes_new">Nieuwe notitie</string>
+    <string name="project_add_note">Notitie toevoegen aan %1$s</string>
     <string name="notes_loose">Kies een project</string>
     <string name="notes_empty_title">Nog geen notities</string>
     <string name="notes_empty_body">Schrijf op wat je later wilt opvolgen. Elke notitie hoort bij een project, waar Claude ze kan lezen.</string>
     <string name="note_body_hint">Notitie</string>
+    <string name="note_pick_project">Kies een project</string>
+    <string name="note_pick_project_order">Laatst gebruikt eerst</string>
     <string name="note_project">Project</string>
     <string name="action_delete">Verwijderen</string>
     <string name="cancel">Annuleren</string>
     <string name="note_delete_title">Deze notitie verwijderen?</string>
     <string name="note_loose_hint">Kies een project zodat Claude deze notitie kan lezen.</string>
-    <string name="note_project_hint">Wordt bewaard terwijl je typt. Claude kan dit lezen in het projectbestand clauder-notes.md.</string>
-    <string name="notes_claude_reads">Claude kan deze lezen in clauder-notes.md</string>
+    <string name="note_project_hint">Wordt bewaard terwijl je typt. Alle notities van dit project staan in één NOTES.md in de projectbestanden, zodat Claude ze kan lezen.</string>
+    <string name="notes_claude_reads">Claude kan deze lezen in NOTES.md</string>
     <string name="notes_claude_pending">Claudes kopie bijwerken…</string>
     <string name="notes_claude_failed">Claudes kopie is niet bijgewerkt: %1$s</string>
     <string name="notes_claude_signed_out">Log in bij claude.ai zodat Claude deze kan lezen</string>

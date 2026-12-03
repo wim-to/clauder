@@ -324,14 +324,18 @@ push service.
 ## Notes
 The Notes tab keeps things to follow up on later. A note is plain text (no title) and belongs to a
 claude.ai project; the tab shows one section per project, and a project's page has a Notes tab. The
-note page starts with a row of project chips (a new note starts in the project it was started from,
-else that of the newest note). Notes saved before projects were required show last, under "Pick a
+Projects list has an add-note button on every row; the note page starts with a project field above
+the sheet that opens a bottom sheet of projects, last used first (a new note starts in the project
+it was started from, else that of the newest note). Notes saved before projects were required show last, under "Pick a
 project", until they are moved; notes saved with a title and a body are read as one text.
 
 - **Stored** in `backed_up_settings` (key `notes`, one JSON list, `notes/Notes`), since they are
   the user's own writing. A note emptied out is removed.
-- **Claude reads them** from one file per project, `clauder-notes.md` in the project's files
-  (`/mnt/project-files/clauder-notes.md` in a thread). `notes/NotesFile` writes the Markdown; a note
+- **Claude reads them** from one file per project, `NOTES.md` in the project's files
+  (`/mnt/project-files/NOTES.md` in a thread), one section per note, newest first, under a heading
+  with the time it last changed (phone's time zone) and the start of its id, such as
+  `## 2026-12-03 14:02 · 3f9a2c`. The app is the source: hand edits to the file are overwritten,
+  not read back (Wim's choice, 2026-12-03). `notes/NotesFile` writes the Markdown; a note
   without a project never leaves the phone. `ClauderApp.uploadNotes` runs 3 seconds after the notes stop changing
   (and once at start): `notes/NotesSync.plan` lists the projects whose file text differs from the
   last upload (a project whose last note went away gets a file saying there are none), and

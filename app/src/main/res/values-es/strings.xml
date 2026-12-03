@@ -231,17 +231,20 @@
     </plurals>
     <string name="nav_notes">Notas</string>
     <string name="notes_new">Nueva nota</string>
+    <string name="project_add_note">Añadir nota a %1$s</string>
     <string name="notes_loose">Elige un proyecto</string>
     <string name="notes_empty_title">Aún no hay notas</string>
     <string name="notes_empty_body">Apunta lo que quieras retomar más tarde. Cada nota pertenece a un proyecto, donde Claude puede leerla.</string>
     <string name="note_body_hint">Nota</string>
+    <string name="note_pick_project">Elige un proyecto</string>
+    <string name="note_pick_project_order">Últimos usados primero</string>
     <string name="note_project">Proyecto</string>
     <string name="action_delete">Eliminar</string>
     <string name="cancel">Cancelar</string>
     <string name="note_delete_title">¿Eliminar esta nota?</string>
     <string name="note_loose_hint">Elige un proyecto para que Claude pueda leer esta nota.</string>
-    <string name="note_project_hint">Se guarda mientras escribes. Claude puede leerla en el archivo clauder-notes.md del proyecto.</string>
-    <string name="notes_claude_reads">Claude puede leerlas en clauder-notes.md</string>
+    <string name="note_project_hint">Se guarda mientras escribes. Todas las notas de este proyecto están en un solo NOTES.md de sus archivos, para que Claude pueda leerlas.</string>
+    <string name="notes_claude_reads">Claude puede leerlas en NOTES.md</string>
     <string name="notes_claude_pending">Actualizando la copia de Claude…</string>
     <string name="notes_claude_failed">La copia de Claude no se actualizó: %1$s</string>
     <string name="notes_claude_signed_out">Inicia sesión en claude.ai para que Claude pueda leerlas</string>
