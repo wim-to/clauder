@@ -2,6 +2,17 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-03: Project marks shared with the Assistant app
+
+Wim wanted Assistant's widget to show exactly the same per-project dots and indicators as
+claude.ai's projects page. The status provider now also has a `projects` path: one row per project
+(name, id, icon, colour, last activity, link, waiting and working counts, unread) with the mark
+already decided by Clauder (`SharedProject.markOf`: waiting count, else working spinner, else unread
+dot, else none, claude.ai's own order), so both apps can never disagree on it. This shares project
+names with Assistant, which the first version left out; it stays on the phone and behind the
+signature permission. Rejected: letting Assistant work out the mark from the counts (two copies of
+the rule), and sharing thread titles (not needed for the marks).
+
 ## 2026-12-03: Status counts shared with the Assistant app
 
 Wim wanted Assistant's widget (his app launcher for AI assistants, wimvdon/assistant) to show a

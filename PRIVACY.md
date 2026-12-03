@@ -8,9 +8,11 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 ## What the app sends and receives
 
 - **To the Assistant app on this phone:** three numbers (how many sessions wait on you, are working
-  and are ready for review), so Assistant's widget can show them. Only apps signed with the same key
-  as Clauder can read them, and nothing else (no titles, names or ids) is shared. They never leave
-  the phone.
+  and are ready for review), and for each project on the Projects screen its name, id, icon and
+  colour, when it last changed, its link on claude.ai, how many of its threads wait on you or are
+  working and whether it has something unread, so Assistant's widget can show the same marks as
+  claude.ai's projects page. Only apps signed with the same key as Clauder can read them; no thread
+  titles, messages or session details are shared. They never leave the phone.
 
 - **To claude.ai, only after you sign in there in Settings:** claude.ai's own sign-in page, shown
   in the app. Clauder keeps the sign-in cookie claude.ai sets (`sessionKey`) and the id of the
