@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -19,12 +20,14 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,10 +43,13 @@ import to.wim.clauder.claudeai.Probe
 @Composable
 fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val connected by app.claudeAiLogin.isConnected.collectAsState(initial = false)
+    // Null until the saved sign-in has been read, so the Sign in button doesn't flash by.
+    val connected by app.claudeAiLogin.isConnected.collectAsState<Boolean, Boolean?>(initial = null)
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) }
 
     SettingsSection(stringResource(R.string.section_claude_ai)) {
-        if (connected) {
+        if (connected == null) return@SettingsSection
+        if (connected == true) {
             ListItem(
                 leadingContent = {
                     Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -56,7 +62,7 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
             DiagnosticsSetting(app)
             SettingItem(
                 title = stringResource(R.string.action_sign_out),
-                onClick = { scope.launch { app.claudeAiLogin.clear() } },
+                onClick = { confirmSignOut = true },
             )
         } else {
             SettingsBlock {
@@ -76,6 +82,27 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
             }
         }
     }
+    if (confirmSignOut) {
+        SignOutDialog(
+            onConfirm = {
+                confirmSignOut = false
+                scope.launch { app.claudeAiLogin.clear() }
+            },
+            onDismiss = { confirmSignOut = false },
+        )
+    }
+}
+
+/** Signing out drops the sign-in and what was read with it, so it asks first. */
+@Composable
+private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sign_out_title)) },
+        text = { Text(stringResource(R.string.sign_out_body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.action_sign_out)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** A report of what claude.ai's private endpoints return, to paste into a Claude thread when the

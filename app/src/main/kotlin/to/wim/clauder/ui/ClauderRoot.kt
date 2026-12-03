@@ -24,19 +24,19 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
+import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.settings.Settings
 import to.wim.clauder.shortcuts.AppLaunch
 import to.wim.clauder.ui.claudeai.ClaudeAiLoginScreen
@@ -47,6 +47,7 @@ import to.wim.clauder.ui.projects.ProjectsScreen
 import to.wim.clauder.ui.settings.SettingsScreen
 import to.wim.clauder.ui.tasks.TasksScreen
 import to.wim.clauder.ui.tasks.ThreadScreen
+import to.wim.clauder.ui.theme.rememberReducedMotion
 
 /** The three top-level destinations in the navigation bar; Projects opens first. */
 private enum class Tab(@StringRes val label: Int, @DrawableRes val selected: Int, @DrawableRes val unselected: Int) {
@@ -74,6 +75,19 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
     var newNoteProject by rememberSaveable { mutableStateOf<String?>(null) }
     // A thread the details page asked to resolve: Sessions shows its Undo, then clears this.
     var resolveRequest by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // claude.ai is read when the app opens or comes back, whichever page shows, and again after
+    // signing in. Until that read has finished, pages without rows show placeholders, not an error.
+    val connected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
+    var firstReadDone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(resumes, connected) {
+        if (!connected) {
+            firstReadDone = false
+            return@LaunchedEffect
+        }
+        ClaudeAiRefresh.run(app, now = false)
+        firstReadDone = true
+    }
 
     LaunchedEffect(launch) {
         val asked = launch ?: return@LaunchedEffect
@@ -163,6 +177,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                 onBack = { openProject = null },
                 onOpenThread = { openThread = it },
                 onOpenNote = { id -> if (id == null) newNote(openProject) else openNote = id },
+                firstReadDone = firstReadDone,
                 resolveRequest = resolveRequest,
                 onResolveHandled = { resolveRequest = null },
             )
@@ -170,6 +185,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
             "thread" -> ThreadScreen(
                 app,
                 openThread.orEmpty(),
+                firstReadDone = firstReadDone,
                 onBack = { openThread = null },
                 // Resolve goes back to the page the thread was opened from, which offers Undo.
                 onResolve = {
@@ -182,7 +198,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                 tab = tab,
                 onTab = { tab = it },
                 app = app,
-                resumes = resumes,
+                firstReadDone = firstReadDone,
                 onOpenSettings = { showSettings = true },
                 onOpenProject = { openProject = it },
                 onOpenThread = { openThread = it },
@@ -201,7 +217,7 @@ private fun Tabs(
     tab: Tab,
     onTab: (Tab) -> Unit,
     app: ClauderApp,
-    resumes: Int,
+    firstReadDone: Boolean,
     onOpenSettings: () -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenThread: (String) -> Unit,
@@ -220,7 +236,7 @@ private fun Tabs(
             when (tab) {
                 Tab.Sessions -> TasksScreen(
                     app,
-                    resumes,
+                    firstReadDone,
                     onOpenSettings = onOpenSettings,
                     onOpenThread = onOpenThread,
                     onSignIn = onSignIn,
@@ -230,6 +246,7 @@ private fun Tabs(
                 )
                 Tab.Projects -> ProjectsScreen(
                     app,
+                    firstReadDone,
                     onOpenProject = onOpenProject,
                     onNewNote = onNewNoteIn,
                     onOpenSettings = onOpenSettings,
@@ -250,14 +267,5 @@ private fun Tabs(
                 )
             }
         }
-    }
-}
-
-/** True when the user turned animations off (Remove animations, or an animator scale of 0). */
-@Composable
-private fun rememberReducedMotion(): Boolean {
-    val context = LocalContext.current
-    return remember {
-        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
 }

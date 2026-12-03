@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -273,11 +272,15 @@ private fun ThreadRow(
         section == SessionsLayout.Section.WaitingOnYou -> MaterialTheme.colorScheme.primaryContainer
         else -> background
     }
+    // Text and icons take the role that belongs to the row's container, so they stay readable in
+    // every theme, wallpaper colours included.
+    val tinted = selected || section == SessionsLayout.Section.WaitingOnYou
     val onContainer = when {
         selected -> MaterialTheme.colorScheme.onSecondaryContainer
         section == SessionsLayout.Section.WaitingOnYou -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val titleColor = if (tinted) onContainer else MaterialTheme.colorScheme.onSurface
     val preview = previewLine(list, section, now, ctx.showProject)
     val tags = tags(list, list.key in ctx.muted)
     Row(
@@ -300,7 +303,7 @@ private fun ThreadRow(
             Modifier.weight(1f).padding(top = 2.dp, end = 4.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            TitleLine(list, now, if (section == SessionsLayout.Section.WaitingOnYou && !selected) onContainer else null)
+            TitleLine(list, now, titleColor, onContainer)
             preview?.let {
                 Text(
                     it,
@@ -319,8 +322,8 @@ private fun ThreadRow(
             }
         }
         if (!selecting) {
-            RowButtons(list, ctx.onAction)
-            OpenInClaudeButton(list)
+            RowButtons(list, ctx.onAction, onContainer)
+            OpenInClaudeButton(list, onContainer)
         }
     }
 }
@@ -328,11 +331,12 @@ private fun ThreadRow(
 /** The serif title, bolder while claude.ai says it is unread, with the unread dot after it, and
  * the short time at the end ("4m", "2h", "25 Nov"). */
 @Composable
-private fun TitleLine(list: TaskList, now: Long, timeColor: Color?) {
+private fun TitleLine(list: TaskList, now: Long, titleColor: Color, timeColor: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             list.title,
             style = if (list.unread) rowTitleStyle.copy(fontWeight = FontWeight.SemiBold) else rowTitleStyle,
+            color = titleColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
@@ -343,7 +347,7 @@ private fun TitleLine(list: TaskList, now: Long, timeColor: Color?) {
             Text(
                 it,
                 style = MaterialTheme.typography.labelMedium,
-                color = timeColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                color = timeColor,
                 maxLines = 1,
                 modifier = Modifier.padding(start = 8.dp),
             )
@@ -405,10 +409,11 @@ internal fun InfoTag(tag: Tag, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .height(28.dp)
+            // At least 28dp, and taller when the phone's font size is set larger.
+            .heightIn(min = 28.dp)
             .clip(MaterialTheme.shapes.medium)
             .background(tag.container)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         tag.icon?.let {
             Icon(painterResource(it), contentDescription = null, tint = tag.content, modifier = Modifier.size(14.dp))
@@ -437,13 +442,13 @@ internal fun shortTimeLabel(millis: Long, nowMillis: Long): String = when (val t
 
 /** Opens the thread in the Claude app, from the end of every row. */
 @Composable
-internal fun OpenInClaudeButton(list: TaskList) {
+internal fun OpenInClaudeButton(list: TaskList, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     val context = LocalContext.current
     IconButton(onClick = { ClaudeApp.open(context, openUrl(list)) }) {
         Icon(
             painterResource(R.drawable.ic_open_in_new),
             contentDescription = stringResource(R.string.session_open),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = tint,
             modifier = Modifier.size(20.dp),
         )
     }

@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -60,13 +61,17 @@ internal fun rowActionIcon(action: RowAction): Int = when (action) {
 
 /** A row's own buttons: Mark as read while it is unread, Resolve while it isn't finished. */
 @Composable
-internal fun RowButtons(list: TaskList, onAction: (TaskList, RowAction) -> Unit) {
+internal fun RowButtons(
+    list: TaskList,
+    onAction: (TaskList, RowAction) -> Unit,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     RowActions.buttons(list).forEach { action ->
         IconButton(onClick = { onAction(list, action) }) {
             Icon(
                 painterResource(rowActionIcon(action)),
                 contentDescription = stringResource(rowActionLabel(action)),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = tint,
                 modifier = Modifier.size(20.dp),
             )
         }

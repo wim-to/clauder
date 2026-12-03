@@ -1,6 +1,5 @@
 package to.wim.clauder.ui.tasks
 
-import android.provider.Settings
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -18,11 +17,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import to.wim.clauder.tasks.StatusRing
 import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.ui.theme.rememberReducedMotion
 
 /**
  * The app icon's segmented ring for one thread (see [StatusRing]). Done segments are filled in
@@ -96,11 +95,7 @@ fun StatusRingGlyph(ring: StatusRing, size: Dp, modifier: Modifier = Modifier) {
 /** Breathes between faint and full for the step Claude is on; full and still with animations off. */
 @Composable
 private fun rememberPulse(): State<Float>? {
-    val context = LocalContext.current
-    val animates = remember(context) {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
-    }
-    if (!animates) return null
+    if (rememberReducedMotion()) return null
     return rememberInfiniteTransition(label = "ringPulse").animateFloat(
         initialValue = 0.35f,
         targetValue = 1f,

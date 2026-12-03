@@ -30,9 +30,9 @@ data class RemoteSnapshot(
 
 /**
  * Reads every recently active project's threads from claude.ai, on the phone, with the sign-in kept
- * there. Runs when the Tasks screen opens or refreshes, after each push and from [ClaudeAiJob], at
- * most every [MIN_GAP_MS] (a minute). Failures keep the last good snapshot. Since December 2026 claude.ai
- * is Clauder's main source: the hooks are optional.
+ * there. Runs when the app opens or comes back, on Refresh, from [ClaudeAiJob] and while
+ * [LiveSyncService] follows live, at most every [MIN_GAP_MS] (a minute) unless asked for. Failures
+ * keep the last good snapshot. claude.ai is Clauder's only source.
  */
 object ClaudeAiSync {
     private val snapshotFlow = MutableStateFlow<RemoteSnapshot?>(null)

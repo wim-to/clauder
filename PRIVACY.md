@@ -78,7 +78,7 @@ this version deletes them from the phone the first time it starts.
 
 ## Deleting your data
 
-In Settings, under claude.ai, tap Sign out: the app deletes the claude.ai sign-in. To end that sign-in on claude.ai's side too, sign out of
+In Settings, under claude.ai, tap Sign out and confirm: the app deletes the claude.ai sign-in. To end that sign-in on claude.ai's side too, sign out of
 claude.ai in a browser or the Claude app. Uninstalling the app removes
 everything it stored on the phone.
 
