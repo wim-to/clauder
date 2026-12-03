@@ -4,11 +4,12 @@
 
 | Check | Command | Catches |
 |---|---|---|
-| Release script tests | `python3 -m unittest discover -s scripts/tests` | Version maths, keystore-secret decoding |
+| Script tests | `python3 -m unittest discover -s scripts/tests` | Version maths, keystore-secret decoding, the emulator tests' screen reader |
 | Unit tests | `./gradlew testDebugUnitTest` | Logic bugs in plain-Kotlin classes (`app/src/test/`) |
 | Lint | `./gradlew lintDebug` | Android API misuse, missing translations, accessibility, hard-coded text, … (errors fail the build) |
 | Debug build | `./gradlew assembleDebug` | Compile errors; produces the APK to test on the phone |
 | Release build | `./gradlew assembleRelease` | Problems caused by R8 minification / resource shrinking |
+| Emulator tests (by hand only) | `scripts/emulator-flows.sh` (own workflow, see below) | The real app on an Android emulator: it opens, taps work, notes, settings, rotation, dark mode, largest text, Dutch, no crash |
 
 Reports (test results, lint HTML) are attached to every CI run as the `reports` artifact, also
 when the run fails.
@@ -23,14 +24,64 @@ python3 -m unittest discover -s scripts/tests
 - Every logic change gets a test. Put logic in plain Kotlin classes (no Android types) and test
   them with JUnit in `app/src/test/kotlin/`, mirroring the package. See `tasks/LiveUpdateTest`. The Projects tab's grouping and order are covered by `claudeai/ProjectOverviewTest`. Row buttons and selection are covered by `tasks/RowActionsTest`, Mark as read's calls and bodies by `claudeai/ReadMarksTest`. When thread lists are read again is covered by `claudeai/RemoteThreadsTest`. The Sessions screen's sections, folding and "Show N more" are covered by `tasks/SessionsLayoutTest`, short times by `tasks/ShortTimeTest`, project icons and colours by `tasks/ProjectLookTest`, a project's Library and Pull requests tabs by `tasks/ProjectLibraryTest`, the status ring (segments, scaling, kinds, projects) by `tasks/StatusRingTest`. Notes (one text, sections per project, counts, the project a new note starts in) are covered by `notes/NotesTest`, the app-icon shortcuts and what they open by `shortcuts/AppLaunchTest`.
 - Test names describe behaviour in words: `` fun `tap stops at the maximum`() ``.
-- No device tests (instrumented/UI tests) are set up: they need an emulator, which makes CI slow and
-  flaky. Add them only if a decision in `decisions.md` says so.
+- No instrumented/UI tests (AndroidX Test, Compose UI tests). What needs a device goes in the
+  emulator tests below.
+
+## Emulator tests
+
+Unit tests run on the JVM; some bugs only show on a real phone (a gesture on a slow frame, a
+screen that loses its state when the phone turns). For those, `.github/workflows/emulator.yml`
+("Emulator tests") starts an Android 14 emulator (Pixel 6). It runs **only when started**:
+Actions → Emulator tests → Run workflow on a branch, or a Claude Code session starts it when a
+change needs a device (see `CLAUDE.md`). A run takes 10 to 15 minutes. It installs the debug APK
+and runs `scripts/emulator-flows.sh`, which taps through the app with `adb` and checks what is on
+screen with `uiautomator` (`scripts/emulator_ui.py`, tested in `scripts/tests/`). It checks:
+
+- the app opens on Projects and asks to sign in, with the explanation and the warning;
+- the three tabs (Projects, Sessions, Notes) and the sign-in page opening and closing;
+- notes: write one, turn the phone to landscape and back (the text stays), go back (it is listed),
+  close and reopen the app (it is still there), Delete asks first (Cancel keeps it, Delete removes it);
+- the app-icon shortcuts New note and Sessions;
+- Settings: the sections, the "Alert when Claude waits" switch (it hides and shows "Change alert"),
+  and the theme choice being stored;
+- dark mode, the largest font size (tabs, New note and Settings still reachable) and Dutch as the app's language;
+- no crash or freeze in the log, and the app still runs at the end.
+
+**Not covered:** everything that needs a claude.ai account, because the emulator has none: the
+project and session lists, a project's page, a thread's details, row buttons (mark as read,
+resolve, mute), live updates and the notes upload. Also not reachable from the app's screens: the
+Quick Settings tile, the home screen widgets and the notifications themselves. A possible later
+step is a debug-only demo mode with made-up projects and sessions (as Planner has), which would
+bring those screens into reach.
+
+Every step keeps a screenshot (and what uiautomator saw), and the notes flow a video. Results:
+the job summary, the `emulator-results` artifact, and the branch `emulator-results/<branch>`
+(README.md with every check, `shots/`, `video/`, `logcat.txt`), which can be read on GitHub without
+downloading anything. These branches are overwritten on every run; delete old ones whenever you like.
+
+When you change a screen a person can see, add a check for it to the "App flows" in
+`scripts/emulator-flows.sh`. The helpers above it (`check_tap`, `check_text`, `check_gone`, `pref`
+for a DataStore value, `rotate`, `scroll_down`, `rec_start`/`rec_stop`) are the building blocks.
+
+To run them yourself, start an emulator (Android Studio → Device Manager), then from the
+repository root:
+
+```sh
+./gradlew assembleDebug
+bash scripts/emulator-flows.sh
+```
+
+The emulator on GitHub's runners is slow and sometimes stalls. When a check fails, look at its
+screenshot first: a screen that was still loading is a timing problem in the script (give
+`check_text` more seconds), not a bug in the app.
 
 ## Manual (on the phone)
 
 What automation can't check: how it looks and feels on a real device. For each pull request (before or after it is merged: merging only waits for green CI),
 install the debug APK (see README, "Testing a pull request") and follow the steps in the pull request
-description. In addition, check every now and then (always before a release):
+description. In addition, check every now and then (always before a release). The emulator
+tests' screenshots already show dark mode, rotation, Dutch and the largest text on an emulator;
+these checks are about how it looks on your own phone:
 
 - [ ] The app starts, and the changed screen looks right.
 - [ ] **Dark mode**: switch the phone's dark theme on/off. Text stays readable.
