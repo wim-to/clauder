@@ -137,7 +137,7 @@ fun ThreadScreen(app: ClauderApp, key: String, onBack: () -> Unit, onResolve: (S
                         scope.launch {
                             val after = MuteList.unmute(muted, list.key)
                             app.store.setMuted(after)
-                            TaskNotifier.apply(app, list, sessions, after, app.store.current().notify)
+                            TaskNotifier.apply(app, list, sessions, after, app.store.current().notify, alert = false)
                         }
                     },
                 )

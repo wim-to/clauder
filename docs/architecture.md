@@ -67,7 +67,7 @@ push service.
   no known thread has, every thread list is read once to find it (`RemoteThreads.newcomers`; the
   `unbound:` mark in `readAt` stops a plain Code session from causing that again). A row counts as changed for its
   notification when anything in it changed, not only its state, so a new question updates the
-  alert (and sounds again, as before, when the question is new).
+  alert quietly (whether it sounds is up to `AlertLedger`, see "Waiting alert").
 - **Pull requests and outputs** (`claudeai/ClaudeAiExtras`, `claudeai/PullRequests`,
   `claudeai/ThreadOutputs`): after the lists, and only for rows that show (working or waiting), the
   read also asks for each thread's outputs (`v1/code/channels/{id}/threads/{id}/outputs`, again only
@@ -169,9 +169,16 @@ push service.
   thread title) in the blocks' order, each once with "x2" when it has several sessions (or, with one
   session, what that session is doing), with the steps done as sub text.
 - **Waiting alert:** "Waiting on you" uses its own channel (`waiting`, default importance), so it
-  can alert while progress stays quiet. Settings opens that channel's system settings. It sounds
-  once per wait (`NotificationPlan.alertsAgain`), and again when the status changes (a permission
-  after a question): later reads while the thread keeps waiting update it silently, and a plain alert the person swiped away stays away.
+  can alert while progress stays quiet. Settings opens that channel's system settings. Whether it
+  sounds is decided per thread by `AlertLedger`, which remembers (device-only, `alert_marks` in the
+  claude.ai sign-in store) the status each thread last alerted with and since when it works. A
+  thread sounds when it first waits on you (Needs you, Requires action or Ready for review), and
+  again only after it worked for 2 minutes in one go (a real new turn), when it asks for a
+  permission it didn't ask before, after it was resolved, or 6 hours after its last alert. Short
+  wakes that go Working and back, idle flaps, a new reply in a waiting thread and a switch between
+  waiting statuses update the notification silently. Every other post is silent too
+  (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped
+  away or after a working spell never sounds by itself.
 - **Screens:** Sessions (`ui/tasks/TasksScreen`), a thread's details (`ui/tasks/ThreadScreen`) and
   Settings (claude.ai sign-in, notifications, appearance), with the claude.ai sign-in page as a
   child of Settings. The Sessions screen has the Claude app's own sections, in its order

@@ -13,6 +13,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import to.wim.clauder.tasks.AlertLedger
+import to.wim.clauder.tasks.AlertMark
 import java.security.KeyStore
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -34,6 +36,7 @@ class ClaudeAiLogin(context: Context) {
     // Never backed up, and forgotten with the sign-in.
     private val snapshotKey = stringPreferencesKey("thread_snapshot")
     private val chatsKey = stringPreferencesKey("project_chats")
+    private val alertsKey = stringPreferencesKey("alert_marks")
 
     val isConnected: Flow<Boolean> = store.data.map { it[sealedKey] != null }
 
@@ -61,6 +64,13 @@ class ClaudeAiLogin(context: Context) {
         store.edit { it[chatsKey] = ProjectChat.watchesToJson(watches) }
     }
 
+    /** Which threads last made a sound, and when (see [AlertLedger]). Device-only, like the rest. */
+    suspend fun alertMarks(): Map<String, AlertMark> = AlertLedger.fromJson(store.data.first()[alertsKey])
+
+    suspend fun saveAlertMarks(marks: Map<String, AlertMark>) {
+        store.edit { it[alertsKey] = AlertLedger.toJson(marks) }
+    }
+
     suspend fun organization(): String? = store.data.first()[organizationKey]
 
     /** Keeps the organization that answered, so the next read asks it first. */
@@ -83,6 +93,7 @@ class ClaudeAiLogin(context: Context) {
             it.remove(organizationKey)
             it.remove(snapshotKey)
             it.remove(chatsKey)
+            it.remove(alertsKey)
         }
         forgetWebLogin()
     }

@@ -449,7 +449,9 @@ object TaskNotifier {
             .setContentText(text)
             .setContentIntent(open)
             .setOnlyAlertOnce(!alert || !alerting)
-            .setSilent(update.silent)
+            // Only a decided alert makes a sound: a redraw that posts the notification anew (after
+            // it was swiped away, or the thread went working and came back) stays quiet.
+            .setSilent(update.silent || !alert || !alerting)
             .setOngoing(update.ongoing)
             .setAutoCancel(!update.ongoing)
             .setShowWhen(false)
