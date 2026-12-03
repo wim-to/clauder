@@ -2,6 +2,25 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-03: Emulator tests, started by hand when a change needs them
+
+Planner's swipe fixes passed every unit test and still failed on the phone; an emulator in CI
+reproduced the bug at once. Clauder now has the same check (`.github/workflows/emulator.yml`,
+`docs/testing.md`, "Emulator tests"): the debug APK on an Android 14 emulator (Pixel 6), walked
+through with `adb` and `uiautomator` taps from a shell script, with a small, tested Python helper
+(both copied from the android-app template). It also covers part of the manual checklist: rotation,
+dark mode, the largest text and Dutch. Every step keeps a screenshot, and the results are pushed to
+a branch `emulator-results/<branch>` so they can be read on GitHub without downloading anything.
+Wim chose to run it only by hand (Actions → Run workflow, or a session starts it), not on every
+pull request: a run takes 10 to 15 minutes and most changes don't need a device, so it is not a
+required status check. No new dependency: instrumented or Compose UI tests were rejected because
+they need AndroidX Test and Compose test libraries and are harder for Wim to read than a page of
+screenshots. Rejected too: Firebase Test Lab (an account, a service key and costs) and running it
+on every pull request that changes the app (slower pull requests for changes that don't need it).
+The emulator has no claude.ai account, so the flows cover what a signed-out Clauder does (sign-in
+prompts, Notes, Settings, shortcuts). Screens that need a sign-in (Projects, Sessions, threads)
+would need a debug-only demo mode with made-up data; that is a possible later step.
+
 ## 2026-12-03: Notes match the updated mockup (0.4.12)
 
 0.4.11 was built from the first version of the mockup, before Wim's four comments on it. Now as
@@ -277,7 +296,7 @@ Without a `LICENSE` file the legal default is already all rights reserved, but t
   makes the app appear under Android's per-app language settings.
 - **Persistence:** DataStore when needed (version in the catalog, not added as a dependency yet). No
   network, analytics or crash-reporting libraries.
-- **No instrumented/UI tests** yet: they need an emulator in CI (slow, flaky). Logic is kept in plain
+- **No instrumented/UI tests** yet (see 2026-12-03, emulator tests, for what runs on a device). Logic is kept in plain
   Kotlin and unit tested instead. Manual device checks are listed in `docs/testing.md`.
 - **No lint baseline:** the template has zero lint issues.
 - **Play Store upload** is prepared but commented out in `release.yml` until a Play Console app and
