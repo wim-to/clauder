@@ -2,9 +2,11 @@ package to.wim.clauder.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +35,7 @@ val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
  * buttons, and the content on a `surface` sheet with rounded top corners under it. The bar shrinks
  * to one line while the content scrolls. [topBar], when given, takes the bar's place (the
  * selection bar while rows are selected). [floatingActionButton] floats over the sheet. A [small] bar stays one line, for a details page.
+ * [header], when given, sits between the bar and the sheet, on the bar's colour.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,17 +50,18 @@ fun SheetScaffold(
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
     small: Boolean = false,
+    header: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val header = MaterialTheme.colorScheme.surfaceContainer
+    val barColor = MaterialTheme.colorScheme.surfaceContainer
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = header,
+        containerColor = barColor,
         contentWindowInsets = contentWindowInsets,
         snackbarHost = snackbarHost,
         floatingActionButton = floatingActionButton,
         topBar = topBar ?: {
-            val colors = TopAppBarDefaults.topAppBarColors(containerColor = header, scrolledContainerColor = header)
+            val colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor, scrolledContainerColor = barColor)
             if (small) {
                 TopAppBar(title = title, navigationIcon = navigationIcon, actions = { actions() }, scrollBehavior = scrollBehavior, colors = colors)
             } else {
@@ -65,14 +69,21 @@ fun SheetScaffold(
             }
         },
     ) { padding ->
-        Box(
+        Column(
             Modifier
                 .padding(top = padding.calculateTopPadding())
-                .fillMaxSize()
-                .clip(SheetShape)
-                .background(MaterialTheme.colorScheme.surface),
+                .fillMaxSize(),
         ) {
-            content(PaddingValues(bottom = padding.calculateBottomPadding()))
+            header?.invoke()
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(SheetShape)
+                    .background(MaterialTheme.colorScheme.surface),
+            ) {
+                content(PaddingValues(bottom = padding.calculateBottomPadding()))
+            }
         }
     }
 }

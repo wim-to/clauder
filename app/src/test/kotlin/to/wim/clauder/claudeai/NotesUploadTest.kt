@@ -48,12 +48,12 @@ class NotesUploadTest {
         assertEquals("jwt1", token)
         assertEquals("fs1", JSONObject(params).getString("filesystem_id"))
         assertEquals("/staged/u1", JSONObject(params).getString("path"))
-        assertEquals("clauder-notes.md", fileName)
+        assertEquals("NOTES.md", fileName)
         assertEquals("text/markdown", mediaType)
         assertEquals("# Notes", text)
         val write = JSONObject(calls.posts[1].second).getJSONArray("files").getJSONObject(0)
         assertEquals("v1/code/channels/chan_c/files:write", calls.posts[1].first)
-        assertEquals("clauder-notes.md", write.getString("path"))
+        assertEquals("NOTES.md", write.getString("path"))
         assertEquals("/staged/u1", write.getString("staged_upload_path"))
     }
 
@@ -76,7 +76,7 @@ class NotesUploadTest {
         val calls = Calls(
             mapOf(
                 "v1/code/channels/chan_c/files:beginUpload" to CallResult(200, begin),
-                "v1/code/channels/chan_c/files:write" to CallResult(200, """{"results":[{"path":"clauder-notes.md","entry":null,"error_reason":"staged_upload_not_found"}]}"""),
+                "v1/code/channels/chan_c/files:write" to CallResult(200, """{"results":[{"path":"NOTES.md","entry":null,"error_reason":"staged_upload_not_found"}]}"""),
             ),
         )
         assertEquals("files:write: staged_upload_not_found", NotesUpload.upload(calls, "chan_c", "x").problem)
