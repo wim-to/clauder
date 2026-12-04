@@ -2,7 +2,6 @@ package to.wim.clauder.widget
 
 import android.content.Context
 import android.text.format.DateUtils
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.glance.layout.width
 import androidx.glance.unit.ColorProvider
@@ -217,22 +216,9 @@ class TasksWidget : GlanceAppWidget() {
     private fun openAction(context: Context, list: TaskList) =
         startIntent(ClaudeApp.openIntent(context, LiveUpdate.openUrl(list)))
 
-    /** The thread's status ring, drawn in the widget's own colours. */
+    /** The thread's status ring, in the widget's own colours. */
     @Composable
-    private fun Ring(context: Context, list: TaskList, size: Dp) {
-        val colors = RingColors(
-            primary = GlanceTheme.colors.primary.getColor(context).toArgb(),
-            idle = GlanceTheme.colors.outline.getColor(context).toArgb(),
-            track = GlanceTheme.colors.surfaceVariant.getColor(context).toArgb(),
-            error = GlanceTheme.colors.error.getColor(context).toArgb(),
-        )
-        val px = (size.value * context.resources.displayMetrics.density).toInt()
-        Image(
-            ImageProvider(RingBitmap.draw(StatusRing.of(list), px, colors)),
-            contentDescription = null,
-            modifier = GlanceModifier.size(size),
-        )
-    }
+    private fun Ring(context: Context, list: TaskList, size: Dp) = RingImage(context, StatusRing.of(list), size, RingTints.themed())
 
     private fun title(list: TaskList) = if (list.unread) list.title + " ●" else list.title
 
@@ -275,14 +261,15 @@ class TasksWidget : GlanceAppWidget() {
     /** Every working thread in one panel: ring, title, the step it is on and "Step x of y". */
     @Composable
     private fun WorkingPanel(context: Context, lists: List<TaskList>, muted: Set<String>, surfaces: WidgetSurfaces) {
-        Column(
+        // More than ten rows in one column would be dropped, so a long list is split (ColumnOfAll).
+        ColumnOfAll(
+            lists,
             GlanceModifier
                 .fillMaxWidth()
                 .background(surfaces.card)
                 .cornerRadius(android.R.dimen.system_app_widget_inner_radius)
                 .padding(vertical = 4.dp),
-        ) {
-            lists.forEach { list ->
+        ) { _, list ->
                 val step = if (list.items.isEmpty()) {
                     null
                 } else {
@@ -308,7 +295,6 @@ class TasksWidget : GlanceAppWidget() {
                         }
                     }
                 }
-            }
         }
     }
 }

@@ -1,0 +1,58 @@
+package to.wim.clauder.tasks
+
+/**
+ * What the slim status widget shows at a given width: which counts, most urgent first, and which
+ * of them have room for their words. A home screen widget can't measure its text, so the widths
+ * are estimates from the number of digits and letters; they err on the wide side, because a count
+ * that is cut off is worse than a word that is left out.
+ */
+object CountsBar {
+    enum class Kind { Waiting, Working, Review }
+
+    /** One count on the bar; [label] says whether its words are shown next to the number. */
+    data class Pill(val kind: Kind, val count: Int, val label: Boolean)
+
+    /** The widget's side padding and the New note button with the space before it. */
+    const val CHROME_DP = 80
+
+    /** A pill without its number: its padding, the ring and the space after it. */
+    const val PILL_DP = 54
+
+    /** One digit of the count (22sp serif). */
+    const val DIGIT_DP = 13
+
+    /** The space between a count and its words, and one letter of them (13sp). */
+    const val LABEL_SPACE_DP = 6
+    const val LETTER_DP = 7
+
+    /** The space between two pills. */
+    const val GAP_DP = 6
+
+    /**
+     * The pills for a widget [widthDp] wide. [counts] and [labelLengths] are by [Kind]; a count of
+     * zero is left out. The most urgent count always shows, even when the estimate says it is too
+     * wide. Words go to the most urgent pill first and stop at the first pill they don't fit, so a
+     * pill never has words while a more urgent one has none.
+     */
+    fun plan(widthDp: Int, counts: Map<Kind, Int>, labelLengths: Map<Kind, Int> = emptyMap()): List<Pill> {
+        val all = Kind.entries.mapNotNull { kind -> counts[kind]?.takeIf { it > 0 }?.let { Pill(kind, it, label = false) } }
+        if (all.isEmpty()) return all
+        val room = widthDp - CHROME_DP
+        var shown = all
+        while (shown.size > 1 && width(shown, labelLengths) > room) shown = shown.dropLast(1)
+        for (i in shown.indices) {
+            if ((labelLengths[shown[i].kind] ?: 0) <= 0) break
+            val labelled = shown.toMutableList().also { it[i] = it[i].copy(label = true) }
+            if (width(labelled, labelLengths) > room) break
+            shown = labelled
+        }
+        return shown
+    }
+
+    /** The estimated width of [pills] next to each other. */
+    fun width(pills: List<Pill>, labelLengths: Map<Kind, Int>): Int =
+        pills.sumOf { pill ->
+            val words = if (pill.label) LABEL_SPACE_DP + LETTER_DP * (labelLengths[pill.kind] ?: 0) else 0
+            PILL_DP + DIGIT_DP * pill.count.toString().length + words
+        } + GAP_DP * (pills.size - 1).coerceAtLeast(0)
+}

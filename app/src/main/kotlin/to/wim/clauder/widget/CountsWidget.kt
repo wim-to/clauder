@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +47,7 @@ import to.wim.clauder.R
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.shortcuts.AppLaunch
 import to.wim.clauder.shortcuts.AppShortcuts
+import to.wim.clauder.tasks.CountsBar
 import to.wim.clauder.tasks.SessionsLayout
 import to.wim.clauder.tasks.StatusRing
 
@@ -57,7 +57,7 @@ import to.wim.clauder.tasks.StatusRing
  * that open Sessions, and a New note button. Narrow, it keeps the most urgent count and the button.
  */
 class CountsWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(NARROW, WIDE))
+    override val sizeMode = SizeMode.Responsive(SIZES)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as ClauderApp
@@ -82,7 +82,6 @@ class CountsWidget : GlanceAppWidget() {
     @Composable
     private fun Content(connected: Boolean, layout: SessionsLayout.Layout, surfaces: WidgetSurfaces) {
         val context = LocalContext.current
-        val wide = LocalSize.current.width >= WIDE.width
         val openSessions = actionStartActivity(AppShortcuts.intent(context, AppLaunch.ACTION_SESSIONS))
         val waiting = layout.of(SessionsLayout.Section.WaitingOnYou).size
         val working = layout.of(SessionsLayout.Section.Working).size
@@ -100,15 +99,15 @@ class CountsWidget : GlanceAppWidget() {
                 !connected -> Message(context.getString(R.string.tasks_setup_title), openSessions)
                 waiting + working + review == 0 -> Message(context.getString(R.string.widget_nothing), openSessions)
                 else -> {
-                    val pills = buildList {
-                        if (waiting > 0) add(Pill(waiting, R.plurals.chip_waiting, R.string.section_waiting_on_you, StatusRing.Kind.YourTurn, urgent = true))
-                        if (working > 0) add(Pill(working, R.plurals.chip_working, R.string.status_working, StatusRing.Kind.Working, urgent = false))
-                        if (review > 0) add(Pill(review, R.plurals.chip_review, R.string.status_ready_for_review, StatusRing.Kind.Done, urgent = false))
-                    }
-                    // Narrow, the most urgent count alone; wide, all of them with their words.
-                    (if (wide) pills else pills.take(1)).forEachIndexed { i, pill ->
+                    // Every count that fits, most urgent first, with its words where there is room.
+                    val pills = CountsBar.plan(
+                        LocalSize.current.width.value.toInt(),
+                        mapOf(CountsBar.Kind.Waiting to waiting, CountsBar.Kind.Working to working, CountsBar.Kind.Review to review),
+                        CountsBar.Kind.entries.associateWith { context.getString(look(it).label).length },
+                    )
+                    pills.forEachIndexed { i, pill ->
                         if (i > 0) Spacer(GlanceModifier.width(6.dp))
-                        PillView(context, pill, wide, surfaces, openSessions)
+                        PillView(context, pill, surfaces, openSessions)
                     }
                     Spacer(GlanceModifier.defaultWeight())
                 }
@@ -117,14 +116,21 @@ class CountsWidget : GlanceAppWidget() {
         }
     }
 
-    private data class Pill(val count: Int, val plural: Int, val label: Int, val ring: StatusRing.Kind, val urgent: Boolean)
+    private class Look(val plural: Int, val label: Int, val ring: StatusRing.Kind, val urgent: Boolean)
+
+    private fun look(kind: CountsBar.Kind) = when (kind) {
+        CountsBar.Kind.Waiting -> Look(R.plurals.chip_waiting, R.string.section_waiting_on_you, StatusRing.Kind.YourTurn, urgent = true)
+        CountsBar.Kind.Working -> Look(R.plurals.chip_working, R.string.status_working, StatusRing.Kind.Working, urgent = false)
+        CountsBar.Kind.Review -> Look(R.plurals.chip_review, R.string.status_ready_for_review, StatusRing.Kind.Done, urgent = false)
+    }
 
     /** Its status ring, a count in the serif face, and its words when there is room. Needs you: primary container. */
     @Composable
-    private fun PillView(context: Context, pill: Pill, wide: Boolean, surfaces: WidgetSurfaces, onClick: Action) {
-        val words = context.resources.getQuantityString(pill.plural, pill.count, pill.count)
-        val container = if (pill.urgent) GlanceTheme.colors.primaryContainer else surfaces.card
-        val content = if (pill.urgent) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurface
+    private fun PillView(context: Context, pill: CountsBar.Pill, surfaces: WidgetSurfaces, onClick: Action) {
+        val look = look(pill.kind)
+        val words = context.resources.getQuantityString(look.plural, pill.count, pill.count)
+        val container = if (look.urgent) GlanceTheme.colors.primaryContainer else surfaces.card
+        val content = if (look.urgent) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurface
         Row(
             GlanceModifier
                 .height(48.dp)
@@ -135,20 +141,13 @@ class CountsWidget : GlanceAppWidget() {
                 .clickable(onClick),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val tint = content.getColor(context).toArgb()
-            val colors = RingColors(primary = tint, idle = tint, track = tint, error = tint)
-            val px = (RING_SIZE.value * context.resources.displayMetrics.density).toInt()
-            Image(
-                ImageProvider(RingBitmap.draw(StatusRing(RING_SEGMENTS, RING_SEGMENTS, null, pill.ring), px, colors)),
-                contentDescription = null,
-                modifier = GlanceModifier.size(RING_SIZE),
-            )
+            RingImage(context, StatusRing(RING_SEGMENTS, RING_SEGMENTS, null, look.ring), RING_SIZE, RingTints.single(content))
             Spacer(GlanceModifier.width(8.dp))
             Text("${pill.count}", style = TextStyle(color = content, fontSize = 22.sp, fontFamily = FontFamily.Serif), maxLines = 1)
-            if (wide) {
+            if (pill.label) {
                 Spacer(GlanceModifier.width(6.dp))
                 Text(
-                    context.getString(pill.label),
+                    context.getString(look.label),
                     style = TextStyle(color = content, fontSize = 13.sp, fontWeight = FontWeight.Medium),
                     maxLines = 1,
                 )
@@ -185,8 +184,9 @@ class CountsWidget : GlanceAppWidget() {
     private companion object {
         val RING_SIZE = 22.dp
         const val RING_SEGMENTS = 6
-        val NARROW = DpSize(110.dp, 48.dp)
-        val WIDE = DpSize(250.dp, 48.dp)
+
+        // The widths the launcher can pick from; CountsBar decides what fits in each.
+        val SIZES = setOf(110, 180, 250, 320, 400).map { DpSize(it.dp, 40.dp) }.toSet()
     }
 }
 
