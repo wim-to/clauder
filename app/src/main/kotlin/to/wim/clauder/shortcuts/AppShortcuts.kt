@@ -20,11 +20,11 @@ import to.wim.clauder.ui.tasks.glyphIcon
 import to.wim.clauder.ui.theme.lightTint
 
 /**
- * The shortcuts on a long press of the app icon: New note, Sessions and the two projects that
- * changed last (see [ShortcutPlan]). They open Clauder's own screens, never the Claude app.
+ * The shortcuts on a long press of the app icon: Sessions and the three projects that changed
+ * last (see [ShortcutPlan]). They open Clauder's own screens, never the Claude app.
  */
 object AppShortcuts {
-    // The app's own pair (Clauder's primary container and its text colour), for New note and Sessions.
+    // The app's own pair (Clauder's primary container and its text colour), for Sessions.
     private const val APP_CONTAINER = 0xFFF5DED4.toInt()
     private const val APP_CONTENT = 0xFF8A3A1C.toInt()
 
@@ -58,15 +58,11 @@ object AppShortcuts {
         val projects = ProjectOverview.projects(snapshot)
         val picked = picked(projects)
         val looks = projects.associate { it.id to it.look }
-        // Rank 0 sits next to the icon: New note, then Sessions, then the projects.
+        // Rank 0 sits next to the icon: Sessions, then the projects.
         val shortcuts = buildList {
             add(
-                shortcut(context, ShortcutPlan.NEW_NOTE, context.getString(R.string.notes_new), R.drawable.ic_edit, APP_CONTAINER, APP_CONTENT)
-                    .setIntent(intent(context, AppLaunch.ACTION_NEW_NOTE)).setRank(0).build(),
-            )
-            add(
                 shortcut(context, ShortcutPlan.SESSIONS, context.getString(R.string.nav_sessions), R.drawable.ic_sessions, APP_CONTAINER, APP_CONTENT)
-                    .setIntent(intent(context, AppLaunch.ACTION_SESSIONS)).setRank(1).build(),
+                    .setIntent(intent(context, AppLaunch.ACTION_SESSIONS)).setRank(0).build(),
             )
             picked.forEachIndexed { i, p ->
                 val look = looks[p.projectId] ?: ProjectLook.of(null, null)
@@ -79,7 +75,7 @@ object AppShortcuts {
                         glyphIcon(look.glyph),
                         pair?.container?.toArgb() ?: APP_CONTAINER,
                         pair?.content?.toArgb() ?: APP_CONTENT,
-                    ).setIntent(intent(context, AppLaunch.ACTION_PROJECT, p.projectId)).setRank(2 + i).build(),
+                    ).setIntent(intent(context, AppLaunch.ACTION_PROJECT, p.projectId)).setRank(1 + i).build(),
                 )
             }
         }

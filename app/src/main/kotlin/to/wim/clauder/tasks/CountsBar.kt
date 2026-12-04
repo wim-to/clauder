@@ -12,8 +12,8 @@ object CountsBar {
     /** One count on the bar; [label] says whether its words are shown next to the number. */
     data class Pill(val kind: Kind, val count: Int, val label: Boolean)
 
-    /** The widget's side padding and the New note button with the space before it. */
-    const val CHROME_DP = 72
+    /** The widget's side padding. */
+    const val CHROME_DP = 16
 
     /** A pill without its number: its padding, the ring and the space after it. */
     const val PILL_DP = 52

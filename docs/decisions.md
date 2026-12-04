@@ -2,6 +2,23 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-04: Notes make way for GitHub issues; a start screen setting
+
+Wim's request: notes go, and Clauder links to GitHub issues instead. The Notes tab became an
+Issues tab, a project's Notes tab became its Issues tab, and the add-note button on each Projects
+row became New issue. Things to follow up on now live where Claude already works, so the
+`NOTES.md` upload to project files (and the private file-upload calls it needed) is gone. The
+repositories come from the pull requests a project's threads opened, which Clauder already reads,
+so no new endpoint or permission is needed. Considered: reading a project's configured
+repositories from claude.ai's channel `config` endpoint, which would also cover projects without a
+pull request, but its answer is unverified and can only be checked from the phone; left for later.
+Also removed: the New note app-icon shortcut (a pinned one is greyed out) and the New note buttons
+on both widgets; the freed shortcut slot goes to a third project. Stored notes are deleted on
+start. Notes' tests went with the code they tested.
+
+New setting, Settings > Appearance > Start screen (Projects, Sessions or Issues; Projects at first),
+backed up with the other settings. Back on another tab returns to the start screen.
+
 ## 2026-12-04: A refused sign-in asks to sign in again; live following gives up on a board it can't read
 
 From the full audit (CL-01, CL-02), approved by Wim. Until now nothing looked at a 401 or 403:

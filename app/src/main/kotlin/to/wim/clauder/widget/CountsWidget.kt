@@ -50,8 +50,7 @@ import to.wim.clauder.tasks.StatusRing
  * The slim status widget (4×1, down to 2×1): one group of tiles next to each other, a tile per
  * count. What waits on you comes first, on the accent's container because it needs you; then what
  * is working and what is ready for review (for your information) on the tile colour. A tile opens
- * Sessions. At the end a round New note button. Narrow, it keeps the most urgent count and the
- * button ([CountsBar]).
+ * Sessions. Narrow, it keeps the most urgent count ([CountsBar]).
  */
 class CountsWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(SIZES)
@@ -84,7 +83,7 @@ class CountsWidget : GlanceAppWidget() {
                 .padding(horizontal = WidgetTiles.Padding, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The group fills the bar up to the button and clips its outer corners; the tiles in
+            // The group fills the bar and clips its outer corners; the tiles in
             // it have small corners and a thin gap that shows the widget's background.
             Row(GlanceModifier.defaultWeight().fillMaxHeight().cornerRadius(WidgetTiles.OuterCorner), verticalAlignment = Alignment.CenterVertically) {
                 when {
@@ -106,14 +105,6 @@ class CountsWidget : GlanceAppWidget() {
                     }
                 }
             }
-            Spacer(GlanceModifier.width(6.dp))
-            RoundIconButton(
-                R.drawable.ic_edit,
-                context.getString(R.string.notes_new),
-                WidgetPalette.button,
-                WidgetPalette.text,
-                actionStartActivity(AppShortcuts.intent(context, AppLaunch.ACTION_NEW_NOTE)),
-            )
         }
     }
 

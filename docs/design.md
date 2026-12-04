@@ -34,8 +34,9 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   segments are steps done, the current one pulses, a centre dot means it waits for you and a check
   that it is done. It always sits beside the state in words. It matches the segmented Live Update
   notification.
-- **Navigation:** a bottom navigation bar with Projects (opens first), Sessions and Notes. Settings, sign-in, a
-  thread's details, a project's page and a note are child pages. Sessions, Projects and a project's page
+- **Navigation:** a bottom navigation bar with Projects, Sessions and Issues; the app opens on the
+  one picked under Settings > Appearance > Start screen (Projects at first). Settings, sign-in, a
+  thread's details and a project's page are child pages. Sessions, Projects and a project's page
   follow the Claude app: a large serif title with round icon buttons on `surfaceContainer`, the
   content on a `surface` sheet with 28dp top corners. Sessions are list rows (ring, serif title with
   its short time at the end, a preview line, tags for the pull request and outputs, buttons at the
@@ -44,24 +45,22 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   (one `surfaceContainer` panel with 20dp corners and a slow glow), Ready for review, Failed (in
   the error colour), Idle and Resolved (newest five, then "Show N more"). A tap opens the details
   page, where what the thread delivered (pull request, workflow run, pages) is one group of tiles. Projects show the icon and colour picked in claude.ai in a rounded
-  square; a project's page has Threads, Notes, Library and PRs tabs. A decision card on the
+  square; a project's page has Threads, Issues, Library and PRs tabs. A decision card on the
   details page lists every option and marks the recommended one. The widgets follow the app's
   grouped look: Waiting on you, Working and Ready for review, each a label over a group of tiles
   (20dp outer corners, 4dp between tiles, 2dp gaps, 8dp from the widget's edge, which has the
   system's widget corners), with the ring, a bold serif title (a widget has no semi-bold) and the
-  lines under it on every tile; a bold serif header with round New note and refresh buttons; and a
+  lines under it on every tile; a bold serif header with a round refresh button; and a
   slim 4×1 status widget: one group of tiles side by side with ring and count for Waiting on you
-  (on the accent's container, it needs you), Working and Ready for review, and a round New note
-  button. Everything that can be tapped is at least 48dp. Unlike the app, the widgets take their
+  (on the accent's container, it needs you), Working and Ready for review. Everything that can be tapped is at least 48dp. Unlike the app, the widgets take their
   colours from the wallpaper, like the owner's other widgets: background `system_accent2_50`
   (dark `system_accent2_800`), tiles `system_accent2_100` (dark `_700`), text `system_neutral1_900`
   (dark `_100`), secondary text `system_neutral2_700` (dark `_200`), accent for the Waiting on you
-  label and the rings `system_accent1_600` (dark `_100`). A long press on the app icon offers New note, Sessions
-  and the two latest projects.
-- **Notes:** styled like Projects: a large serif title over the sheet, one section per project
-  (its icon, its name in the serif face with the count, and a line on whether Claude's copy is up to
-  date), each note's text in up to three lines with its short time at the end. Every row on
-  Projects ends in an add-note button; an extended FAB "New note" on Notes and a project's Notes
-  tab. A note's page: a "Project" field with a chevron above the sheet, which opens a bottom sheet of
-  projects (icon, serif name, radio; last used first), then only the text, no title, saved as you
-  type, with a line at the bottom on where Claude reads it; Delete asks first.
+  label and the rings `system_accent1_600` (dark `_100`). A long press on the app icon offers Sessions
+  and the three latest projects.
+- **Issues:** styled like Projects: a large serif title over the sheet, a heading per project (its
+  icon and its name in the serif face), then a row per GitHub repository (issue icon and
+  `owner/repo`; a tap opens its issues) with a New issue button at the end. A project's Issues tab
+  shows the same rows. Every row on Projects ends in a New issue button for the repository of its
+  newest pull request; a project without one keeps the empty space, so the buttons line up. Both
+  open GitHub (the GitHub app when installed). Notes were removed on 4 Dec 2026.

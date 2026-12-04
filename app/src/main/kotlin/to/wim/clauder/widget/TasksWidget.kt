@@ -48,8 +48,6 @@ import to.wim.clauder.MainActivity
 import to.wim.clauder.R
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.links.ClaudeApp
-import to.wim.clauder.shortcuts.AppLaunch
-import to.wim.clauder.shortcuts.AppShortcuts
 import to.wim.clauder.tasks.LiveUpdate
 import to.wim.clauder.tasks.SessionsLayout
 import to.wim.clauder.tasks.StatusRing
@@ -105,8 +103,8 @@ class TasksWidget : GlanceAppWidget() {
                 .cornerRadius(android.R.dimen.system_app_widget_background_radius)
                 .padding(WidgetTiles.Padding),
         ) {
-            // Header: the title in the serif face with what Claude is doing overall under it, a
-            // New note button and a refresh button that reads claude.ai now, round like the app's.
+            // Header: the title in the serif face with what Claude is doing overall under it, and
+            // a refresh button that reads claude.ai now, round like the app's.
             Row(GlanceModifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(
                     GlanceModifier.defaultWeight().padding(start = WidgetTiles.Inset, end = 8.dp).clickable(actionStartActivity<MainActivity>()),
@@ -124,15 +122,7 @@ class TasksWidget : GlanceAppWidget() {
                         )
                     }
                 }
-                RoundIconButton(
-                    R.drawable.ic_edit,
-                    context.getString(R.string.notes_new),
-                    WidgetPalette.tile,
-                    WidgetPalette.text,
-                    startIntent(AppShortcuts.intent(context, AppLaunch.ACTION_NEW_NOTE)),
-                )
                 if (connected) {
-                    Spacer(GlanceModifier.width(4.dp))
                     if (refreshing) {
                         Box(
                             GlanceModifier.size(WidgetTiles.Touch).background(WidgetPalette.tile).cornerRadius(WidgetTiles.Touch / 2),

@@ -158,43 +158,11 @@ adb logcat -c
 
 # ================================================================== App flows
 # Clauder's own checks. The emulator has no claude.ai account, so Clauder starts signed out:
-# Projects and Sessions show their sign-in prompt, Notes works without an account.
+# Projects, Sessions and Issues show their sign-in prompt.
 
 ACTION=to.wim.clauder.action
 # Android's own permission popup would cover the first screen; the install already grants it.
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2> /dev/null
-
-# check_tap_fab STEP: taps the floating "New note" button. Its label doesn't reach uiautomator
-# (the dump shows the button without text), so it is found as the button in the right half of
-# the screen whose whole area is clickable.
-check_tap_fab() {
-  local at
-  dump
-  at=$(python3 - "$OUT/ui.xml" <<'PY'
-import re, sys, xml.etree.ElementTree as ET
-B = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
-for n in ET.parse(sys.argv[1]).getroot().iter("node"):
-    if n.get("clickable") != "true":
-        continue
-    for c in n:
-        if c.get("class") == "android.widget.Button" and c.get("bounds") == n.get("bounds"):
-            x1, y1, x2, y2 = map(int, B.match(n.get("bounds")).groups())
-            if x1 > 400:
-                print((x1 + x2) // 2, (y1 + y2) // 2)
-                sys.exit(0)
-sys.exit(1)
-PY
-  )
-  if [ -n "$at" ]; then
-    adb shell input tap $at
-    sleep 1.5
-    shot "$FLOW-$1"
-    result OK "$1" "tapped the New note button" "$FLOW-$1.png"
-  else
-    shot "$FLOW-$1-missing"
-    result FAIL "$1" "the New note button is not on screen" "$FLOW-$1-missing.png"
-  fi
-}
 
 # open_with ACTION: starts the app from scratch the way an app-icon shortcut does.
 open_with() {
@@ -211,15 +179,20 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
 check_text opens "Sign in to claude.ai" 30
 check_text reads "Clauder reads your Claude threads"
 check_text warning "full access to your claude.ai account"
-check_text tabs "Notes"
+check_text tabs "Issues"
 
 # ------------------------------------------------------------------ the three tabs
 FLOW=tabs
 check_tap sessions "Sessions"
 check_text sessions-title "Claude sessions"
 check_text sessions-sign-in "Sign in to claude.ai"
-check_tap notes "Notes"
-check_text notes-empty "No notes yet"
+check_tap issues "Issues"
+check_text issues-sign-in "Sign in to claude.ai"
+# Turning the phone keeps the tab.
+rotate 1
+check_text landscape-keeps-tab "Issues"
+rotate 0
+check_text portrait-keeps-tab "Issues"
 check_tap projects "Projects"
 check_text projects-sign-in "Sign in to claude.ai"
 
@@ -232,46 +205,38 @@ check_text help "Sign in with the code sent to your email" 15
 check_tap back "Back"
 check_text closed "Clauder reads your Claude threads" 10
 
-# ------------------------------------------------------------------ notes: write, keep, delete
-FLOW=notes
-rec_start notes
-check_tap tab "Notes"
-check_text empty "No notes yet"
-check_tap_fab new
-check_text editor "Sign in to claude.ai to pick a project" 10
-sleep 1
-adb shell input text "Buy%smilk"
-sleep 1
-check_text typed "Buy milk"
-# Turning the phone keeps what was typed.
-rotate 1
-check_text landscape-keeps-text "Buy milk"
-rotate 0
-check_text portrait-keeps-text "Buy milk"
-check_tap back "Back"
-check_text listed "Buy milk" 10
-check_gone empty-gone "No notes yet"
-# The note survives closing the app.
+# ------------------------------------------------------------------ start screen
+# The tab picked under Settings > Appearance > Start screen is stored and opens next time.
+FLOW=start-screen
+rec_start start-screen
 start_app
-check_tap tab-again "Notes"
-check_text still-listed "Buy milk" 10
-# Opening it, then Delete: Cancel keeps it, Delete removes it.
-check_tap open "Buy milk" --contains
-check_text opened "Sign in to claude.ai to pick a project" 10
-check_tap delete "Delete"
-check_text ask "Delete this note?"
-check_tap cancel "Cancel"
-check_gone ask-closed "Delete this note?"
-check_tap delete-again "Delete"
-check_text ask-again "Delete this note?"
-check_tap confirm "Delete"
-check_text deleted "No notes yet" 10
-rec_stop notes
+check_tap open "Settings"
+check_text sections "Notifications" 10
+scroll_down
+check_text start-screen "Start screen"
+check_tap pick-sessions "Sessions"
+sleep 1.5
+if [ "$(pref backed_up_settings.preferences_pb start_tab)" = "Sessions" ]; then
+  result OK start-saved "the start screen Sessions is stored"
+else
+  result FAIL start-saved "the start screen Sessions is not stored"
+fi
+start_app
+check_text opens-on-sessions "Claude sessions" 20
+check_tap open-again "Settings"
+check_text sections-again "Notifications" 10
+scroll_down
+check_tap pick-projects "Projects"
+sleep 1.5
+start_app
+check_text opens-on-projects "Projects" 20
+rec_stop start-screen
 
 # ------------------------------------------------------------------ shortcuts of the app icon
 FLOW=shortcuts
+# New note from an older version's pinned shortcut now just opens the app.
 open_with "$ACTION.NEW_NOTE"
-check_text new-note "Sign in to claude.ai to pick a project" 20
+check_text old-new-note "Sign in to claude.ai" 20
 open_with "$ACTION.SESSIONS"
 check_text sessions "Claude sessions" 20
 
@@ -312,24 +277,21 @@ adb shell cmd uimode night yes
 sleep 3
 start_app
 check_text opens "Sign in to claude.ai" 20
-check_tap notes "Notes"
-check_text notes "No notes yet"
+check_tap issues "Issues"
+check_text issues "Sign in to claude.ai"
 check_tap settings "Settings"
 check_text settings "Notifications" 10
 adb shell cmd uimode night no
 sleep 2
 
 # ------------------------------------------------------------------ largest text
-# Nothing may fall off the screen with the biggest font size: the tabs, New note and Settings stay reachable.
+# Nothing may fall off the screen with the biggest font size: the tabs and Settings stay reachable.
 FLOW=large-text
 adb shell settings put system font_scale 2.0
 start_app
 check_text opens "Sign in to claude.ai" 20
-check_tap notes "Notes"
-check_text notes "No notes yet"
-check_tap_fab new
-check_text editor "Sign in to claude.ai to pick a project" 10
-check_tap back "Back"
+check_tap issues "Issues"
+check_text issues "Sign in to claude.ai"
 check_tap settings "Settings"
 # At this size the sign-in card fills the screen and Notifications sits below it: check the card.
 check_text settings "full access to your claude.ai account" 10
@@ -344,11 +306,8 @@ start_app
 check_text opens "Meld je aan bij claude.ai" 20
 check_tap sessions "Sessies"
 check_text sessions "Claude-sessies"
-check_tap notes "Notities"
-check_text notes "Nog geen notities"
-check_tap_fab new
-check_text editor "Log in bij claude.ai om een project te kiezen" 10
-check_tap back "Terug"
+check_tap issues "Issues"
+check_text issues "Meld je aan bij claude.ai"
 check_tap settings "Instellingen"
 check_text settings "Meldingen" 10
 adb shell cmd locale set-app-locales "$PKG" --locales ""

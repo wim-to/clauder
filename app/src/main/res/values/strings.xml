@@ -128,7 +128,7 @@
     <string name="action_test_claude_ai">Test</string>
     <string name="action_sign_out">Sign out</string>
     <string name="sign_out_title">Sign out of claude.ai?</string>
-    <string name="sign_out_body">Clauder forgets your sign-in and what it read from claude.ai. Your notes stay on this phone.</string>
+    <string name="sign_out_body">Clauder forgets your sign-in and what it read from claude.ai.</string>
     <string name="claude_ai_testing">Testing, this takes about 20 seconds…</string>
     <string name="claude_ai_unreadable">The sign-in can no longer be read on this phone. Sign out and connect again.</string>
     <string name="claude_ai_report_help">Copy this report into the Claude thread that asked for it. It holds only field names, counts and status codes.</string>
@@ -179,7 +179,7 @@
     <string name="thread_gone_title">Thread not found</string>
     <string name="thread_gone_body">It may have been resolved or archived on claude.ai.</string>
     <string name="widget_counts_title">Clauder status</string>
-    <string name="widget_counts_description">What waits on you and what is working, with a New note button</string>
+    <string name="widget_counts_description">What waits on you and what is working</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">Needs you</string>
     <string name="status_ready_for_review">Ready for review</string>
@@ -207,26 +207,8 @@
         <item quantity="one">%d resolved</item>
         <item quantity="other">%d resolved</item>
     </plurals>
-    <string name="nav_notes">Notes</string>
-    <string name="notes_new">New note</string>
-    <string name="project_add_note">Add note to %1$s</string>
     <string name="project_open">Open %1$s in Claude</string>
-    <string name="notes_loose">Pick a project</string>
-    <string name="notes_empty_title">No notes yet</string>
-    <string name="notes_empty_body">Write down what you want to follow up on later. Each note belongs to a project, where Claude can read it.</string>
-    <string name="note_body_hint">Note</string>
-    <string name="note_pick_project">Pick a project</string>
-    <string name="note_pick_project_order">Last used first</string>
-    <string name="note_project">Project</string>
-    <string name="action_delete">Delete</string>
     <string name="cancel">Cancel</string>
-    <string name="note_delete_title">Delete this note?</string>
-    <string name="note_loose_hint">Pick a project so Claude can read this note.</string>
-    <string name="note_project_hint">Saved as you type. All of this project\'s notes live in one NOTES.md in its project files, so Claude can read them.</string>
-    <string name="notes_claude_reads">Claude can read these in NOTES.md</string>
-    <string name="notes_claude_pending">Updating Claude\'s copy…</string>
-    <string name="notes_claude_failed">Claude\'s copy wasn\'t updated: %1$s</string>
-    <string name="notes_claude_signed_out">Sign in to claude.ai so Claude can read these</string>
     <!-- Claude app style (3 Dec 2026) -->
     <string name="time_now">now</string>
     <string name="time_minutes">%dm</string>
@@ -247,14 +229,7 @@
         <item quantity="other">%d outputs</item>
     </plurals>
     <string name="thread_open">Open thread</string>
-    <string name="note_title">Note</string>
-    <string name="note_no_projects">Sign in to claude.ai to pick a project.</string>
-    <string name="project_notes_empty">No notes in this project yet</string>
     <string name="widget_nothing">Nothing waits on you</string>
-    <plurals name="project_notes">
-        <item quantity="one">%d note</item>
-        <item quantity="other">%d notes</item>
-    </plurals>
     <string name="status_needs_input">Needs input</string>
     <string name="channel_needs_you_description">A project thread needs your answer</string>
     <string name="channel_needs_input_description">A Code session needs your input</string>
@@ -270,4 +245,9 @@
     <string name="widget_preview_count_waiting" translatable="false">2</string>
     <string name="widget_preview_count_working" translatable="false">1</string>
     <string name="widget_preview_count_review" translatable="false">3</string>
+    <string name="nav_issues">Issues</string>
+    <string name="issue_new_in">New issue in %1$s</string>
+    <string name="issues_empty_title">No repositories yet</string>
+    <string name="issues_empty_body">A project\'s repository shows up here once one of its threads opens a pull request.</string>
+    <string name="start_tab">Start screen</string>
 </resources>

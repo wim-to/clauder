@@ -7,8 +7,6 @@ import org.junit.Test
 class AppLaunchTest {
     @Test
     fun `each shortcut action opens its screen`() {
-        assertEquals(AppLaunch.NewNote(null), AppLaunch.parse(AppLaunch.ACTION_NEW_NOTE, null))
-        assertEquals(AppLaunch.NewNote("chan_c"), AppLaunch.parse(AppLaunch.ACTION_NEW_NOTE, "chan_c"))
         assertEquals(AppLaunch.Sessions, AppLaunch.parse(AppLaunch.ACTION_SESSIONS, null))
         assertEquals(AppLaunch.Project("chan_c"), AppLaunch.parse(AppLaunch.ACTION_PROJECT, "chan_c"))
     }
@@ -18,10 +16,12 @@ class AppLaunchTest {
         assertNull(AppLaunch.parse("android.intent.action.MAIN", null))
         assertNull(AppLaunch.parse(null, null))
         assertNull(AppLaunch.parse(AppLaunch.ACTION_PROJECT, " "))
+        // New note from an older version's pinned shortcut or widget.
+        assertNull(AppLaunch.parse("to.wim.clauder.action.NEW_NOTE", null))
     }
 
     @Test
-    fun `the two projects that changed last get a shortcut, newest first`() {
+    fun `the three projects that changed last get a shortcut, newest first`() {
         val picked = ShortcutPlan.projects(
             listOf(
                 ShortcutPlan.Candidate("a", "Old", 1),
@@ -31,20 +31,22 @@ class AppLaunchTest {
                 ShortcutPlan.Candidate("e", "", 40),
             ),
         )
-        assertEquals(listOf("b", "d"), picked.map { it.projectId })
+        assertEquals(listOf("b", "d", "a"), picked.map { it.projectId })
         assertEquals("v2.project.b", picked[0].id)
         assertEquals("Newest", picked[0].name)
     }
 
     @Test
     fun `each launch names the shortcut it came from`() {
-        assertEquals(ShortcutPlan.NEW_NOTE, ShortcutPlan.idOf(AppLaunch.NewNote("chan_c")))
         assertEquals(ShortcutPlan.SESSIONS, ShortcutPlan.idOf(AppLaunch.Sessions))
         assertEquals("v2.project.chan_c", ShortcutPlan.idOf(AppLaunch.Project("chan_c")))
     }
 
     @Test
-    fun `only shortcuts pinned by older versions are retired`() {
-        assertEquals(listOf("project_x", "chan_1"), ShortcutPlan.retired(listOf("project_x", ShortcutPlan.NEW_NOTE, "chan_1", "v2.project.b")))
+    fun `shortcuts pinned by older versions and New note are retired`() {
+        assertEquals(
+            listOf("project_x", "v2.new_note", "chan_1"),
+            ShortcutPlan.retired(listOf("project_x", "v2.new_note", "chan_1", "v2.project.b", ShortcutPlan.SESSIONS)),
+        )
     }
 }

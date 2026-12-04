@@ -42,36 +42,6 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
         }
     }
 
-    override suspend fun createFile(path: String, token: String, params: String, fileName: String, mediaType: String, bytes: ByteArray): CallResult =
-        withContext(Dispatchers.IO) {
-            try {
-                val connection = URL(ClaudeAi.BASE + path).openConnection() as HttpURLConnection
-                try {
-                    val boundary = "clauder" + System.nanoTime()
-                    connection.connectTimeout = 10_000
-                    connection.readTimeout = 30_000
-                    connection.instanceFollowRedirects = false
-                    connection.requestMethod = "POST"
-                    connection.doOutput = true
-                    // The file store takes the upload token, not the sign-in cookie.
-                    connection.setRequestProperty("Authorization", "Bearer $token")
-                    organization?.let { connection.setRequestProperty("X-Organization-Uuid", it) }
-                    connection.setRequestProperty("Accept", "application/json")
-                    connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-                    connection.setRequestProperty("User-Agent", "Clauder/${BuildConfig.VERSION_NAME} (Android)")
-                    connection.outputStream.use { out ->
-                        out.write(Multipart.body(boundary, params, fileName, mediaType, bytes))
-                    }
-                    val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
-                    CallResult(connection.responseCode, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
-                } finally {
-                    connection.disconnect()
-                }
-            } catch (e: IOException) {
-                CallResult(error = e.javaClass.simpleName)
-            }
-        }
-
     override suspend fun stream(path: String, millis: Long): CallResult = withContext(Dispatchers.IO) {
         request(path, accept = "text/event-stream", readTimeout = millis.toInt()) { connection ->
             val code = connection.responseCode

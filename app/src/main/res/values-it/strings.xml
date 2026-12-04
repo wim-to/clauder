@@ -129,7 +129,7 @@
     <string name="action_test_claude_ai">Prova</string>
     <string name="action_sign_out">Esci</string>
     <string name="sign_out_title">Uscire da claude.ai?</string>
-    <string name="sign_out_body">Clauder dimentica il tuo accesso e ciò che ha letto su claude.ai. Le tue note restano su questo telefono.</string>
+    <string name="sign_out_body">Clauder dimentica il tuo accesso e ciò che ha letto su claude.ai.</string>
     <string name="claude_ai_testing">Prova in corso, circa 20 secondi…</string>
     <string name="claude_ai_unreadable">L’accesso non è più leggibile su questo telefono. Esci e collegati di nuovo.</string>
     <string name="claude_ai_report_help">Copia questo resoconto nel thread di Claude che lo ha chiesto. Contiene solo nomi di campi, conteggi e codici di stato.</string>
@@ -182,7 +182,7 @@
     <string name="thread_gone_title">Thread non trovato</string>
     <string name="thread_gone_body">Forse è stato risolto o archiviato su claude.ai.</string>
     <string name="widget_counts_title">Stato di Clauder</string>
-    <string name="widget_counts_description">Cosa ti aspetta e cosa è in corso, con un pulsante Nuova nota</string>
+    <string name="widget_counts_description">Cosa ti aspetta e cosa è in corso</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">Ha bisogno di te</string>
     <string name="status_ready_for_review">Pronto per la revisione</string>
@@ -213,26 +213,8 @@
         <item quantity="other">%d risolti</item>
         <item quantity="many">%d risolti</item>
     </plurals>
-    <string name="nav_notes">Note</string>
-    <string name="notes_new">Nuova nota</string>
-    <string name="project_add_note">Aggiungi nota a %1$s</string>
     <string name="project_open">Apri %1$s in Claude</string>
-    <string name="notes_loose">Scegli un progetto</string>
-    <string name="notes_empty_title">Ancora nessuna nota</string>
-    <string name="notes_empty_body">Scrivi ciò che vuoi riprendere più tardi. Ogni nota appartiene a un progetto, dove Claude può leggerla.</string>
-    <string name="note_body_hint">Nota</string>
-    <string name="note_pick_project">Scegli un progetto</string>
-    <string name="note_pick_project_order">Ultimi usati prima</string>
-    <string name="note_project">Progetto</string>
-    <string name="action_delete">Elimina</string>
     <string name="cancel">Annulla</string>
-    <string name="note_delete_title">Eliminare questa nota?</string>
-    <string name="note_loose_hint">Scegli un progetto perché Claude possa leggere questa nota.</string>
-    <string name="note_project_hint">Salvata mentre scrivi. Tutte le note di questo progetto sono in un unico NOTES.md nei suoi file, così Claude può leggerle.</string>
-    <string name="notes_claude_reads">Claude può leggerle in NOTES.md</string>
-    <string name="notes_claude_pending">Aggiornamento della copia di Claude…</string>
-    <string name="notes_claude_failed">La copia di Claude non è stata aggiornata: %1$s</string>
-    <string name="notes_claude_signed_out">Accedi a claude.ai perché Claude possa leggerle</string>
     <!-- Claude app style (3 Dec 2026) -->
     <string name="time_now">ora</string>
     <string name="time_minutes">%d min</string>
@@ -254,15 +236,7 @@
         <item quantity="many">%d artefatti</item>
     </plurals>
     <string name="thread_open">Apri thread</string>
-    <string name="note_title">Nota</string>
-    <string name="note_no_projects">Accedi a claude.ai per scegliere un progetto.</string>
-    <string name="project_notes_empty">Ancora nessuna nota in questo progetto</string>
     <string name="widget_nothing">Niente ti aspetta</string>
-    <plurals name="project_notes">
-        <item quantity="one">%d nota</item>
-        <item quantity="many">%d note</item>
-        <item quantity="other">%d note</item>
-    </plurals>
     <string name="status_needs_input">Serve un input</string>
     <string name="channel_needs_you_description">Un thread del progetto aspetta la tua risposta</string>
     <string name="channel_needs_input_description">Una sessione Code ha bisogno di un tuo input</string>
@@ -274,4 +248,9 @@
     <string name="channel_project_chat_description">Claude ha risposto in una chat di progetto. Senza suono, a meno che tu non ne scelga uno.</string>
     <string name="action_notification_channels">Canali di notifica</string>
     <string name="notification_channels_body">Ogni stato ha il suo canale. Scegli suono, vibrazione e pop-up per Ha bisogno di te, Serve un input, Pronto per la revisione e In corso.</string>
+    <string name="nav_issues">Issue</string>
+    <string name="issue_new_in">Nuova issue in %1$s</string>
+    <string name="issues_empty_title">Ancora nessun repository</string>
+    <string name="issues_empty_body">Il repository di un progetto compare qui appena uno dei suoi thread apre una pull request.</string>
+    <string name="start_tab">Schermata iniziale</string>
 </resources>
