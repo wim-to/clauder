@@ -3,7 +3,7 @@
      pale tint, around a check: "4/6 tasks", like the live notification's progress bar. Gradient
      #FAA75E → #DA6440 → #A52E52 (amber, terracotta, rose) on the plain white
      background (ic_launcher_background). The ring's furthest point (radius 22 + 4.25) is 26.3
-     from the middle of the canvas, the same padding as every app (DESIGN.md, Icons). -->
+     from the middle of the canvas (see docs/design.md, Icon). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"

@@ -1,0 +1,47 @@
+# Design of Clauder
+
+This app's own design choices. They apply to this app only (see CLAUDE.md, "Decisions stay in this repository"). Everything not covered here follows Material 3 (the material-design-3-ui skill).
+
+- **Icon:** a progress ring of six segments, four done and two still to go, around a check:
+  the live notification's "4/6 tasks" as a shape. Gradient `#FAA75E` → `#DA6440` → `#A52E52`
+  (amber, terracotta, rose); the segments still to go are a pale tint (`#F0C9BC`). It sits on the
+  plain white background. The check keeps the gradient (a white check would vanish on white).
+  The themed icon draws the two open segments half transparent. The shape is not scaled (scale
+  1.0).
+  The status bar icon and the Quick Settings tile use the themed icon, cropped to the ring
+  (`ic_stat_clauder`).
+- **Colour:** a full Material 3 scheme around the terracotta `#B0502C` (dark: `#F0A487`), the icon gradient's middle stop `#DA6440` in a
+  lighter or darker shade so text on it meets WCAG AA, on cream
+  `#FAF9F5` (dark: warm charcoal `#1F1E1D`), in the spirit of Claude's own colours
+  (`ui/theme/Color.kt`). Every text and container pair meets WCAG AA.
+- **Type:** the system serif for display, headline, Title Large and thread titles in rows (empty-state
+  titles, app bar titles), Material's sans serif for everything else (`ui/theme/Type.kt`).
+- **Signature element:** the app icon's segmented ring as every thread's status glyph: filled
+  segments are steps done, the current one pulses, a centre dot means it waits for you and a check
+  that it is done. It always sits beside the state in words. It matches the segmented Live Update
+  notification.
+- **Navigation:** a bottom navigation bar with Projects (opens first), Sessions and Notes. Settings, sign-in, a
+  thread's details, a project's page and a note are child pages. Sessions, Projects and a project's page
+  follow the Claude app: a large serif title with round icon buttons on `surfaceContainer`, the
+  content on a `surface` sheet with 28dp top corners. Sessions are list rows (ring, serif title with
+  its short time at the end, a preview line, tags for the pull request and outputs, buttons at the
+  end) in sections named as in the Claude app, with sans headers "Label · count" and a chevron that
+  folds the section: Waiting on you (in the primary colour, rows on `primaryContainer`), Working
+  (one `surfaceContainerLow` panel with 24dp corners and a slow glow), Ready for review, Failed (in
+  the error colour), Idle and Resolved (newest five, then "Show N more"). A tap opens the details
+  page; Settings uses list rows. Projects show the icon and colour picked in claude.ai in a rounded
+  square; a project's page has Threads, Notes, Library and PRs tabs. A decision card on the
+  details page lists every option and marks the recommended one. The widgets follow the app:
+  Waiting on you, Working and Ready for review with the ring on every thread, the same card colour (`surfaceContainerLow`,
+  because terracotta text on `surfaceVariant` misses WCAG AA), a serif header with a refresh
+  button and a New note button, and a slim 4×1 status widget: pills with their status ring for Waiting on you (on
+  `primaryContainer`, it needs you), Working and Ready for review (on the card colour, for your
+  information), and a round New note button. A long press on the app icon offers New note, Sessions
+  and the two latest projects.
+- **Notes:** styled like Projects: a large serif title over the sheet, one section per project
+  (its icon, its name in the serif face with the count, and a line on whether Claude's copy is up to
+  date), each note's text in up to three lines with its short time at the end. Every row on
+  Projects ends in an add-note button; an extended FAB "New note" on Notes and a project's Notes
+  tab. A note's page: a "Project" field with a chevron above the sheet, which opens a bottom sheet of
+  projects (icon, serif name, radio; last used first), then only the text, no title, saved as you
+  type, with a line at the bottom on where Claude reads it; Delete asks first.

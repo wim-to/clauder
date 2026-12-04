@@ -23,7 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** Empty, failed and setup-needed screens (see DESIGN.md, "Empty and setup states"). */
+/** Empty, failed and setup-needed screens (Material 3 empty and setup states). */
 @Composable
 fun EmptyState(
     @DrawableRes icon: Int,
