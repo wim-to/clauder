@@ -27,7 +27,7 @@ class CountsBarTest {
 
     @Test
     fun `a narrow widget keeps only the most urgent count, without words`() {
-        assertEquals(listOf(Pill(Kind.Waiting, 3, label = false)), CountsBar.plan(150, counts(3, 2, 1), english))
+        assertEquals(listOf(Pill(Kind.Waiting, 3, label = false)), CountsBar.plan(94, counts(3, 2, 1), english))
     }
 
     @Test
@@ -37,16 +37,16 @@ class CountsBarTest {
 
     @Test
     fun `a single count gets its words when there is room`() {
-        assertEquals(listOf(Pill(Kind.Waiting, 2, label = true)), CountsBar.plan(330, counts(2, 0, 0), english))
+        assertEquals(listOf(Pill(Kind.Waiting, 2, label = true)), CountsBar.plan(274, counts(2, 0, 0), english))
     }
 
     @Test
     fun `three counts all show, and words only once the most urgent one has room for them`() {
-        val tight = CountsBar.plan(370, counts(2, 1, 3), english)
+        val tight = CountsBar.plan(314, counts(2, 1, 3), english)
         assertEquals(listOf(Kind.Waiting, Kind.Working, Kind.Review), tight.map { it.kind })
         // "Working" alone would fit, but not while "Waiting on you" has no words.
         assertEquals(listOf(false, false, false), tight.map { it.label })
-        assertEquals(listOf(true, false, false), CountsBar.plan(380, counts(2, 1, 3), english).map { it.label })
+        assertEquals(listOf(true, false, false), CountsBar.plan(324, counts(2, 1, 3), english).map { it.label })
     }
 
     @Test

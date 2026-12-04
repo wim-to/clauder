@@ -11,11 +11,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import to.wim.clauder.notes.Note
-import to.wim.clauder.notes.Notes
-import to.wim.clauder.notes.NotesSync
 
-/** Backed up by Android (see res/xml/data_extraction_rules.xml): theme, notification style and notes. */
+/** Backed up by Android (see res/xml/data_extraction_rules.xml): theme, notification style and the start screen. */
 private val Context.backedUp: DataStore<Preferences> by preferencesDataStore(name = "backed_up_settings")
 
 /** Never backed up: which sessions are muted. */
@@ -30,6 +27,7 @@ class SettingsStore(context: Context) {
         val dynamicColor = booleanPreferencesKey("dynamic_color")
         val summaryNotification = booleanPreferencesKey("summary_notification")
         val waitingAlerts = booleanPreferencesKey("waiting_alerts")
+        val startTab = stringPreferencesKey("start_tab")
         // Earlier versions kept these; they are only removed now.
         val pinned = stringPreferencesKey("pinned_shortcuts")
         val workerUrl = stringPreferencesKey("worker_url")
@@ -47,6 +45,7 @@ class SettingsStore(context: Context) {
             dynamicColor = b[Keys.dynamicColor] ?: false,
             summaryNotification = b[Keys.summaryNotification] ?: false,
             waitingAlerts = b[Keys.waitingAlerts] ?: true,
+            startTab = StartTab.parse(b[Keys.startTab]),
         )
     }
 
@@ -56,6 +55,7 @@ class SettingsStore(context: Context) {
     suspend fun setDynamicColor(on: Boolean) = backedUp.edit { it[Keys.dynamicColor] = on }
     suspend fun setSummaryNotification(on: Boolean) = backedUp.edit { it[Keys.summaryNotification] = on }
     suspend fun setWaitingAlerts(on: Boolean) = backedUp.edit { it[Keys.waitingAlerts] = on }
+    suspend fun setStartTab(tab: StartTab) = backedUp.edit { it[Keys.startTab] = tab.name }
 
     /** Removes what the Clauder Worker needed (its address, token, this phone's push token) and
      * the sessions it sent, which earlier versions kept. */
@@ -75,16 +75,9 @@ class SettingsStore(context: Context) {
 
     suspend fun setMuted(keys: Set<String>) = deviceOnly.edit { it[Keys.muted] = keys }
 
-    /** Notes for later. Backed up: they are the user's own writing. */
-    val notes: Flow<List<Note>> = backedUp.data.map { Notes.fromJson(it[Keys.notes]) }
-
-    /** Changes the notes in one step, so two quick saves can't undo each other. */
-    suspend fun updateNotes(change: (List<Note>) -> List<Note>) =
-        backedUp.edit { it[Keys.notes] = Notes.toJson(change(Notes.fromJson(it[Keys.notes]))) }
-
-    /** Which notes file each project last got. This phone only: a new phone uploads them again. */
-    val notesSync: Flow<Map<String, NotesSync.State>> = deviceOnly.data.map { NotesSync.fromJson(it[Keys.notesSync]) }
-
-    suspend fun updateNotesSync(change: (Map<String, NotesSync.State>) -> Map<String, NotesSync.State>) =
-        deviceOnly.edit { it[Keys.notesSync] = NotesSync.toJson(change(NotesSync.fromJson(it[Keys.notesSync]))) }
+    /** Removes the notes that earlier versions kept, and which project got them last. */
+    suspend fun forgetNotes() {
+        backedUp.edit { it.remove(Keys.notes) }
+        deviceOnly.edit { it.remove(Keys.notesSync) }
+    }
 }

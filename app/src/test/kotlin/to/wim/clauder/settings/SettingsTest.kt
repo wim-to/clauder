@@ -12,4 +12,13 @@ class SettingsTest {
             Settings(summaryNotification = true, waitingAlerts = false).notify,
         )
     }
+
+    @Test
+    fun `the app opens on Projects until another tab is picked`() {
+        assertEquals(StartTab.Projects, Settings().startTab)
+        assertEquals(StartTab.Projects, StartTab.parse(null))
+        assertEquals(StartTab.Projects, StartTab.parse("Notes"))
+        assertEquals(StartTab.Sessions, StartTab.parse("Sessions"))
+        assertEquals(StartTab.Issues, StartTab.parse("Issues"))
+    }
 }

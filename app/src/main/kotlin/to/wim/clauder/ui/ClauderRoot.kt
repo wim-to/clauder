@@ -38,10 +38,10 @@ import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.settings.Settings
+import to.wim.clauder.settings.StartTab
 import to.wim.clauder.shortcuts.AppLaunch
 import to.wim.clauder.ui.claudeai.ClaudeAiLoginScreen
-import to.wim.clauder.ui.notes.NoteScreen
-import to.wim.clauder.ui.notes.NotesScreen
+import to.wim.clauder.ui.issues.IssuesScreen
 import to.wim.clauder.ui.projects.ProjectScreen
 import to.wim.clauder.ui.projects.ProjectsScreen
 import to.wim.clauder.ui.settings.SettingsScreen
@@ -49,30 +49,38 @@ import to.wim.clauder.ui.tasks.TasksScreen
 import to.wim.clauder.ui.tasks.ThreadScreen
 import to.wim.clauder.ui.theme.rememberReducedMotion
 
-/** The three top-level destinations in the navigation bar; Projects opens first. */
+/** The three top-level destinations in the navigation bar; the app opens on the one picked in Settings. */
 private enum class Tab(@StringRes val label: Int, @DrawableRes val selected: Int, @DrawableRes val unselected: Int) {
     Projects(R.string.nav_projects, R.drawable.ic_folder, R.drawable.ic_folder_outlined),
     Sessions(R.string.nav_sessions, R.drawable.ic_sessions, R.drawable.ic_sessions_outlined),
-    Notes(R.string.nav_notes, R.drawable.ic_notes, R.drawable.ic_notes_outlined),
+    Issues(R.string.nav_issues, R.drawable.ic_issues, R.drawable.ic_issues_outlined),
+    ;
+
+    companion object {
+        fun of(start: StartTab): Tab = when (start) {
+            StartTab.Projects -> Projects
+            StartTab.Sessions -> Sessions
+            StartTab.Issues -> Issues
+        }
+    }
 }
 
 /**
- * Projects, Sessions and Notes in a navigation bar at the bottom. Settings (from any top app bar), a
- * thread's details, a project's page, a note and the claude.ai sign-in page are child pages without the bar; a
- * thread or note opened from a project's page goes back to it. Pages change
+ * Projects, Sessions and Issues in a navigation bar at the bottom; the app opens on the tab picked
+ * in Settings, and Back on another tab goes there. Settings (from any top app bar), a thread's
+ * details, a project's page and the claude.ai sign-in page are child pages without the bar; a
+ * thread opened from a project's page goes back to it. Pages change
  * with Material's shared-axis X transition. [launch] is a screen a shortcut or widget button asked
  * for; [onLaunchHandled] clears it once it is open.
  */
 @Composable
 fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLaunch? = null, onLaunchHandled: () -> Unit = {}) {
-    var tab by rememberSaveable { mutableStateOf(Tab.Projects) }
+    val startTab = Tab.of(settings.startTab)
+    var tab by rememberSaveable { mutableStateOf(startTab) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showClaudeAiLogin by rememberSaveable { mutableStateOf(false) }
     var openProject by rememberSaveable { mutableStateOf<String?>(null) }
     var openThread by rememberSaveable { mutableStateOf<String?>(null) }
-    var openNote by rememberSaveable { mutableStateOf<String?>(null) }
-    // The project a new note starts in (the one the Notes chips showed), if any.
-    var newNoteProject by rememberSaveable { mutableStateOf<String?>(null) }
     // A thread the details page asked to resolve: Sessions shows its Undo, then clears this.
     var resolveRequest by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -93,14 +101,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
         val asked = launch ?: return@LaunchedEffect
         showSettings = false
         openThread = null
-        openNote = null
         when (asked) {
-            is AppLaunch.NewNote -> {
-                openProject = null
-                tab = Tab.Notes
-                newNoteProject = asked.projectId
-                openNote = java.util.UUID.randomUUID().toString()
-            }
             AppLaunch.Sessions -> {
                 openProject = null
                 tab = Tab.Sessions
@@ -112,37 +113,28 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
         }
         onLaunchHandled()
     }
-    val newNote: (String?) -> Unit = { project ->
-        newNoteProject = project
-        openNote = java.util.UUID.randomUUID().toString()
-    }
-
     // How deep the shown page is, so the transition knows whether it goes forward or back. A thread
-    // or note opened from a project's page sits on top of it.
+    // opened from a project's page sits on top of it.
     val depth = when {
         showClaudeAiLogin -> 2
-        (openThread != null || openNote != null) && openProject != null -> 2
-        showSettings || openProject != null || openThread != null || openNote != null -> 1
+        openThread != null && openProject != null -> 2
+        showSettings || openProject != null || openThread != null -> 1
         else -> 0
     }
     BackHandler(enabled = depth >= 1 && !showClaudeAiLogin) {
         if (openThread != null) {
             openThread = null
-        } else if (openNote != null) {
-            openNote = null
         } else {
             showSettings = false
             openProject = null
-            openNote = null
         }
     }
-    BackHandler(enabled = depth == 0 && tab != Tab.Projects) { tab = Tab.Projects }
+    BackHandler(enabled = depth == 0 && tab != startTab) { tab = startTab }
 
     val page = when {
         showClaudeAiLogin -> "login"
         showSettings -> "settings"
         openThread != null -> "thread"
-        openNote != null -> "note"
         openProject != null -> "project"
         else -> "tab"
     }
@@ -176,12 +168,10 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                 openProject.orEmpty(),
                 onBack = { openProject = null },
                 onOpenThread = { openThread = it },
-                onOpenNote = { id -> if (id == null) newNote(openProject) else openNote = id },
                 firstReadDone = firstReadDone,
                 resolveRequest = resolveRequest,
                 onResolveHandled = { resolveRequest = null },
             )
-            "note" -> NoteScreen(app, openNote.orEmpty(), newNoteProject, onBack = { openNote = null })
             "thread" -> ThreadScreen(
                 app,
                 openThread.orEmpty(),
@@ -202,8 +192,6 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                 onOpenSettings = { showSettings = true },
                 onOpenProject = { openProject = it },
                 onOpenThread = { openThread = it },
-                onOpenNote = { id -> if (id == null) newNote(null) else openNote = id },
-                onNewNoteIn = { project -> newNote(project) },
                 onSignIn = { showClaudeAiLogin = true },
                 resolveRequest = resolveRequest,
                 onResolveHandled = { resolveRequest = null },
@@ -221,10 +209,6 @@ private fun Tabs(
     onOpenSettings: () -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenThread: (String) -> Unit,
-    /** Opens the note with this id, or a new note for null. */
-    onOpenNote: (id: String?) -> Unit,
-    /** Opens a new note in this project. */
-    onNewNoteIn: (projectId: String) -> Unit,
     onSignIn: () -> Unit,
     resolveRequest: String?,
     onResolveHandled: () -> Unit,
@@ -248,12 +232,17 @@ private fun Tabs(
                     app,
                     firstReadDone,
                     onOpenProject = onOpenProject,
-                    onNewNote = onNewNoteIn,
                     onOpenSettings = onOpenSettings,
                     onSignIn = onSignIn,
                     contentWindowInsets = insets,
                 )
-                Tab.Notes -> NotesScreen(app, onOpenNote = onOpenNote, onOpenSettings = onOpenSettings, contentWindowInsets = insets)
+                Tab.Issues -> IssuesScreen(
+                    app,
+                    firstReadDone,
+                    onOpenSettings = onOpenSettings,
+                    onSignIn = onSignIn,
+                    contentWindowInsets = insets,
+                )
             }
         }
         NavigationBar {

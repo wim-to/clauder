@@ -121,7 +121,7 @@
     <string name="action_test_claude_ai">Testen</string>
     <string name="action_sign_out">Uitloggen</string>
     <string name="sign_out_title">Uitloggen bij claude.ai?</string>
-    <string name="sign_out_body">Clauder vergeet je login en wat het van claude.ai las. Je notities blijven op deze telefoon.</string>
+    <string name="sign_out_body">Clauder vergeet je login en wat het van claude.ai las.</string>
     <string name="claude_ai_testing">Bezig met testen, dat duurt zo’n 20 seconden…</string>
     <string name="claude_ai_unreadable">De login is op deze telefoon niet meer te lezen. Log uit en verbind opnieuw.</string>
     <string name="claude_ai_report_help">Kopieer dit verslag naar de Claude-thread die erom vroeg. Er staan alleen veldnamen, aantallen en statuscodes in.</string>
@@ -172,7 +172,7 @@
     <string name="thread_gone_title">Thread niet gevonden</string>
     <string name="thread_gone_body">Misschien is hij opgelost of gearchiveerd op claude.ai.</string>
     <string name="widget_counts_title">Clauder-status</string>
-    <string name="widget_counts_description">Wat op je wacht en wat bezig is, met een knop Nieuwe notitie</string>
+    <string name="widget_counts_description">Wat op je wacht en wat bezig is</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
     <string name="status_needs_you">Heeft je nodig</string>
     <string name="status_ready_for_review">Klaar voor review</string>
@@ -200,26 +200,8 @@
         <item quantity="one">%d opgelost</item>
         <item quantity="other">%d opgelost</item>
     </plurals>
-    <string name="nav_notes">Notities</string>
-    <string name="notes_new">Nieuwe notitie</string>
-    <string name="project_add_note">Notitie toevoegen aan %1$s</string>
     <string name="project_open">%1$s openen in Claude</string>
-    <string name="notes_loose">Kies een project</string>
-    <string name="notes_empty_title">Nog geen notities</string>
-    <string name="notes_empty_body">Schrijf op wat je later wilt opvolgen. Elke notitie hoort bij een project, waar Claude ze kan lezen.</string>
-    <string name="note_body_hint">Notitie</string>
-    <string name="note_pick_project">Kies een project</string>
-    <string name="note_pick_project_order">Laatst gebruikt eerst</string>
-    <string name="note_project">Project</string>
-    <string name="action_delete">Verwijderen</string>
     <string name="cancel">Annuleren</string>
-    <string name="note_delete_title">Deze notitie verwijderen?</string>
-    <string name="note_loose_hint">Kies een project zodat Claude deze notitie kan lezen.</string>
-    <string name="note_project_hint">Wordt bewaard terwijl je typt. Alle notities van dit project staan in één NOTES.md in de projectbestanden, zodat Claude ze kan lezen.</string>
-    <string name="notes_claude_reads">Claude kan deze lezen in NOTES.md</string>
-    <string name="notes_claude_pending">Claudes kopie bijwerken…</string>
-    <string name="notes_claude_failed">Claudes kopie is niet bijgewerkt: %1$s</string>
-    <string name="notes_claude_signed_out">Log in bij claude.ai zodat Claude deze kan lezen</string>
     <!-- Claude app style (3 Dec 2026) -->
     <string name="time_now">nu</string>
     <string name="time_minutes">%dm</string>
@@ -240,14 +222,7 @@
         <item quantity="other">%d artefacten</item>
     </plurals>
     <string name="thread_open">Thread openen</string>
-    <string name="note_title">Notitie</string>
-    <string name="note_no_projects">Log in bij claude.ai om een project te kiezen.</string>
-    <string name="project_notes_empty">Nog geen notities in dit project</string>
     <string name="widget_nothing">Niets wacht op je</string>
-    <plurals name="project_notes">
-        <item quantity="one">%d notitie</item>
-        <item quantity="other">%d notities</item>
-    </plurals>
     <string name="status_needs_input">Invoer nodig</string>
     <string name="channel_needs_you_description">Een projectthread wacht op je antwoord</string>
     <string name="channel_needs_input_description">Een Code-sessie heeft je invoer nodig</string>
@@ -259,4 +234,9 @@
     <string name="channel_project_chat_description">Claude antwoordde in een projectchat. Geen geluid, tenzij je er een kiest.</string>
     <string name="action_notification_channels">Meldingskanalen</string>
     <string name="notification_channels_body">Elke status heeft een eigen kanaal. Kies het geluid, de trilling en de pop-up voor Heeft je nodig, Invoer nodig, Klaar voor review en Bezig.</string>
+    <string name="nav_issues">Issues</string>
+    <string name="issue_new_in">Nieuwe issue in %1$s</string>
+    <string name="issues_empty_title">Nog geen repository’s</string>
+    <string name="issues_empty_body">De repository van een project verschijnt hier zodra een van zijn threads een pull request opent.</string>
+    <string name="start_tab">Startscherm</string>
 </resources>

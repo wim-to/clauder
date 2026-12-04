@@ -5,9 +5,6 @@ package to.wim.clauder.shortcuts
  * as the action (and project id) of the Intent that starts the main screen.
  */
 sealed interface AppLaunch {
-    /** The note editor for a new note, in [projectId] when given. */
-    data class NewNote(val projectId: String? = null) : AppLaunch
-
     /** The Sessions tab. */
     data object Sessions : AppLaunch
 
@@ -15,7 +12,6 @@ sealed interface AppLaunch {
     data class Project(val projectId: String) : AppLaunch
 
     companion object {
-        const val ACTION_NEW_NOTE = "to.wim.clauder.action.NEW_NOTE"
         const val ACTION_SESSIONS = "to.wim.clauder.action.SESSIONS"
         const val ACTION_PROJECT = "to.wim.clauder.action.PROJECT"
         const val EXTRA_PROJECT = "project_id"
@@ -24,7 +20,6 @@ sealed interface AppLaunch {
         fun parse(action: String?, projectId: String?): AppLaunch? {
             val project = projectId?.takeIf { it.isNotBlank() }
             return when (action) {
-                ACTION_NEW_NOTE -> NewNote(project)
                 ACTION_SESSIONS -> Sessions
                 ACTION_PROJECT -> project?.let { Project(it) }
                 else -> null
@@ -37,12 +32,13 @@ sealed interface AppLaunch {
 object ShortcutPlan {
     /** Every id Clauder uses starts with this, so shortcuts pinned by older versions can be told apart. */
     const val PREFIX = "v2."
-    const val NEW_NOTE = PREFIX + "new_note"
+    /** New note, which notes took with them. */
+    private const val NEW_NOTE = PREFIX + "new_note"
     const val SESSIONS = PREFIX + "sessions"
     private const val PROJECT = PREFIX + "project."
 
-    /** Launchers show about four shortcuts: New note, Sessions and the two latest projects. */
-    const val MAX_PROJECTS = 2
+    /** Launchers show about four shortcuts: Sessions and the latest projects. */
+    const val MAX_PROJECTS = 3
 
     data class ProjectShortcut(val id: String, val projectId: String, val name: String)
 
@@ -51,7 +47,6 @@ object ShortcutPlan {
 
     /** The shortcut that leads to [launch], so the launcher can learn which ones get used. */
     fun idOf(launch: AppLaunch): String = when (launch) {
-        is AppLaunch.NewNote -> NEW_NOTE
         AppLaunch.Sessions -> SESSIONS
         is AppLaunch.Project -> PROJECT + launch.projectId
     }
@@ -64,5 +59,5 @@ object ShortcutPlan {
             .map { ProjectShortcut(PROJECT + it.id, it.id, it.name) }
 
     /** Pinned shortcuts from older versions, which pointed at screens that are gone. */
-    fun retired(pinnedIds: List<String>): List<String> = pinnedIds.filterNot { it.startsWith(PREFIX) }
+    fun retired(pinnedIds: List<String>): List<String> = pinnedIds.filter { !it.startsWith(PREFIX) || it == NEW_NOTE }
 }

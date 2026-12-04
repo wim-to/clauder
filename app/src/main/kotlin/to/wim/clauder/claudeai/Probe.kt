@@ -27,14 +27,6 @@ interface ClaudeAiCalls {
     suspend fun post(path: String, json: String): CallResult = CallResult(error = "unsupported")
 
     /**
-     * Stores [bytes] in claude.ai's file store, as the Claude app's uploads do: a multipart POST to
-     * [path] signed with the short-lived [token] that files:beginUpload gave, with [params] (JSON) as
-     * the first part and the file as the second.
-     */
-    suspend fun createFile(path: String, token: String, params: String, fileName: String, mediaType: String, bytes: ByteArray): CallResult =
-        CallResult(error = "unsupported")
-
-    /**
      * Keeps the event stream at [path] open until it ends or the call is cancelled: [onOpen] once
      * it answers, then [onEvent] with each event's name (see [LiveStreams.eventName]).
      */

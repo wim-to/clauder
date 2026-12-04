@@ -31,11 +31,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
   checklist, to-dos, question and its options, reply start, link, model and pause are saved there too, the same way,
   and so are the outputs' links and the pull requests. Nothing of it is sent anywhere.
-  Every note on the **Notes** tab belongs to a project, and Clauder writes that project's notes
-  (their text and when each changed) to a file named `NOTES.md` in the project's files on
-  claude.ai, so Claude can read them in that project's threads. A file with that name that was
-  already in the project's files is replaced. It rewrites the file a few seconds
-  after you change, move or delete a note there. An old note that has no project yet is not sent.
+  The **Issues** tab only links to GitHub: tapping a repository or New issue opens github.com
+  (or the GitHub app) with that repository's address. Clauder sends nothing to GitHub itself.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
   id and project id, nothing else), the same as Resolve in the Claude app. When you open a thread or session
   that claude.ai says is unread, it asks claude.ai to mark it read (for a project thread its id, its project id and the
@@ -68,17 +65,18 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 
 ## Stored on the phone
 
-Your notes, theme and notification choices are included in Android's own backup (to your Google
+Your theme, notification and start screen choices are included in Android's own backup (to your Google
 account, if you turned that on) and in a transfer to a new phone. The sessions you muted stay on
 this phone only. So does the claude.ai sign-in, encrypted with a key that never leaves this
 phone's Android Keystore; the sign-in page's own cookies are cleared once it is copied. When
 claude.ai no longer accepts that sign-in, Clauder notes that on this phone, asks you to sign in
 again and stops reading claude.ai until you do. Which
 threads last made a sound, and when, also stays on this phone only (so a thread doesn't alert twice
-for the same thing); signing out deletes it. Which notes file each project last got stays on this
-phone only too. Earlier
-versions also kept a Worker address and token, a Firebase token and the sessions the Worker sent;
-this version deletes them from the phone the first time it starts.
+for the same thing); signing out deletes it. Earlier
+versions also kept a Worker address and token, a Firebase token and the sessions the Worker sent,
+and notes (with which notes file each project last got); this version deletes them from the phone
+the first time it starts. The `NOTES.md` files earlier versions wrote to your projects' files on
+claude.ai stay there until you delete them.
 
 ## Deleting your data
 

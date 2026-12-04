@@ -6,9 +6,7 @@ import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -22,12 +20,10 @@ import to.wim.clauder.claudeai.ClaudeAiLogin
 import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.LiveFollow
 import to.wim.clauder.claudeai.LiveSyncService
-import to.wim.clauder.claudeai.NotesUpload
 import to.wim.clauder.claudeai.ProjectChat
 import to.wim.clauder.claudeai.PullRequests
 import to.wim.clauder.claudeai.RemoteSnapshot
 import to.wim.clauder.claudeai.RemoteThreads
-import to.wim.clauder.notes.NotesSync
 import to.wim.clauder.settings.SettingsStore
 import to.wim.clauder.shortcuts.AppShortcuts
 import to.wim.clauder.tasks.AlertLedger
@@ -48,6 +44,7 @@ class ClauderApp : Application() {
         LiveSyncService.createChannel(this)
         // Clauder no longer has a Worker: forget its address, token and the sessions it sent.
         scope.launch { store.forgetWorker() }
+        scope.launch { store.forgetNotes() }
         scope.launch {
             ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
             if (claudeAiLogin.isConnected.first() && !claudeAiLogin.needsSignIn.first()) ClaudeAiJob.schedule(this@ClauderApp)
@@ -60,12 +57,6 @@ class ClauderApp : Application() {
                 .collect { Widgets.updateTasks(this@ClauderApp) }
         }
         scope.launch { updateShortcuts() }
-        // Claude reads each project's notes from a file in its project files: keep it up to date,
-        // a moment after the typing stops (and once at start, to catch up on a failed upload).
-        scope.launch {
-            @OptIn(FlowPreview::class)
-            store.notes.debounce(NOTES_UPLOAD_DELAY_MS).collect { uploadNotes() }
-        }
         // Switching to or from the summary, or turning the waiting alerts on or off, redraws them all.
         scope.launch {
             store.settings.map { it.notify }
@@ -107,26 +98,6 @@ class ClauderApp : Application() {
         claudeAiLogin.saveSnapshot(snapshot)
         Widgets.updateTasks(this)
         return true
-    }
-
-    private val notesUploading = Mutex()
-
-    /**
-     * Uploads the notes file of every project whose notes changed since its last upload, when
-     * signed in to claude.ai. A failure is kept per project and shown on the Notes tab; the next
-     * change or app start tries again.
-     */
-    suspend fun uploadNotes() = notesUploading.withLock {
-        val sessionKey = claudeAiLogin.sessionKey() ?: return@withLock
-        val snapshot = ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first()
-        val names = snapshot?.projects.orEmpty().associate { it.id to it.name }
-        val uploads = NotesSync.plan(store.notes.first(), names, store.notesSync.first())
-        if (uploads.isEmpty()) return@withLock
-        val calls = ClaudeAiClient(sessionKey).apply { organization = claudeAiLogin.organization() ?: snapshot?.organization }
-        uploads.forEach { upload ->
-            val outcome = NotesUpload.upload(calls, upload.projectId, upload.text)
-            store.updateNotesSync { NotesSync.after(it, upload, outcome.ok, outcome.problem, System.currentTimeMillis()) }
-        }
     }
 
     /**
@@ -269,7 +240,4 @@ class ClauderApp : Application() {
         AppShortcuts.update(this, ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first())
     }
 
-    private companion object {
-        const val NOTES_UPLOAD_DELAY_MS = 3_000L
-    }
 }

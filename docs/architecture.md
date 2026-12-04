@@ -263,7 +263,7 @@ push service.
   read until the person signs in again (a new sign-in clears the flag and starts from nothing) or
   signs out, except a Refresh they tap themselves: if claude.ai answers that, the flag goes and the
   background reads start again. Notifications, the widget and the tile keep what was last read.
-- **Sign out** (Settings) asks first: it drops the sign-in and what was read with it. It waits for a read that is still running, then also clears the notifications, the widget and the tile (`ClauderApp.signOutClaudeAi`). The two project shortcuts on the app icon go too. Nothing read from claude.ai is saved while signed out (`ClaudeAiLogin.editWhileSignedIn`), and a new sign-in starts from nothing (`ClaudeAiLogin.save`), so one account's threads never show under another. Notes stay (the dialog says so); a new note starts in a project the signed-in account lists (`Notes.startProject`).
+- **Sign out** (Settings) asks first: it drops the sign-in and what was read with it. It waits for a read that is still running, then also clears the notifications, the widget and the tile (`ClauderApp.signOutClaudeAi`). The project shortcuts on the app icon go too. Nothing read from claude.ai is saved while signed out (`ClaudeAiLogin.editWhileSignedIn`), and a new sign-in starts from nothing (`ClaudeAiLogin.save`), so one account's threads never show under another.
 - **Refresh:** the Sessions, Projects and project page headers and the widget header have a refresh button
   (pull-to-refresh still works on Sessions). They all go through `claudeai/ClaudeAiRefresh`, which
   reads claude.ai now and shows a spinner while it runs; the widget's button is
@@ -272,15 +272,14 @@ push service.
   Settings opens, and opens Clauder when tapped. Settings offers to add it on Android 13 and later.
 - **Widgets (Glance):** `widget/TasksWidget` shows the Sessions screen's Waiting on you, Working
   and Ready for review sections (`SessionsLayout`), under a bold serif header with the same summary
-  line as the tile, a round New note button and a round refresh button. Failed, idle and resolved
+  line as the tile and a round refresh button. Failed, idle and resolved
   threads stay in the app (only "No sessions right now" when nothing is left). Each section is its
   label and one group of tiles (`TileGroup` in `widget/WidgetParts`: 20dp outer corners, 4dp
   between tiles, 2dp gaps), one tile per thread: its status ring, bold serif title, what Claude
   asks (or the step it is on and "Step x of y") and "project · time". `widget/CountsWidget` is a
   slim status widget (4×1, down to 2×1, `SizeMode.Responsive`): one group of tiles side by side,
   for Waiting on you (needs you, so on the accent's container), Working and Ready for review, each
-  with its ring, its number in the serif face and its words when there is room, then a round New
-  note button. `tasks/CountsBar` works out which counts fit the width and which get their words. A
+  with its ring, its number in the serif face and its words when there is room. `tasks/CountsBar` works out which counts fit the width and which get their words. A
   tile opens Sessions. The colours come from the wallpaper (`widget/WidgetColors`,
   `res/values/colors.xml`), not from the app's theme or its Dynamic color setting. A status ring is
   one white picture per colour role (`tasks/RingTone`, `widget/RingBitmap.layer`) that the launcher
@@ -328,46 +327,36 @@ push service.
   Claude app's own request types (`MarkChannelThreadReadRequest`, `MarkSessionReadRequest`). Both screens share
   `rememberRowActions`; a project page row is `ProjectOverview.Thread.row`, so idle threads can be
   resolved there too.
-- **App shortcuts:** a long press on the app icon offers New note, Sessions and the two projects
+- **App shortcuts:** a long press on the app icon offers Sessions and the three projects
   that changed last (`shortcuts/AppShortcuts`, dynamic shortcuts with ids starting `v2.`, picked by
   `shortcuts/ShortcutPlan`). They open Clauder's own screens, never the Claude app: each is an
   Intent to `MainActivity` with an action from `shortcuts/AppLaunch`, which `ClauderRoot` opens and
   then clears. The widget buttons use the same intents. The list is set at start and after a read
   whose latest projects changed (launchers limit how often it may change). Shortcuts pinned by
-  versions before 22 Nov 2026 (ids without `v2.`) are greyed out, since only the launcher can
-  remove them.
+  versions before 22 Nov 2026 (ids without `v2.`) and a pinned New note (`v2.new_note`, gone
+  with notes) are greyed out, since only the launcher can remove them.
 - **Old Worker data:** earlier versions used a Worker and push messages. On start,
   `SettingsStore.forgetWorker()` deletes what they left: `worker_url`, `token`,
   `registered_fcm_token` and `sessions_cache`.
-- **Stored data:** theme, Dynamic color and the two notification settings in `backed_up_settings`;
+- **Stored data:** theme, Dynamic color, the two notification settings and the start screen
+  (`start_tab`) in `backed_up_settings`;
   muted sessions in `device_state` (not backed up); the encrypted claude.ai sign-in, the last read,
   the organization and the project chat marks in `claude_ai_login` (not backed up). See
   `settings/SettingsStore.kt` and `claudeai/ClaudeAiLogin.kt`.
 
-## Notes
-The Notes tab keeps things to follow up on later. A note is plain text (no title) and belongs to a
-claude.ai project; the tab shows one section per project, and a project's page has a Notes tab. The
-Projects list has an add-note button on every row; the note page starts with a project field above
-the sheet that opens a bottom sheet of projects, last used first (a new note starts in the project
-it was started from, else that of the newest note). Notes saved before projects were required show last, under "Pick a
-project", until they are moved; notes saved with a title and a body are read as one text.
+## Issues
+The Issues tab replaced Notes (4 Dec 2026, Wim's choice): things to follow up on later go in the
+project's GitHub issues, which Claude can read too. Clauder only links there; it doesn't read or
+write issues itself.
 
-- **Stored** in `backed_up_settings` (key `notes`, one JSON list, `notes/Notes`), since they are
-  the user's own writing. A note emptied out is removed.
-- **Claude reads them** from one file per project, `NOTES.md` in the project's files
-  (`/mnt/project-files/NOTES.md` in a thread), one section per note, newest first, under a heading
-  with the time it last changed (phone's time zone) and the start of its id, such as
-  `## 2026-12-03 14:02 · 3f9a2c`. The app is the source: hand edits to the file are overwritten,
-  not read back (Wim's choice, 2026-12-03). `notes/NotesFile` writes the Markdown; a note
-  without a project never leaves the phone. `ClauderApp.uploadNotes` runs 3 seconds after the notes stop changing
-  (and once at start): `notes/NotesSync.plan` lists the projects whose file text differs from the
-  last upload (a project whose last note went away gets a file saying there are none), and
-  `claudeai/NotesUpload` writes each one the way the Claude app's Files page does: `files:beginUpload`
-  `{"count":1}`, the file store's `createFile` (multipart `params` + file, Bearer `filestore_jwt`),
-  then `files:write` `{"files":[{"path","staged_upload_path"}]}`. The shapes come from the Claude
-  app's code (claude-1.261120.19); the name of the file part (`file`) is a guess.
-- **Upload state** (fingerprint, time, last problem per project) is kept on this phone only
-  (`device_state`, key `notes_sync`); the Notes tab shows it under each project's name.
+- **Where the repositories come from:** the pull requests a project's threads opened, as Clauder
+  already reads them (`tasks/GitHubIssues`): each repository once, the newest thread's first,
+  ignoring case. A project whose threads never opened a pull request has no repository yet.
+- **Links:** `https://github.com/<owner>/<repo>/issues` for the list and `…/issues/new` for a new
+  issue, opened with `ClaudeApp.openAny` (the GitHub app or the browser).
+- **Old notes:** on start, `SettingsStore.forgetNotes()` removes the `notes` key (backed up) and
+  `notes_sync` (this phone). The `NOTES.md` files earlier versions wrote to project files stay
+  there; Clauder no longer writes to project files.
 
 ## Structure
 ```
@@ -394,10 +383,11 @@ scripts/                   Release helpers (Python/Java) and the emulator tests
 - **UI state**: small screens use `rememberSaveable`. When a screen gets real logic or data,
   add a `ViewModel` (`androidx.lifecycle:lifecycle-viewmodel-compose`) that exposes a
   `StateFlow<UiState>` and calls into the plain-Kotlin logic. Record it in `decisions.md`.
-- **Navigation**: three top-level destinations in a bottom `NavigationBar`, Projects (opens first),
-  Sessions and Notes (`ui/ClauderRoot.kt`, a saved tab). Settings, the claude.ai sign-in, a project's thread list
-  and a note are child pages with a back arrow and no navigation bar (saved flags and `BackHandler`; Back on
-  Sessions or Notes returns to Projects; a thread or note opened from a project's page goes back to it). Pages change with Material's shared-axis X transition, instantly
+- **Navigation**: three top-level destinations in a bottom `NavigationBar`, Projects, Sessions and
+  Issues (`ui/ClauderRoot.kt`, a saved tab); the app opens on the start screen picked in Settings
+  (`settings/StartTab`, Projects at first). Settings, the claude.ai sign-in and a project's thread list
+  are child pages with a back arrow and no navigation bar (saved flags and `BackHandler`; Back on
+  another tab returns to the start screen; a thread opened from a project's page goes back to it). Pages change with Material's shared-axis X transition, instantly
   when animations are off. With more screens, use Navigation Compose.
 - **Persistence**: Jetpack DataStore (version already in the catalog). Wrap it behind a small
   repository interface so logic tests can use a fake. Decide per value whether it is backed up

@@ -116,7 +116,6 @@ object ClaudeAi {
         fun threadOutputs(channelId: String, threadId: String) =
             "v1/code/channels/${encode(channelId)}/threads/${encode(threadId)}/outputs"
 
-        /** POST archives a Code session, as the Claude app's Archive does. */
         /** One thread with its newest replies, to find the message a read mark goes up to. */
         fun threadMessages(channelId: String, threadId: String, limit: Int = 50) =
             "v1/code/channels/${encode(channelId)}/threads/${encode(threadId)}?limit=$limit"
@@ -127,17 +126,7 @@ object ClaudeAi {
         /** Marks a plain session read, as the Claude app does when a session is opened (see [ReadMarks]). */
         fun markSessionRead(sessionId: String) = "v1/code/sessions/${encode(sessionId)}/mark_read"
 
-        /**
-         * A project's files, as the Claude app's Files page writes them: beginUpload hands out a
-         * place to stage a file, the file store takes the bytes, and files:write moves the staged
-         * file to its path (see [NotesUpload]).
-         */
-        fun beginFileUpload(channelId: String) = "v1/code/channels/${encode(channelId)}/files:beginUpload"
-        fun writeFiles(channelId: String) = "v1/code/channels/${encode(channelId)}/files:write"
-
-        /** Where the bytes of a staged file go, with the token beginUpload gave. */
-        const val CREATE_FILE = "v1/filestore/fs/createFile"
-
+        /** POST archives a Code session, as the Claude app's Archive does. */
         fun archiveSession(sessionId: String) = "v1/code/sessions/${encode(sessionId)}/archive"
 
         private fun encode(id: String) = URLEncoder.encode(id, "UTF-8")

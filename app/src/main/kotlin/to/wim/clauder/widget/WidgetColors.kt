@@ -29,10 +29,8 @@ object WidgetPalette {
     /** A tile: system_accent2_100, dark system_accent2_700. */
     val tile = R.color.widget_tile
 
-    /** The tile of what waits on you (system_accent1_100, dark system_accent1_700) and the round
-     * New note button (system_accent2_200, dark system_accent2_600); [text] goes on both. */
+    /** The tile of what waits on you (system_accent1_100, dark system_accent1_700); [text] goes on it. */
     val urgent = R.color.widget_urgent
-    val button = R.color.widget_button
 
     /** Text: system_neutral1_900, dark system_neutral1_100. */
     val text: ColorProvider
