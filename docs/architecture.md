@@ -190,7 +190,8 @@ push service.
   (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped
   away or after a working spell never sounds by itself.
 - **Screens:** Sessions (`ui/tasks/TasksScreen`), a thread's details (`ui/tasks/ThreadScreen`) and
-  Settings (claude.ai sign-in, notifications, appearance), with the claude.ai sign-in page as a
+  Settings (claude.ai sign-in, notifications, appearance; one page of grouped tiles built from
+  `ui/theme/SettingsKit.kt` and `ui/theme/Tiles.kt`), with the claude.ai sign-in page as a
   child of Settings. Sessions, Projects and a project's page follow the Claude app's look
   (`ui/theme/Sheet.kt`): a large serif title with round icon buttons on `surfaceContainer`, and the
   content on a `surface` sheet with 28dp top corners under it; the title shrinks to one line while

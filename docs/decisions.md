@@ -2,6 +2,25 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-04: Grouped look for Settings and boxed rows
+
+Wim liked the look of another app of his (grouped rounded tiles, bold titles) and asked for it
+here, with Clauder keeping its own colours, serif titles and icon. Settings rows now sit on tiles
+in `surfaceContainer` with 20dp outer and 4dp inner corners and 2dp gaps, under labels in the
+primary colour; the Settings title is large and semi-bold, its Back arrow sits in a round container
+and switches show a check when on. Screen titles elsewhere (top bars, empty states) are semi-bold
+too. Settings stays one page: three short sections don't need a list of sub-pages, which would
+only add taps. No setting was added, removed or renamed. Outside Settings only the cheap matches
+were made: the Working panel on Sessions, the loading placeholders and the boxes on a thread's
+page went from 24dp to 20dp corners, the first two also from `surfaceContainerLow` to
+`surfaceContainer`, and the rows under "From this thread" on a thread's page became a group of tiles. The Claude-style
+header and sheet of Sessions, Projects and Notes stay as they are. The widgets keep
+`surfaceContainerLow`: their terracotta text has a contrast of 4.49:1 on `surfaceContainer`, just
+under the 4.5:1 it needs. In the app no terracotta text sits on a tile, only icons (which need
+3:1); outlined buttons on a tile have a dark label for the same reason. No new library, only stable Material 3 components. Details are in `docs/design.md`.
+Rejected: a settings home page with sub-pages (too few settings), and the experimental Material 3
+Expressive list components (the same look is possible with stable ones).
+
 ## 2026-12-04: No shared DESIGN.md; this app's decisions stay in this app
 
 `DESIGN.md` was a copy of design rules shared with the sibling apps, and choices made while

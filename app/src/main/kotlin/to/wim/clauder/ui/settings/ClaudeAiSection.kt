@@ -6,17 +6,13 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -38,6 +34,11 @@ import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAiClient
 import to.wim.clauder.claudeai.Probe
+import to.wim.clauder.ui.theme.ExpandableSetting
+import to.wim.clauder.ui.theme.SettingItem
+import to.wim.clauder.ui.theme.SettingsBlock
+import to.wim.clauder.ui.theme.SettingsSection
+import to.wim.clauder.ui.theme.TileItem
 
 /** Sign in to claude.ai, let Clauder run in the background, test the connection, and sign out. */
 @Composable
@@ -50,18 +51,18 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
     SettingsSection(stringResource(R.string.section_claude_ai)) {
         if (connected == null) return@SettingsSection
         if (connected == true) {
-            ListItem(
-                leadingContent = {
+            TileItem(
+                title = stringResource(R.string.claude_ai_connected),
+                summary = stringResource(R.string.claude_ai_sync_note),
+                leading = {
                     Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 },
-                headlineContent = { Text(stringResource(R.string.claude_ai_connected)) },
-                supportingContent = { Text(stringResource(R.string.claude_ai_sync_note)) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
             )
             BatteryRow(resumes)
             DiagnosticsSetting(app)
             SettingItem(
                 title = stringResource(R.string.action_sign_out),
+                summary = null,
                 onClick = { confirmSignOut = true },
             )
         } else {
@@ -71,13 +72,11 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.claude_ai_warning),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(12.dp))
                 Button(onClick = onConnect) { Text(stringResource(R.string.action_sign_in)) }
             }
         }
@@ -114,35 +113,35 @@ private fun DiagnosticsSetting(app: ClauderApp) {
     var report by remember { mutableStateOf<String?>(null) }
     var unreadable by remember { mutableStateOf(false) }
     ExpandableSetting(
+        key = "diagnostics",
         title = stringResource(R.string.diagnostics_title),
         summary = stringResource(R.string.diagnostics_summary),
     ) {
-        SettingsBlock {
-            OutlinedButton(
-                onClick = {
-                    scope.launch {
-                        testing = true
-                        report = null
-                        val key = app.claudeAiLogin.sessionKey()
-                        unreadable = key == null
-                        if (key != null) report = Probe.run(ClaudeAiClient(key), app.claudeAiLogin.organization())
-                        testing = false
-                    }
-                },
-                enabled = !testing,
-            ) {
-                if (testing) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        OutlinedButton(
+            onClick = {
+                scope.launch {
+                    testing = true
+                    report = null
+                    val key = app.claudeAiLogin.sessionKey()
+                    unreadable = key == null
+                    if (key != null) report = Probe.run(ClaudeAiClient(key), app.claudeAiLogin.organization())
+                    testing = false
                 }
-                Text(stringResource(R.string.action_test_claude_ai))
+            },
+            enabled = !testing,
+            colors = onTileButtonColors(),
+        ) {
+            if (testing) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             }
-            if (testing) Hint(stringResource(R.string.claude_ai_testing))
-            if (unreadable) Hint(stringResource(R.string.claude_ai_unreadable), isError = true)
-            report?.let {
-                Hint(stringResource(R.string.claude_ai_report_help))
-                CopyBlock(it, maxLines = 20)
-            }
+            Text(stringResource(R.string.action_test_claude_ai))
+        }
+        if (testing) Hint(stringResource(R.string.claude_ai_testing))
+        if (unreadable) Hint(stringResource(R.string.claude_ai_unreadable), isError = true)
+        report?.let {
+            Hint(stringResource(R.string.claude_ai_report_help))
+            CopyBlock(it, maxLines = 20)
         }
     }
 }
@@ -153,7 +152,6 @@ private fun Hint(text: String, isError: Boolean = false) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 8.dp),
     )
 }
 
@@ -171,7 +169,7 @@ private fun BatteryRow(resumes: Int) {
     SettingItem(
         title = stringResource(R.string.battery_title),
         summary = stringResource(R.string.battery_row_summary),
-        trailing = R.drawable.ic_open_in_new,
+        trailing = { OpensElsewhereIcon() },
         onClick = {
             // Android's own "Let app always run in background?" popup.
             val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", context.packageName, null))
