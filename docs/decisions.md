@@ -948,3 +948,13 @@ The two alert channels of the entry above ("Waiting on you" and "Updates") and t
 are replaced by Needs you, Needs input, Ready for review and Working, plus All sessions (summary),
 Project chat, Pull requests and Live connection. Needs-action still looks different from FYI (tint,
 title, Answer button).
+
+## 2026-12-04: No unread state in Clauder; opening a thread marks it read
+
+Wim asked to remove unread statuses from everything. The unread dot (thread rows, the details page,
+project rows), the bold title of unread rows, the dot in the Tasks widget and the Mark as read
+buttons (row, selection bar, details page) are gone. Instead, opening a thread's details page marks
+it read on claude.ai with the same `mark_read` calls the Claude app sends when a thread is opened,
+so nothing stays unread there either. `has_unread` is still read: it decides whether that call is
+needed, keeps the thread list fresh when a thread is read in the Claude app, and still lets a
+project chat alert go away once the chat is read.

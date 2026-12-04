@@ -18,22 +18,29 @@ class RowActionsTest {
     }
 
     @Test
-    fun `an unread row also offers mark as read`() {
-        assertEquals(listOf(RowAction.MarkRead, RowAction.Resolve), RowActions.buttons(row(unread = true)))
+    fun `an unread row offers no mark as read`() {
+        assertEquals(listOf(RowAction.Resolve), RowActions.buttons(row(unread = true)))
+        assertEquals(emptyList<RowAction>(), RowActions.buttons(row(state = SessionState.Done, unread = true)))
     }
 
     @Test
-    fun `a finished row can't be resolved again but can be marked read`() {
+    fun `a finished row can't be resolved again`() {
         assertEquals(emptyList<RowAction>(), RowActions.buttons(row(state = SessionState.Done)))
         assertEquals(emptyList<RowAction>(), RowActions.buttons(row(state = SessionState.Ended)))
-        assertEquals(listOf(RowAction.MarkRead), RowActions.buttons(row(state = SessionState.Done, unread = true)))
+    }
+
+    @Test
+    fun `opening an unread thread marks it read, a read or missing one doesn't`() {
+        assertTrue(RowActions.marksReadOnOpen(row(unread = true)))
+        assertTrue(RowActions.marksReadOnOpen(row(state = SessionState.Done, unread = true)))
+        assertFalse(RowActions.marksReadOnOpen(row()))
+        assertFalse(RowActions.marksReadOnOpen(null))
     }
 
     @Test
     fun `a selection acts only on the rows the action fits`() {
         val lists = listOf(row("a", unread = true), row("b"), row("c", SessionState.Done, unread = true), row("d"))
         val selected = setOf("a", "b", "c")
-        assertEquals(listOf("a", "c"), RowActions.targets(lists, selected, RowAction.MarkRead).map { it.key })
         assertEquals(listOf("a", "b"), RowActions.targets(lists, selected, RowAction.Resolve).map { it.key })
     }
 

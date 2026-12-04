@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -117,18 +116,6 @@ internal fun activityLine(list: TaskList, nowMillis: Long): String? {
         list.doing?.takeIf { list.state == SessionState.Running }?.let { TaskNotifier.activityText(context, it) },
         list.work?.takeIf { list.state != SessionState.Running }?.let { TaskNotifier.receiptText(context, it) },
     ).joinToString(" · ").ifEmpty { null }
-}
-
-/** claude.ai's "not read yet": a small dot in the primary colour after the title. */
-@Composable
-internal fun UnreadDot(modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.unread_marker)
-    Box(
-        modifier
-            .size(8.dp)
-            .background(MaterialTheme.colorScheme.primary, CircleShape)
-            .semantics { contentDescription = label },
-    )
 }
 
 /** Claude Code's own tasks under a project thread's steps, folded away by default. */

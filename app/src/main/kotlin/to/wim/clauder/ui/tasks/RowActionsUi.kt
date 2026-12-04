@@ -49,17 +49,15 @@ import to.wim.clauder.tasks.TaskList
 
 @StringRes
 internal fun rowActionLabel(action: RowAction): Int = when (action) {
-    RowAction.MarkRead -> R.string.action_mark_read
     RowAction.Resolve -> R.string.action_resolve
 }
 
 @DrawableRes
 internal fun rowActionIcon(action: RowAction): Int = when (action) {
-    RowAction.MarkRead -> R.drawable.ic_mark_read
     RowAction.Resolve -> R.drawable.ic_task_alt
 }
 
-/** A row's own buttons: Mark as read while it is unread, Resolve while it isn't finished. */
+/** A row's own buttons: Resolve while it isn't finished. */
 @Composable
 internal fun RowButtons(
     list: TaskList,
@@ -176,7 +174,7 @@ internal fun SelectionTopBar(
             IconButton(onClick = { selection.toggleAll(lists.map { it.key }) }) {
                 Icon(painterResource(R.drawable.ic_select_all), contentDescription = stringResource(R.string.action_select_all))
             }
-            listOf(RowAction.MarkRead, RowAction.Resolve).forEach { action ->
+            listOf(RowAction.Resolve).forEach { action ->
                 val targets = RowActions.targets(lists, selection.selected, action)
                 IconButton(
                     onClick = {
@@ -203,8 +201,7 @@ internal class RowActionHandler(
 
 /**
  * The row actions of a screen that shows its messages in [snackbar], the same on every screen with
- * session or thread rows. Mark as read goes out at once; Resolve waits until its Undo times out,
- * with one Undo for a whole selection.
+ * session or thread rows. Resolve waits until its Undo times out, with one Undo for a whole selection.
  */
 @Composable
 internal fun rememberRowActions(app: ClauderApp, snackbar: SnackbarHostState): RowActionHandler {
@@ -213,14 +210,6 @@ internal fun rememberRowActions(app: ClauderApp, snackbar: SnackbarHostState): R
     val resources = LocalResources.current
     val onBulk: (List<TaskList>, RowAction) -> Unit = { lists, action ->
         if (lists.isNotEmpty()) when (action) {
-            RowAction.MarkRead -> scope.launch {
-                // One after the other: claude.ai has no call for several at once.
-                val failed = lists.count { !app.markRead(it.key) }
-                when {
-                    failed > 0 -> snackbar.showSnackbar(resources.getString(R.string.mark_read_failed))
-                    lists.size > 1 -> snackbar.showSnackbar(resources.getQuantityString(R.plurals.marked_read_count, lists.size, lists.size))
-                }
-            }
             RowAction.Resolve -> scope.launch {
                 val keys = lists.map { it.key }
                 closing = closing + keys

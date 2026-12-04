@@ -52,9 +52,10 @@ push service.
   empty: the decision's question, else the card's) or else the reply's start as its "need"; its
   summary is `status_line`, else the reply; the reply's link becomes the Open button; the model
   shows next to the state; a pause shows as "Paused by a rate limit until 14:30" (a `Doing` of
-  kind `RateLimited`) until the reset. **Unread:** a thread (or plain session) whose `has_unread`
-  (`unread`) is true gets a dot after its title, and a project gets one when it or one of its
-  threads is unread; straight from claude.ai. Clauder calls `mark_read` only when the person taps Mark as read (below), never on its own. A project whose
+  kind `RateLimited`) until the reset. **Unread:** Clauder shows no unread state anywhere (no dot,
+  no bold title, no Mark as read button; since 4 Dec 2026). It still reads `has_unread` (`unread`)
+  so that opening a thread's details page marks it read on claude.ai (below), as the Claude app
+  does. A project whose
   `has_unread` changed, or that has an unread thread, has its thread list read again even when its
   activity marks didn't move (`RemoteThreads.keepsThreads`), because reading a thread in the Claude
   app clears its flag without moving them.
@@ -217,7 +218,7 @@ push service.
   Waiting on you rows sit on `primaryContainer`. Working is one panel on `surfaceContainerLow`
   (24dp corners) with a soft glow in the primary colour drifting behind it (`RunningGlow`,
   `GlowMotion`; still when animations are off). A tap on a row opens its details; the buttons at
-  its end mark it read (while unread), resolve it (while open) and open it in the Claude app.
+  its end resolve it (while open) and open it in the Claude app.
   The details page is a child page with a one-line header: back, the project's icon and name, and
   open in Claude. Then the large ring with the state and time, the serif title and the pull request
   tag; while a decision card is open (claude.ai's `open_decisions`), the question with every option
@@ -226,14 +227,14 @@ push service.
   session's events). Other waits get the "Claude asks" card with Answer; else what it is doing or
   its summary. Then the steps (and Claude Code's tasks, folded), "From this thread" (the pull
   request with its CI and review, the workflow run, the pages it delivered), and the model and
-  usage, with Unmute when muted. Under the title sit Mark as read (marks it read in place) and
+  usage, with Unmute when muted. Opening the page marks the thread read on claude.ai (see Row buttons). Under the title sits
   Resolve, which returns to the page the thread was opened from (Sessions or the project's page)
   and resolves the thread through the same Undo snackbar as a row's Resolve.
 - **Projects tab** (`ui/projects/ProjectsScreen.kt`): one row per claude.ai project from the
   last read (`claudeai/ProjectOverview`), with the icon and colour picked for it in claude.ai (the
   channel's `icon` and `color`, mapped to one of Clauder's shapes and tints by `tasks/ProjectLook`:
   the words of the icon name pick the shape, unknown ones get a folder; a colour name or hex code
-  picks the nearest tint), the serif name with the unread dot, when it last changed, and how many
+  picks the nearest tint), the serif name, when it last changed, and how many
   threads wait for you (in the primary colour), work and are open. Projects with a waiting thread
   come first, then those with a working one, then by latest activity. claude.ai pins projects
   through its protobuf API, not the JSON one Clauder reads, so there are no Pinned/All groups.
@@ -311,21 +312,20 @@ push service.
   session with no thread is set aside on the phone only (`RemoteSnapshot.dismissed`: session id and
   its `last_event_at`), and the resolved thread's sessions are set aside the same way, so neither
   comes back as a waiting row until claude.ai reports a newer event.
-- **Row buttons and selection (Sessions screen and a project's thread list):** each row has Mark
-  as read (only while claude.ai says it is unread) and Resolve (only while it isn't finished)
-  buttons (`tasks/RowActions`, `ui/tasks/RowActionsUi`). A long press starts a selection
+- **Row buttons and selection (Sessions screen and a project's thread list):** each row has a Resolve
+  button (only while it isn't finished) (`tasks/RowActions`, `ui/tasks/RowActionsUi`). A long press starts a selection
   (`tasks/Selection`): checkboxes take the rings' place, a tap selects, a section header (Sessions)
-  selects or clears its section, and the top bar shows the count with Select all, Mark as read and
-  Resolve for the selected rows each fits. Back or the close button ends it. Screen readers get the
+  selects or clears its section, and the top bar shows the count with Select all and Resolve for the
+  selected rows it fits. Back or the close button ends it. Screen readers get the
   buttons as custom actions. Resolve hides the rows and shows one snackbar with Undo; the resolve
   calls (above) go out only when it times out, one per thread, so Undo needs no claude.ai call. The
-  details page's Resolve uses the same Undo. **Mark as read** (`claudeai/ReadMarks`) sends what the
-  Claude app sends when a thread is opened: for a thread, it reads the thread
+  details page's Resolve uses the same Undo. **Marking read** (`claudeai/ReadMarks`): opening a thread's
+  details page while claude.ai says it is unread (`RowActions.marksReadOnOpen`) sends what the
+  Claude app sends when a thread is opened, quietly (a failure is tried again on the next open): for a thread, it reads the thread
   (`channels/{ch}/threads/{t}?limit=50`) for its newest message and posts
   `channels/{ch}/mark_read` with `thread_id` and `last_read_message_id`; for a plain session, it
   reads the newest event and posts `sessions/{id}/mark_read` with `event_id`. The bodies are the
-  Claude app's own request types (`MarkChannelThreadReadRequest`, `MarkSessionReadRequest`). The dot
-  goes at once and the next read confirms it. Both screens share
+  Claude app's own request types (`MarkChannelThreadReadRequest`, `MarkSessionReadRequest`). Both screens share
   `rememberRowActions`; a project page row is `ProjectOverview.Thread.row`, so idle threads can be
   resolved there too.
 - **App shortcuts:** a long press on the app icon offers New note, Sessions and the two projects

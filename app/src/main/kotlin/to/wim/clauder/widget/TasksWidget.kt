@@ -240,7 +240,7 @@ class TasksWidget : GlanceAppWidget() {
     @Composable
     private fun Ring(context: Context, list: TaskList, size: Dp) = RingImage(context, StatusRing.of(list), size, RingTints.themed(context))
 
-    private fun title(list: TaskList) = if (list.unread) list.title + " ●" else list.title
+    private fun title(list: TaskList) = list.title
 
     /** A thread that waits for you, as in the app: ring, serif title, what Claude asks and where. */
     @Composable

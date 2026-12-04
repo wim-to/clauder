@@ -1,24 +1,28 @@
 package to.wim.clauder.tasks
 
 /** What a session row offers on its buttons, on the Thread details page and on a selection. */
-enum class RowAction { MarkRead, Resolve }
+enum class RowAction { Resolve }
 
 object RowActions {
-    /** The buttons of [list]: Mark as read while claude.ai says it is unread, Resolve while it isn't finished. */
+    /** The buttons of [list]: Resolve while it isn't finished. */
     fun buttons(list: TaskList): List<RowAction> = listOfNotNull(
-        RowAction.MarkRead.takeIf { applies(list, it) },
         RowAction.Resolve.takeIf { applies(list, it) },
     )
 
     /** Whether [action] does something for [list]. */
     fun applies(list: TaskList, action: RowAction): Boolean = when (action) {
-        RowAction.MarkRead -> list.unread
         RowAction.Resolve -> !list.isFinished
     }
 
     /** The rows of [lists] among [selected] that [action] does something for, in list order. */
     fun targets(lists: List<TaskList>, selected: Set<String>, action: RowAction): List<TaskList> =
         lists.filter { it.key in selected && applies(it, action) }
+
+    /**
+     * Whether opening [list] in Clauder marks it read on claude.ai, as opening it in the Claude app
+     * does. Clauder shows no unread state, so a thread opened here shouldn't stay unread there.
+     */
+    fun marksReadOnOpen(list: TaskList?): Boolean = list?.unread == true
 
     /** [lists] without the rows being resolved, which hide while their Undo is offered. */
     fun hidden(lists: List<TaskList>, closing: Set<String>): List<TaskList> =

@@ -131,7 +131,6 @@
     <string name="activity_push_failed">git push mislukt</string>
     <string name="activity_rate_limited">Gepauzeerd door een limiet tot %1$s</string>
     <string name="activity_rate_limited_plain">Gepauzeerd door een limiet</string>
-    <string name="unread_marker">Ongelezen</string>
     <string name="model_effort">inspanning %1$s</string>
     <string name="model_plan_mode">Planmodus</string>
     <string name="channel_live">Live verbinding</string>
@@ -190,8 +189,6 @@
         <item quantity="other">%d klaar voor review</item>
     </plurals>
     <string name="action_select">Selecteren</string>
-    <string name="action_mark_read">Markeer gelezen</string>
-    <string name="mark_read_failed">Als gelezen markeren lukte niet. Probeer opnieuw.</string>
     <string name="action_select_all">Alles selecteren</string>
     <string name="action_stop_selecting">Selectie stoppen</string>
     <string name="select_section">Alles selecteren in %1$s</string>
@@ -202,10 +199,6 @@
     <plurals name="resolved_count">
         <item quantity="one">%d opgelost</item>
         <item quantity="other">%d opgelost</item>
-    </plurals>
-    <plurals name="marked_read_count">
-        <item quantity="one">%d als gelezen gemarkeerd</item>
-        <item quantity="other">%d als gelezen gemarkeerd</item>
     </plurals>
     <string name="nav_notes">Notities</string>
     <string name="notes_new">Nieuwe notitie</string>

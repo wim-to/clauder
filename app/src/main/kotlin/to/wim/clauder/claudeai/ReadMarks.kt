@@ -5,9 +5,9 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Mark as read, the way the Claude app does it. Clauder only sends these when the person taps Mark as
- * read: never on its own while reading claude.ai, or `has_unread` would no longer say what the person
- * hasn't seen. The bodies are the Claude app's own request types:
+ * Mark as read, the way the Claude app does it. Clauder sends these when a thread's details page
+ * opens, as the Claude app does when a thread is opened; never while only reading claude.ai in the
+ * background. The bodies are the Claude app's own request types:
  * - a thread: POST channels/{channel}/mark_read with `thread_id` and `last_read_message_id`;
  * - a plain session: POST sessions/{id}/mark_read with `event_id`.
  */

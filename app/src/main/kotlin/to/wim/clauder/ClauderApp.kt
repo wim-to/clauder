@@ -97,8 +97,8 @@ class ClauderApp : Application() {
     }
 
     /**
-     * Mark as read: marks the thread or session behind [key] read on claude.ai, as opening it in the
-     * Claude app does. True when it worked; the unread dot then goes right away.
+     * Marks the thread or session behind [key] read on claude.ai, as opening it in the Claude app
+     * does. True when it worked.
      */
     suspend fun markRead(key: String): Boolean {
         val sessionKey = claudeAiLogin.sessionKey() ?: return false
