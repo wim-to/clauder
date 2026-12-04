@@ -131,14 +131,15 @@ class ClauderApp : Application() {
 
     /**
      * Signs out of claude.ai and removes what was read with it: the stored sign-in and thread list,
-     * the notifications that show thread titles and Claude's questions, and the widget and tile
-     * counts. It waits for a read that is still running, so that read cannot save its result after
-     * the wipe.
+     * the notifications that show thread titles and Claude's questions, the widget and tile
+     * counts, and the project names on the app icon's shortcuts. It waits for a read that is still
+     * running, so that read cannot save its result after the wipe.
      */
     suspend fun signOutClaudeAi() {
         claudeAiSyncing.withLock { claudeAiLogin.clear() }
         stopService(Intent(this, LiveSyncService::class.java))
         NotificationManagerCompat.from(this).cancelAll()
+        AppShortcuts.update(this, null)
         Widgets.updateTasks(this)
         ClauderTileService.refresh(this)
     }

@@ -74,6 +74,17 @@ class NotesTest {
     }
 
     @Test
+    fun `a new note never starts in a project this account doesn't list`() {
+        // Notes kept from another account: their projects are not in this one's list.
+        val projects = listOf(NoteProject("chan_x", "Other"), NoteProject("chan_c", "Clauder"))
+        val newestElsewhere = gone.copy(updatedMillis = 9)
+        assertEquals("chan_c", Notes.startProject(listOf(newestElsewhere, clauder), projects))
+        assertEquals("chan_x", Notes.startProject(listOf(newestElsewhere), projects))
+        // Signed out or not read yet: no list to check against, so the newest note's project stays.
+        assertEquals("chan_gone", Notes.startProject(listOf(newestElsewhere, clauder), emptyList()))
+    }
+
+    @Test
     fun `the file lists a project's notes newest first and says edits there are lost`() {
         val text = NotesFile.markdown("Clauder", listOf(clauderOld, clauder), ZoneOffset.UTC)
         assertTrue(text.startsWith("# Notes for later: Clauder"))

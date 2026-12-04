@@ -479,6 +479,34 @@ class RemoteThreadsTest {
         assertNull(ClaudeAiSync.read(calls, null, now))
     }
 
+    @Test
+    fun `signing out forgets the snapshot and when the last read ran`() = runBlocking {
+        var asked = 0
+        val calls = object : ClaudeAiCalls {
+            override var organization: String? = null
+            override suspend fun get(path: String): CallResult {
+                asked++
+                return CallResult(404, "")
+            }
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        }
+        val now = 1_800_000_000_000L
+        ClaudeAiSync.clear()
+        ClaudeAiSync.restore(RemoteSnapshot(emptyList(), now, GOOD))
+        ClaudeAiSync.refresh(calls, GOOD, now)
+        val first = asked
+        assertTrue(first > 0)
+        // A second read within the minute is skipped.
+        ClaudeAiSync.refresh(calls, GOOD, now + 1_000)
+        assertEquals(first, asked)
+        // After signing out nothing is left, and the next account's first read is not skipped.
+        ClaudeAiSync.clear()
+        assertNull(ClaudeAiSync.snapshot.value)
+        ClaudeAiSync.refresh(calls, null, now + 2_000)
+        assertTrue(asked > first)
+        ClaudeAiSync.clear()
+    }
+
     private companion object {
         const val OLD = "11111111-2222-4333-8444-555555555555"
         const val GOOD = "0b2c6a1e-3f4d-4e5a-9b8c-7d6e5f4a3b2c"
