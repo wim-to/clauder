@@ -8,6 +8,7 @@ import android.webkit.WebStorage
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -39,7 +40,40 @@ class ClaudeAiLogin(context: Context) {
     private val chatsKey = stringPreferencesKey("project_chats")
     private val alertsKey = stringPreferencesKey("alert_marks")
 
+    // Set when claude.ai answered that it no longer accepts this sign-in (see [SignInCheck]).
+    private val refusedKey = booleanPreferencesKey("sign_in_refused")
+
     val isConnected: Flow<Boolean> = store.data.map { it[sealedKey] != null }
+
+    /**
+     * True while a sign-in is stored that claude.ai no longer accepts, or that this phone can no
+     * longer read: the screens then ask to sign in again, and the background reads stop.
+     */
+    val needsSignIn: Flow<Boolean> = store.data.map { it[sealedKey] != null && it[refusedKey] == true }
+
+    /** Notes that the stored sign-in no longer works. True when that is new. */
+    suspend fun markRefused(): Boolean {
+        var marked = false
+        store.edit {
+            if (it[sealedKey] != null && it[refusedKey] != true) {
+                it[refusedKey] = true
+                marked = true
+            }
+        }
+        return marked
+    }
+
+    /** claude.ai answered with this sign-in after all: it works. True when it was marked refused. */
+    suspend fun markAccepted(): Boolean {
+        var cleared = false
+        store.edit {
+            if (it[refusedKey] != null) {
+                it.remove(refusedKey)
+                cleared = true
+            }
+        }
+        return cleared
+    }
 
     /**
      * [organization] is claude.ai's `lastActiveOrg` cookie, when the sign-in page set it. A new
@@ -52,6 +86,7 @@ class ClaudeAiLogin(context: Context) {
         store.edit {
             it[sealedKey] = sealed
             if (organization != null) it[organizationKey] = organization else it.remove(organizationKey)
+            it.remove(refusedKey)
             it.remove(snapshotKey)
             it.remove(chatsKey)
             it.remove(alertsKey)
@@ -107,6 +142,7 @@ class ClaudeAiLogin(context: Context) {
         store.edit {
             it.remove(sealedKey)
             it.remove(organizationKey)
+            it.remove(refusedKey)
             it.remove(snapshotKey)
             it.remove(chatsKey)
             it.remove(alertsKey)

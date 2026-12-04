@@ -46,11 +46,32 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
     val scope = rememberCoroutineScope()
     // Null until the saved sign-in has been read, so the Sign in button doesn't flash by.
     val connected by app.claudeAiLogin.isConnected.collectAsState<Boolean, Boolean?>(initial = null)
+    val needsSignIn by app.claudeAiLogin.needsSignIn.collectAsState(initial = false)
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
 
     SettingsSection(stringResource(R.string.section_claude_ai)) {
         if (connected == null) return@SettingsSection
-        if (connected == true) {
+        if (connected == true && needsSignIn) {
+            // claude.ai no longer accepts the sign-in: say so, and offer to sign in again.
+            SettingsBlock {
+                Text(
+                    stringResource(R.string.sign_in_again_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Text(
+                    stringResource(R.string.sign_in_again_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = onConnect) { Text(stringResource(R.string.action_sign_in_again)) }
+            }
+            SettingItem(
+                title = stringResource(R.string.action_sign_out),
+                summary = null,
+                onClick = { confirmSignOut = true },
+            )
+        } else if (connected == true) {
             TileItem(
                 title = stringResource(R.string.claude_ai_connected),
                 summary = stringResource(R.string.claude_ai_sync_note),

@@ -146,6 +146,9 @@
     <string name="nav_projects">Projekte</string>
     <string name="action_refresh">Aktualisieren</string>
     <string name="action_sign_in">Anmelden</string>
+    <string name="action_sign_in_again">Neu anmelden</string>
+    <string name="sign_in_again_title">claude.ai hat dich abgemeldet</string>
+    <string name="sign_in_again_body">Clauder zeigt, was es zuletzt gelesen hat, und schaut nicht mehr bei claude.ai nach.</string>
     <string name="loading">Wird geladen…</string>
     <string name="projects_empty_title">Noch keine Projekte</string>
     <string name="projects_empty_body">Deine claude.ai-Projekte der letzten Woche erscheinen hier.</string>

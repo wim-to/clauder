@@ -146,6 +146,9 @@
     <string name="nav_projects">Projecten</string>
     <string name="action_refresh">Vernieuwen</string>
     <string name="action_sign_in">Inloggen</string>
+    <string name="action_sign_in_again">Opnieuw inloggen</string>
+    <string name="sign_in_again_title">claude.ai heeft je uitgelogd</string>
+    <string name="sign_in_again_body">Clauder toont wat het laatst las en kijkt niet meer op claude.ai.</string>
     <string name="loading">Laden…</string>
     <string name="projects_empty_title">Nog geen projecten</string>
     <string name="projects_empty_body">Je claude.ai-projecten van de afgelopen week verschijnen hier.</string>

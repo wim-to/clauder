@@ -34,4 +34,19 @@ class LiveFollowTest {
         // claude.ai decides what works: a session it reports as working is followed, however long ago it spoke.
         assertTrue(LiveFollow.shouldFollow(listOf(row("quiet", SessionState.Running, "2026-12-01T20:00:00Z")), now))
     }
+
+    @Test
+    fun `a board that could not be read for a while is not followed live`() {
+        val minute = 60_000L
+        // Read a moment ago, no failures: trusted.
+        assertTrue(LiveFollow.trusted(fetchedAtMillis = now - minute, failedReads = 0, nowMillis = now))
+        // A few failed reads in a row still pass (a tunnel, a lift).
+        assertTrue(LiveFollow.trusted(now - minute, LiveFollow.MAX_FAILED_READS - 1, now))
+        assertFalse(LiveFollow.trusted(now - minute, LiveFollow.MAX_FAILED_READS, now))
+        // What was last read more than an hour ago says nothing about now.
+        assertTrue(LiveFollow.trusted(now - LiveFollow.STALE_MS, 0, now))
+        assertFalse(LiveFollow.trusted(now - LiveFollow.STALE_MS - 1, 0, now))
+        // Nothing read yet.
+        assertFalse(LiveFollow.trusted(null, 0, now))
+    }
 }

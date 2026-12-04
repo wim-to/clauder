@@ -24,7 +24,8 @@ import to.wim.clauder.R
 /**
  * Follows claude.ai live while a session works or waits for you ([LiveFollow]): keeps its event
  * streams open and reads it as soon as a status changes ([LiveStreams]), else every few minutes
- * (every [LiveFollow.POLL_MS] while no stream is open), and stops by itself once nothing is going on.
+ * (every [LiveFollow.POLL_MS] while no stream is open), and stops by itself once nothing is going on,
+ * or once claude.ai couldn't be read for a while or no longer accepts the sign-in ([ClauderApp.liveRows]).
  * Android only lets an app keep reading in the background from a foreground service, which shows a
  * quiet notification on its own channel while it runs. Wim chose this on 2 December 2026.
  */
@@ -50,7 +51,7 @@ class LiveSyncService : Service() {
                     app.syncClaudeAi(minGapMillis = LiveStreams.MIN_GAP_MS - 1_000, followLive = false)
                     val now = System.currentTimeMillis()
                     val sessionKey = app.claudeAiLogin.sessionKey()
-                    val followed = if (sessionKey == null) emptyList() else LiveFollow.followed(app.board(), now)
+                    val followed = app.liveRows(now)
                     if (sessionKey == null || followed.isEmpty()) break
                     getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this@LiveSyncService, followed.size))
                     // Keep claude.ai's event streams open and wait for a status change; read anyway

@@ -85,7 +85,7 @@ internal class RowContext(
 )
 
 /** The rows of [SessionsLayout] in a lazy list. A tap on a section's title folds it
- * ([onToggleSection]); "Show N more" calls [onShowMore]. */
+ * ([onToggleSection]); "Show N more" calls [onShowMore]. [notice] shows above the first row. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ThreadSections(
@@ -94,6 +94,7 @@ internal fun ThreadSections(
     onToggleSection: (SessionsLayout.Section) -> Unit,
     onShowMore: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    notice: (@Composable () -> Unit)? = null,
 ) {
     val now = rememberNow()
     LazyColumn(
@@ -107,6 +108,7 @@ internal fun ThreadSections(
         verticalArrangement = Arrangement.spacedBy(2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (notice != null) item(key = "notice", contentType = "notice") { notice() }
         items(rows, key = SessionsLayout::key, contentType = { it::class.simpleName }) { row ->
             when (row) {
                 is SessionsLayout.Row.Header -> SectionHeader(

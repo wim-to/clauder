@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -99,6 +100,7 @@ fun TasksScreen(
     val selection = rememberRowSelection(shown.map { it.key })
     val muted by app.store.muted.collectAsState(emptySet())
     val claudeAiConnected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
+    val needsSignIn by app.claudeAiLogin.needsSignIn.collectAsState(initial = false)
     val scope = rememberCoroutineScope()
     LaunchedEffect(resolveRequest) {
         val key = resolveRequest ?: return@LaunchedEffect
@@ -124,6 +126,8 @@ fun TasksScreen(
     ) { padding ->
         when {
             !claudeAiConnected -> SignInState(onSignIn)
+            // claude.ai no longer accepts the sign-in and nothing is kept to show.
+            needsSignIn && sessions.isEmpty() -> SignInAgainState(onSignIn)
             else -> PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
@@ -136,6 +140,12 @@ fun TasksScreen(
                         onToggleSection = folds::toggle,
                         onShowMore = folds::showAll,
                         contentPadding = padding,
+                        // What is listed is what was last read: say why, above the rows.
+                        notice = if (needsSignIn) {
+                            { SignInAgainNotice(onSignIn) }
+                        } else {
+                            null
+                        },
                     )
                     ReadState.Loading -> SessionsLoading()
                     ReadState.Failed -> ReadFailedState { scope.launch { ClaudeAiRefresh.run(app) } }
@@ -161,6 +171,45 @@ internal fun SignInState(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
         onAction = onSignIn,
         modifier = modifier,
     )
+}
+
+/** claude.ai no longer accepts the sign-in and there are no rows: what happened, and Sign in again. */
+@Composable
+internal fun SignInAgainState(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
+    EmptyState(
+        icon = R.drawable.ic_key,
+        title = stringResource(R.string.sign_in_again_title),
+        body = stringResource(R.string.sign_in_again_body),
+        actionLabel = stringResource(R.string.action_sign_in_again),
+        onAction = onSignIn,
+        modifier = modifier,
+    )
+}
+
+/** The same above the rows that were last read, in the error container colour so it isn't missed. */
+@Composable
+internal fun SignInAgainNotice(onSignIn: () -> Unit) {
+    Column(
+        Modifier
+            .readableWidth()
+            .padding(bottom = 8.dp)
+            .clip(TileDefaults.GroupShape)
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(R.string.sign_in_again_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+        Text(
+            stringResource(R.string.sign_in_again_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+        Button(onClick = onSignIn) { Text(stringResource(R.string.action_sign_in_again)) }
+    }
 }
 
 /** claude.ai didn't answer and there is nothing kept to show: what to check, and Retry. */

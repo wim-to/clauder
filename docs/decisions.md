@@ -2,6 +2,30 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-04: A refused sign-in asks to sign in again; live following gives up on a board it can't read
+
+From the full audit (CL-01, CL-02), approved by Wim. Until now nothing looked at a 401 or 403:
+Settings kept saying "Signed in to claude.ai" and Sessions kept its old rows. Now a read whose
+organization list (`api/organizations`) is answered with 401 or 403 marks the sign-in as refused
+(`SignInCheck`, a flag in the never-backed-up `claude_ai_login` store). That call is the one that
+decides, because a 403 on one organization's projects can also mean the account left that
+organization, and Cloudflare's bot check (403 with an HTML page) says nothing about the sign-in. A
+stored sign-in the phone's Keystore can no longer open counts too. While the flag is set, Settings
+and Sessions show "claude.ai signed you out" with Sign in again, the 15-minute job is cancelled and
+the live service stops. The rows last read, the notifications, the widget and the tile stay as they
+are: they are the person's last known state, and signing in again replaces them. A Refresh the
+person taps still reads once, so a wrong mark (claude.ai answering 403 for another reason) corrects
+itself. Not built: reading a rotated `sessionKey` from `Set-Cookie` (not known whether claude.ai
+sends one; it was not part of the proposal).
+
+Following live: a "Working" row kept the foreground service reading every 15 seconds for as long
+as claude.ai could not be read (offline, or the sign-in above), until Android's daily limit. It now
+stops after 5 reads in a row without an answer (about two minutes, so a tunnel or a lift doesn't end
+it) or when the last answer is more than an hour old (`LiveFollow.trusted`), and starts again after
+the first read that answers. "Older than an hour" is measured on the last answer from claude.ai, not
+on the row's own time: a thread's time is its last reply, and a session that really works for hours
+without one must still be followed (decision of 2 December).
+
 ## 2026-12-04: Nothing of one claude.ai account under another
 
 Wim asked for a check that data on the phone cannot end up under another account. Sign-out

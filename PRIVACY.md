@@ -60,7 +60,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 - **Foreground service (data sync):** while signed in to claude.ai and a session is working or
   waiting for you, Clauder listens on claude.ai's live update streams for those projects and
   sessions, reads claude.ai as soon as something changes (and at least every 15 seconds) and shows a
-  quiet "Following Claude live" notification. It stops by itself once nothing works or waits. It
+  quiet "Following Claude live" notification. It stops by itself once nothing works or waits, or
+  when claude.ai can't be read for a while. It
   sends nothing new: the same reads as above, only more often.
 - **Ask to ignore battery optimisations:** only so Settings can show Android's own popup to let
   Clauder run in the background, which the live following above needs. Nothing is sent.
@@ -70,7 +71,9 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 Your notes, theme and notification choices are included in Android's own backup (to your Google
 account, if you turned that on) and in a transfer to a new phone. The sessions you muted stay on
 this phone only. So does the claude.ai sign-in, encrypted with a key that never leaves this
-phone's Android Keystore; the sign-in page's own cookies are cleared once it is copied. Which
+phone's Android Keystore; the sign-in page's own cookies are cleared once it is copied. When
+claude.ai no longer accepts that sign-in, Clauder notes that on this phone, asks you to sign in
+again and stops reading claude.ai until you do. Which
 threads last made a sound, and when, also stays on this phone only (so a thread doesn't alert twice
 for the same thing); signing out deletes it. Which notes file each project last got stays on this
 phone only too. Earlier
