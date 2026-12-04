@@ -1,0 +1,79 @@
+OK	start	opens	shows Sign in to claude.ai after 7 s	start-opens.png
+OK	start	reads	shows Clauder reads your Claude threads after 7 s	start-reads.png
+OK	start	warning	shows full access to your claude.ai account after 6 s	start-warning.png
+OK	start	tabs	shows Notes after 5 s	start-tabs.png
+OK	tabs	sessions	tapped Sessions	tabs-sessions.png
+OK	tabs	sessions-title	shows Claude sessions after 5 s	tabs-sessions-title.png
+OK	tabs	sessions-sign-in	shows Sign in to claude.ai after 5 s	tabs-sessions-sign-in.png
+OK	tabs	notes	tapped Notes	tabs-notes.png
+OK	tabs	notes-empty	shows No notes yet after 4 s	tabs-notes-empty.png
+OK	tabs	projects	tapped Projects	tabs-projects.png
+OK	tabs	projects-sign-in	shows Sign in to claude.ai after 5 s	tabs-projects-sign-in.png
+OK	sign-in	sign-in	tapped Sign in	sign-in-sign-in.png
+OK	sign-in	help	shows Sign in with the code sent to your email after 8 s	sign-in-help.png
+OK	sign-in	back	tapped Back	sign-in-back.png
+OK	sign-in	closed	shows Clauder reads your Claude threads after 4 s	sign-in-closed.png
+OK	notes	tab	tapped Notes	notes-tab.png
+OK	notes	empty	shows No notes yet after 4 s	notes-empty.png
+OK	notes	new	tapped the New note button	notes-new.png
+OK	notes	editor	shows Sign in to claude.ai to pick a project after 5 s	notes-editor.png
+OK	notes	typed	shows Buy milk after 4 s	notes-typed.png
+OK	notes	landscape-keeps-text	shows Buy milk after 5 s	notes-landscape-keeps-text.png
+OK	notes	portrait-keeps-text	shows Buy milk after 4 s	notes-portrait-keeps-text.png
+OK	notes	back	tapped Back	notes-back.png
+OK	notes	listed	shows Buy milk after 4 s	notes-listed.png
+OK	notes	empty-gone	no longer shows No notes yet after 5 s	notes-empty-gone.png
+OK	notes	tab-again	tapped Notes	notes-tab-again.png
+OK	notes	still-listed	shows Buy milk after 4 s	notes-still-listed.png
+OK	notes	open	tapped Buy milk	notes-open.png
+OK	notes	opened	shows Sign in to claude.ai to pick a project after 4 s	notes-opened.png
+OK	notes	delete	tapped Delete	notes-delete.png
+OK	notes	ask	shows Delete this note? after 4 s	notes-ask.png
+OK	notes	cancel	tapped Cancel	notes-cancel.png
+OK	notes	ask-closed	no longer shows Delete this note? after 4 s	notes-ask-closed.png
+OK	notes	delete-again	tapped Delete	notes-delete-again.png
+OK	notes	ask-again	shows Delete this note? after 4 s	notes-ask-again.png
+OK	notes	confirm	tapped Delete	notes-confirm.png
+OK	notes	deleted	shows No notes yet after 4 s	notes-deleted.png
+OK	shortcuts	new-note	shows Sign in to claude.ai to pick a project after 4 s	shortcuts-new-note.png
+OK	shortcuts	sessions	shows Claude sessions after 4 s	shortcuts-sessions.png
+OK	settings	open	tapped Settings	settings-open.png
+OK	settings	sections	shows Notifications after 4 s	settings-sections.png
+OK	settings	sign-in	shows so Clauder can see the state of every thread after 5 s	settings-sign-in.png
+OK	settings	appearance	shows Appearance after 4 s	settings-appearance.png
+OK	settings	channels	shows Notification channels after 5 s	settings-channels.png
+OK	settings	alerts-off	tapped Alert when Claude waits	settings-alerts-off.png
+OK	settings	channels-alerts-off	shows Notification channels after 5 s	settings-channels-alerts-off.png
+OK	settings	alerts-on	tapped Alert when Claude waits	settings-alerts-on.png
+OK	settings	theme-dark	tapped Dark	settings-theme-dark.png
+OK	settings	theme-saved	the theme Dark is stored	
+OK	settings	theme-system	tapped System	settings-theme-system.png
+OK	settings	theme-reset	the theme System is stored	
+OK	settings	back	tapped Back	settings-back.png
+OK	settings	closed	shows Sign in to claude.ai after 4 s	settings-closed.png
+OK	dark	opens	shows Sign in to claude.ai after 5 s	dark-opens.png
+OK	dark	notes	tapped Notes	dark-notes.png
+OK	dark	notes	shows No notes yet after 5 s	dark-notes.png
+OK	dark	settings	tapped Settings	dark-settings.png
+OK	dark	settings	shows Notifications after 5 s	dark-settings.png
+OK	large-text	opens	shows Sign in to claude.ai after 5 s	large-text-opens.png
+OK	large-text	notes	tapped Notes	large-text-notes.png
+OK	large-text	notes	shows No notes yet after 5 s	large-text-notes.png
+OK	large-text	new	tapped the New note button	large-text-new.png
+OK	large-text	editor	shows Sign in to claude.ai to pick a project after 5 s	large-text-editor.png
+OK	large-text	back	tapped Back	large-text-back.png
+OK	large-text	settings	tapped Settings	large-text-settings.png
+FAIL	large-text	settings	doesn't show Notifications within 10 s	large-text-settings.png
+OK	large-text	back-settings	tapped Back	large-text-back-settings.png
+OK	dutch	opens	shows Meld je aan bij claude.ai after 5 s	dutch-opens.png
+OK	dutch	sessions	tapped Sessies	dutch-sessions.png
+OK	dutch	sessions	shows Claude-sessies after 4 s	dutch-sessions.png
+OK	dutch	notes	tapped Notities	dutch-notes.png
+OK	dutch	notes	shows Nog geen notities after 4 s	dutch-notes.png
+OK	dutch	new	tapped the New note button	dutch-new.png
+OK	dutch	editor	shows Log in bij claude.ai om een project te kiezen after 4 s	dutch-editor.png
+OK	dutch	back	tapped Terug	dutch-back.png
+OK	dutch	settings	tapped Instellingen	dutch-settings.png
+OK	dutch	settings	shows Meldingen after 4 s	dutch-settings.png
+OK	health	crashes	no crash or freeze in logcat	
+OK	health	running	the app still runs	
