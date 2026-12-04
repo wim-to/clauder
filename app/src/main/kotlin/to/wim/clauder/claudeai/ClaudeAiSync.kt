@@ -41,6 +41,11 @@ object ClaudeAiSync {
     private val running = Mutex()
     @Volatile private var lastStartMillis = 0L
 
+    /** How many reads in a row claude.ai didn't answer; 0 again once one does (see [LiveFollow.trusted]). */
+    @Volatile
+    var failedReads = 0
+        private set
+
     /**
      * Forgets the snapshot and when the last read ran (on sign-out and sign-in), so the next
      * account's first read starts from nothing and is not skipped as "read a moment ago".
@@ -48,6 +53,7 @@ object ClaudeAiSync {
     fun clear() {
         snapshotFlow.value = null
         lastStartMillis = 0L
+        failedReads = 0
     }
 
     /** The snapshot saved before the app last stopped, until a new read replaces it. */
@@ -58,7 +64,8 @@ object ClaudeAiSync {
     /**
      * Refreshes the snapshot unless one ran less than [MIN_GAP_MS] ago, and returns the new one
      * (null when skipped or claude.ai didn't answer). [onOrganization] is called when a different
-     * organization than [savedOrganization] answered, so it can be kept.
+     * organization than [savedOrganization] answered, so it can be kept. [onSignInRefused] is
+     * called when claude.ai no longer accepts the sign-in ([SignInCheck]).
      */
     suspend fun refresh(
         calls: ClaudeAiCalls,
@@ -66,12 +73,18 @@ object ClaudeAiSync {
         nowMillis: Long,
         onOrganization: suspend (String) -> Unit = {},
         minGapMillis: Long = MIN_GAP_MS,
+        onSignInRefused: suspend () -> Unit = {},
     ): RemoteSnapshot? {
         if (running.isLocked) return null
         return running.withLock {
             if (nowMillis - lastStartMillis < minGapMillis) return@withLock null
             lastStartMillis = nowMillis
-            val result = read(calls, savedOrganization, nowMillis, snapshotFlow.value) ?: return@withLock null
+            val result = read(calls, savedOrganization, nowMillis, snapshotFlow.value, onSignInRefused)
+            if (result == null) {
+                failedReads++
+                return@withLock null
+            }
+            failedReads = 0
             if (result.organization != savedOrganization) onOrganization(result.organization)
             snapshotFlow.value = result
             result
@@ -132,10 +145,17 @@ object ClaudeAiSync {
     /**
      * One read, or null when claude.ai didn't answer the projects call for any organization. A
      * project keeps the threads read before when [RemoteThreads.keepsThreads] says nothing in it can
-     * have changed; otherwise its thread list is read again.
+     * have changed; otherwise its thread list is read again. [onSignInRefused] is called when the
+     * read failed because claude.ai no longer accepts the sign-in.
      */
-    suspend fun read(calls: ClaudeAiCalls, savedOrganization: String?, nowMillis: Long, previous: RemoteSnapshot? = null): RemoteSnapshot? {
-        val (organization, projectsBody) = projectList(calls, savedOrganization) ?: return null
+    suspend fun read(
+        calls: ClaudeAiCalls,
+        savedOrganization: String?,
+        nowMillis: Long,
+        previous: RemoteSnapshot? = null,
+        onSignInRefused: suspend () -> Unit = {},
+    ): RemoteSnapshot? {
+        val (organization, projectsBody) = projectList(calls, savedOrganization, onSignInRefused) ?: return null
         val same = previous?.takeIf { it.organization == organization }
         val projects = RemoteThreads.projects(projectsBody, nowMillis).take(MAX_PROJECTS)
         val sessions = sessions(calls, same, nowMillis)
@@ -198,8 +218,12 @@ object ClaudeAiSync {
         null
     }
 
-    /** The kept organization first; if it doesn't answer, each one in the account's list. */
-    private suspend fun projectList(calls: ClaudeAiCalls, saved: String?): Pair<String, String>? {
+    /**
+     * The kept organization first; if it doesn't answer, each one in the account's list. When that
+     * list is refused with 401 or 403, the sign-in itself is no longer accepted: [onSignInRefused].
+     * (A refused projects call alone can be an organization the account left.)
+     */
+    private suspend fun projectList(calls: ClaudeAiCalls, saved: String?, onSignInRefused: suspend () -> Unit): Pair<String, String>? {
         suspend fun tryOrg(org: String): Pair<String, String>? {
             calls.organization = org
             val answer = calls.get(ClaudeAi.Paths.channels())
@@ -207,7 +231,10 @@ object ClaudeAiSync {
         }
         saved?.let { org -> tryOrg(org)?.let { return it } }
         val orgs = calls.get(ClaudeAi.Paths.ORGANIZATIONS)
-        if (!orgs.ok) return null
+        if (!orgs.ok) {
+            if (SignInCheck.refused(orgs)) onSignInRefused()
+            return null
+        }
         return ClaudeAi.organizations(orgs.body).filter { it != saved }.firstNotNullOfOrNull { tryOrg(it) }
     }
 

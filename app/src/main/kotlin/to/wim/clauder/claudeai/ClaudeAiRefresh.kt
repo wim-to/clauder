@@ -20,7 +20,7 @@ object ClaudeAiRefresh {
         if (!now) return app.syncClaudeAi()
         runningFlow.value = count.updateAndGet { it + 1 } > 0
         try {
-            app.syncClaudeAi(minGapMillis = 0)
+            app.syncClaudeAi(minGapMillis = 0, asked = true)
         } finally {
             runningFlow.value = count.updateAndGet { it - 1 } > 0
         }

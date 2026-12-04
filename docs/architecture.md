@@ -92,7 +92,7 @@ push service.
   `claudeai/LiveSyncService`. A project whose activity mark (`last_activity_at` and
   `last_message_seq`) and unread flag did not change keeps the threads read before, for
   up to 10 minutes after its list was last read (`RemoteSnapshot.readAt`, key `threads:` + project
-  id). A failed read keeps the last good one. The read is kept in the `claude_ai_login` DataStore (not backed up,
+  id). A failed read keeps the last good one, and `ClaudeAiSync.failedReads` counts how many failed in a row. The read is kept in the `claude_ai_login` DataStore (not backed up,
   forgotten on sign-out), so the widget and the notifications have it after a restart.
 - **Background reads** (`claudeai/ClaudeAiJob`): a JobScheduler job reads about every 15 minutes
   (the shortest period Android allows), and again about a minute later while a project chat waits for
@@ -106,7 +106,7 @@ push service.
   project chat alerts) start a read; on a session stream only `session_update`. Reads come at most
   every 4 seconds. A stream that drops is opened again after 2, 4, 8 … up to 60 seconds, and the
   events it sends on connecting start a fresh read. While a stream is open, claude.ai is read
-  anyway every 3 minutes in case an event was missed; with none open, every 15 seconds. It stops by itself once nothing works or waits, on sign-out, or when Android's daily
+  anyway every 3 minutes in case an event was missed; with none open, every 15 seconds. It stops by itself once nothing works or waits, on sign-out, once claude.ai couldn't be read (5 reads in a row without an answer, or a last answer more than an hour old: `LiveFollow.trusted`, so a "Working" row the phone can no longer check doesn't keep it reading; the 15-minute reads go on and the first one that answers starts it again), once claude.ai no longer accepts the sign-in, or when Android's daily
   limit for this service type ends it (`onTimeout`). While it runs it shows a quiet,
   minimum-importance notification ("Following Claude live", channel `live`) with the number of
   sessions it follows. Android refuses to start it from the background unless the app's battery use
@@ -252,6 +252,16 @@ push service.
   Projects, a project's Threads tab and a thread's details show placeholders when they have
   nothing yet; a read without an answer shows "Couldn't reach claude.ai" with Retry
   (`tasks/ReadState`). A thread only shows "Thread not found" once claude.ai has answered.
+- **Sign in again:** when claude.ai's organization list answers a read with 401 or 403
+  (`claudeai/SignInCheck`; Cloudflare's HTML bot check doesn't count, and neither does one
+  organization refusing its projects), or the stored sign-in can no longer be opened on this phone,
+  `ClauderApp.signInRefused` sets a flag in the `claude_ai_login` DataStore
+  (`ClaudeAiLogin.needsSignIn`), cancels the 15-minute job and stops the live service. Settings then
+  shows "claude.ai signed you out" with Sign in again in place of "Signed in to claude.ai", and
+  Sessions shows the same above the rows it last read (or alone when there are none). Nothing is
+  read until the person signs in again (a new sign-in clears the flag and starts from nothing) or
+  signs out, except a Refresh they tap themselves: if claude.ai answers that, the flag goes and the
+  background reads start again. Notifications, the widget and the tile keep what was last read.
 - **Sign out** (Settings) asks first: it drops the sign-in and what was read with it. It waits for a read that is still running, then also clears the notifications, the widget and the tile (`ClauderApp.signOutClaudeAi`). The two project shortcuts on the app icon go too. Nothing read from claude.ai is saved while signed out (`ClaudeAiLogin.editWhileSignedIn`), and a new sign-in starts from nothing (`ClaudeAiLogin.save`), so one account's threads never show under another. Notes stay (the dialog says so); a new note starts in a project the signed-in account lists (`Notes.startProject`).
 - **Refresh:** the Sessions, Projects and project page headers and the widget header have a refresh button
   (pull-to-refresh still works on Sessions). They all go through `claudeai/ClaudeAiRefresh`, which

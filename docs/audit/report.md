@@ -6,7 +6,7 @@ Full audit of Clauder, 2026-12-04. Areas: functional bugs, visual bugs, architec
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
-| Medium | 5 | 1 | 4 |
+| Medium | 5 | 3 | 2 |
 | Low | 7 | 1 | 6 |
 
 # Findings
@@ -15,8 +15,8 @@ Details of each finding (what happens, how it is reached, evidence) are in `docs
 
 | Id | Title | Severity | Evidence | Status | Note |
 | --- | --- | --- | --- | --- | --- |
-| CL-01 | A sign-in that claude.ai no longer accepts is never noticed: app stays "Connected" and shows old rows forever | Medium | CONFIRMED | **PROPOSAL** | see proposals |
-| CL-02 | Live follow service polls every 15 s for hours on a stale "Working" snapshot (offline or expired sign-in) | Medium | CONFIRMED (code path) | **PROPOSAL** | see proposals |
+| CL-01 | A sign-in that claude.ai no longer accepts is never noticed: app stays "Connected" and shows old rows forever | Medium | CONFIRMED | **FIXED** | 401/403 on the organization list sets "Sign in again" (Settings, Sessions) and stops the background reads |
+| CL-02 | Live follow service polls every 15 s for hours on a stale "Working" snapshot (offline or expired sign-in) | Medium | CONFIRMED (code path) | **FIXED** | Live following stops after 5 failed reads in a row, or when the last answer is over an hour old |
 | CL-03 | Notes upload silently overwrites a project's own `NOTES.md` | Medium | SUSPECTED | **FIXED** | Now stated in PRIVACY.md; whether to stop replacing is a proposal |
 | CL-04 | Background job is not persisted: no background reads or notifications after a reboot until the app process starts again | Medium | SUSPECTED | **OPEN** | Suspected, needs a device |
 | CL-05 | Note saves are unordered coroutines; an older text can be written last (and a delete can be undone) | Medium | SUSPECTED | **OPEN** | Suspected, needs a device |
@@ -30,8 +30,6 @@ Details of each finding (what happens, how it is reached, evidence) are in `docs
 
 # Proposals
 
-- **CL-01, a sign-in claude.ai no longer accepts is never noticed.** Settings keeps saying "Connected" and the Sessions list shows old rows. Proposed: on a 401 or 403, show "Sign in again" in Settings and on the Tasks screen, and stop the background reads.
-- **CL-02, the live-follow service keeps reading every 15 seconds on a "Working" row that never changes** (offline, or the sign-in above). Proposed: stop following a row after a few failed reads in a row, or when it is older than an hour.
 - **CL-03:** the notes upload replaces a project's own `NOTES.md`. Proposed: a file name of its own (for example `CLAUDER-NOTES.md`). A change to where Claude finds your notes, so yours to decide.
 
 # Visual pass

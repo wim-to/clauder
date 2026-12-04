@@ -50,7 +50,7 @@ class ClauderApp : Application() {
         scope.launch { store.forgetWorker() }
         scope.launch {
             ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
-            if (claudeAiLogin.isConnected.first()) ClaudeAiJob.schedule(this@ClauderApp)
+            if (claudeAiLogin.isConnected.first() && !claudeAiLogin.needsSignIn.first()) ClaudeAiJob.schedule(this@ClauderApp)
         }
         // Redraw the widgets when something they show changes in the app.
         scope.launch {
@@ -155,25 +155,61 @@ class ClauderApp : Application() {
      * Reads claude.ai's thread lists ([ClaudeAiSync]) and project chats ([ProjectChat]), when signed
      * in there, and passes what changed on to the notifications, the widget and the tile. While a
      * project chat waits for Claude's reply, it reads again in about a minute ([ClaudeAiJob]).
+     *
+     * Once claude.ai no longer accepts the sign-in ([ClaudeAiLogin.needsSignIn]) nothing is read
+     * until the person signs in again, except a read they asked for themselves ([asked]: Refresh),
+     * which also puts things right when claude.ai accepts the sign-in after all.
      */
-    suspend fun syncClaudeAi(minGapMillis: Long = ClaudeAiSync.MIN_GAP_MS, followLive: Boolean = true) {
+    suspend fun syncClaudeAi(minGapMillis: Long = ClaudeAiSync.MIN_GAP_MS, followLive: Boolean = true, asked: Boolean = false) {
         if (claudeAiSyncing.isLocked) return
+        if (!asked && claudeAiLogin.needsSignIn.first()) return
         readClaudeAi(minGapMillis)
         // While a session works or waits, follow claude.ai live (LiveSyncService stops by itself).
-        if (followLive && claudeAiLogin.sessionKey() != null) {
-            LiveSyncService.ensure(this, LiveFollow.shouldFollow(board(), System.currentTimeMillis()))
-        }
+        if (followLive) LiveSyncService.ensure(this, liveRows(System.currentTimeMillis()).isNotEmpty())
+    }
+
+    /**
+     * The sessions to follow live at [nowMillis] ([LiveFollow]): none when signed out, when
+     * claude.ai no longer accepts the sign-in, or when it couldn't be read for a while.
+     */
+    suspend fun liveRows(nowMillis: Long): List<to.wim.clauder.tasks.TaskList> {
+        if (claudeAiLogin.sessionKey() == null || claudeAiLogin.needsSignIn.first()) return emptyList()
+        val snapshot = ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first()
+        if (!LiveFollow.trusted(snapshot?.fetchedAtMillis, ClaudeAiSync.failedReads, nowMillis)) return emptyList()
+        return LiveFollow.followed(RemoteThreads.rows(snapshot), nowMillis)
+    }
+
+    /**
+     * claude.ai no longer accepts the sign-in, or this phone can no longer read it: remember it
+     * (the screens then show "Sign in again") and stop reading in the background. What was read
+     * before stays on screen until the person signs in again or signs out.
+     */
+    private suspend fun signInRefused() {
+        if (!claudeAiLogin.markRefused()) return
+        ClaudeAiJob.cancel(this)
+        stopService(Intent(this, LiveSyncService::class.java))
     }
 
     private suspend fun readClaudeAi(minGapMillis: Long) {
         claudeAiSyncing.withLock {
-            val key = claudeAiLogin.sessionKey() ?: return
+            val key = claudeAiLogin.sessionKey()
+            if (key == null) {
+                // A stored sign-in that can't be opened any more (the phone's key is gone). Signed out: nothing to mark.
+                signInRefused()
+                return
+            }
             val now = System.currentTimeMillis()
             val watches = claudeAiLogin.chatWatches()
             val before = ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first()
             ClaudeAiSync.restore(before)
             val calls = ClaudeAiClient(key)
-            val snapshot = ClaudeAiSync.refresh(calls, claudeAiLogin.organization(), now, { claudeAiLogin.saveOrganization(it) }, minGapMillis)
+            val snapshot = ClaudeAiSync.refresh(
+                calls, claudeAiLogin.organization(), now, { claudeAiLogin.saveOrganization(it) }, minGapMillis,
+                // Only for the sign-in this read used: a newer one may already have taken its place.
+                onSignInRefused = { if (claudeAiLogin.sessionKey() == key) signInRefused() },
+            )
+            // claude.ai answered a read the person asked for: the sign-in works after all.
+            if (snapshot != null && claudeAiLogin.markAccepted()) ClaudeAiJob.schedule(this)
             if (snapshot == null) {
                 // Skipped (a read ran less than a minute ago) or claude.ai didn't answer: keep following.
                 if (ProjectChat.anyWaiting(watches.values, now)) ClaudeAiJob.scheduleSoon(this)
