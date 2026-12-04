@@ -6,6 +6,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -94,8 +95,12 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
             )
         }
     }
-    // Leaving the page without signing in leaves nothing behind.
-    DisposableEffect(Unit) { onDispose { if (!saved) ClaudeAiLogin.forgetWebLogin() } }
+    // Leaving the page without signing in leaves nothing behind. Rotating the phone or switching
+    // theme also disposes this page, and must not throw away a sign-in that is half done.
+    val activity = LocalActivity.current
+    DisposableEffect(Unit) {
+        onDispose { if (!saved && activity?.isChangingConfigurations != true) ClaudeAiLogin.forgetWebLogin() }
+    }
 }
 
 // claude.ai's sign-in page needs JavaScript. The WebView exposes no app objects to the page

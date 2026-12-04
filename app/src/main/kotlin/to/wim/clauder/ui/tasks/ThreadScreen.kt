@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,9 +37,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +66,8 @@ import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.SheetScaffold
+import to.wim.clauder.ui.theme.Tile
+import to.wim.clauder.ui.theme.TileDefaults
 import to.wim.clauder.ui.theme.readableWidth
 
 /**
@@ -215,7 +218,7 @@ private fun DecisionCard(decision: Decision, onAnswer: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(GroupShape)
+            .clip(TileDefaults.GroupShape)
             .background(colors.primaryContainer)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -280,7 +283,7 @@ private fun AskCard(list: TaskList, onAnswer: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(GroupShape)
+            .clip(TileDefaults.GroupShape)
             .background(colors.primaryContainer)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -321,25 +324,29 @@ private fun Delivered(list: TaskList) {
     if (rows.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GroupLabel(stringResource(R.string.thread_delivered), null)
-        Column(Modifier.clip(GroupShape).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.clip(TileDefaults.GroupShape), verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap)) {
             rows.forEach { (title, supporting, url) ->
-                ListItem(
-                    headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = supporting?.let { { Text(it) } },
-                    trailingContent = {
-                        Icon(
-                            painterResource(R.drawable.ic_open_in_new),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    colors = ListItemDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        supportingColor = if (failed(list) && url == list.pr?.url) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                    modifier = Modifier.clickable { ClaudeApp.openAny(context, url) },
-                )
+                Tile {
+                    ListItem(
+                        headlineContent = {
+                            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
+                        supportingContent = supporting?.let { { Text(it) } },
+                        trailingContent = {
+                            Icon(
+                                painterResource(R.drawable.ic_open_in_new),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        colors = ListItemDefaults.colors(
+                            containerColor = Color.Transparent,
+                            supportingColor = if (failed(list) && url == list.pr?.url) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                        modifier = Modifier.clickable(role = Role.Button) { ClaudeApp.openAny(context, url) },
+                    )
+                }
             }
         }
     }
@@ -385,5 +392,3 @@ private fun GroupLabel(text: String, count: String?) {
         }
     }
 }
-
-private val GroupShape = RoundedCornerShape(24.dp)

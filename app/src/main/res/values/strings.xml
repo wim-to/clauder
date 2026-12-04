@@ -270,4 +270,8 @@
     <string name="channel_project_chat_description">Claude replied in a project chat. No sound unless you pick one.</string>
     <string name="action_notification_channels">Notification channels</string>
     <string name="notification_channels_body">Each status has its own channel. Choose the sound, vibration and pop-up for Needs you, Needs input, Ready for review and Working.</string>
+    <!-- Example counts in the status widget's preview in the widget picker; numbers, not words. -->
+    <string name="widget_preview_count_waiting" translatable="false">2</string>
+    <string name="widget_preview_count_working" translatable="false">1</string>
+    <string name="widget_preview_count_review" translatable="false">3</string>
 </resources>

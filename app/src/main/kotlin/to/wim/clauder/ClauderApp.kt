@@ -1,6 +1,8 @@
 package to.wim.clauder
 
 import android.app.Application
+import android.content.Intent
+import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -125,6 +127,20 @@ class ClauderApp : Application() {
             val outcome = NotesUpload.upload(calls, upload.projectId, upload.text)
             store.updateNotesSync { NotesSync.after(it, upload, outcome.ok, outcome.problem, System.currentTimeMillis()) }
         }
+    }
+
+    /**
+     * Signs out of claude.ai and removes what was read with it: the stored sign-in and thread list,
+     * the notifications that show thread titles and Claude's questions, and the widget and tile
+     * counts. It waits for a read that is still running, so that read cannot save its result after
+     * the wipe.
+     */
+    suspend fun signOutClaudeAi() {
+        claudeAiSyncing.withLock { claudeAiLogin.clear() }
+        stopService(Intent(this, LiveSyncService::class.java))
+        NotificationManagerCompat.from(this).cancelAll()
+        Widgets.updateTasks(this)
+        ClauderTileService.refresh(this)
     }
 
     /** Reads claude.ai in the background, when signed in there (see [syncClaudeAi]). */

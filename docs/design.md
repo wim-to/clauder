@@ -15,7 +15,21 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   `#FAF9F5` (dark: warm charcoal `#1F1E1D`), in the spirit of Claude's own colours
   (`ui/theme/Color.kt`). Every text and container pair meets WCAG AA.
 - **Type:** the system serif for display, headline, Title Large and thread titles in rows (empty-state
-  titles, app bar titles), Material's sans serif for everything else (`ui/theme/Type.kt`).
+  titles, app bar titles), Material's sans serif for everything else (`ui/theme/Type.kt`). Screen
+  titles (Title Large: top bars, empty states) are semi-bold.
+- **Grouped look:** rows that belong together sit on tiles in `surfaceContainer` on the lighter
+  page (`surface`). A group has 20dp outer corners, 4dp corners between its tiles, 2dp gaps that
+  show the page and 16dp side margins; there are no divider lines. Row titles are Title Medium;
+  section labels are Label Large in the primary colour, starting where the text inside the tiles
+  starts. The parts are in `ui/theme/Tiles.kt`, `SettingsKit.kt` and `TopBars.kt`.
+- **Settings:** one page, because there are only three short sections (claude.ai, Notifications,
+  Appearance). It has a large semi-bold serif title that shrinks into the bar on scroll, and its Back
+  arrow sits in a round container (`surfaceContainerHigh`); the other top-bar buttons in the app
+  keep their own style. Switches show a check in the thumb when on. The theme is a row of three
+  connected buttons (System, Light, Dark). A row that opens a system page ends in the "opens
+  elsewhere" icon. A missing permission is a tile with what is off, what that means and one
+  button. An outlined button on a tile has its label in `onSurface`: terracotta is just short of
+  WCAG AA there (4.49:1). The page ends with the app name and version, centred.
 - **Signature element:** the app icon's segmented ring as every thread's status glyph: filled
   segments are steps done, the current one pulses, a centre dot means it waits for you and a check
   that it is done. It always sits beside the state in words. It matches the segmented Live Update
@@ -27,16 +41,22 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   its short time at the end, a preview line, tags for the pull request and outputs, buttons at the
   end) in sections named as in the Claude app, with sans headers "Label · count" and a chevron that
   folds the section: Waiting on you (in the primary colour, rows on `primaryContainer`), Working
-  (one `surfaceContainerLow` panel with 24dp corners and a slow glow), Ready for review, Failed (in
+  (one `surfaceContainer` panel with 20dp corners and a slow glow), Ready for review, Failed (in
   the error colour), Idle and Resolved (newest five, then "Show N more"). A tap opens the details
-  page; Settings uses list rows. Projects show the icon and colour picked in claude.ai in a rounded
+  page, where what the thread delivered (pull request, workflow run, pages) is one group of tiles. Projects show the icon and colour picked in claude.ai in a rounded
   square; a project's page has Threads, Notes, Library and PRs tabs. A decision card on the
-  details page lists every option and marks the recommended one. The widgets follow the app:
-  Waiting on you, Working and Ready for review with the ring on every thread, the same card colour (`surfaceContainerLow`,
-  because terracotta text on `surfaceVariant` misses WCAG AA), a serif header with a refresh
-  button and a New note button, and a slim 4×1 status widget: pills with their status ring for Waiting on you (on
-  `primaryContainer`, it needs you), Working and Ready for review (on the card colour, for your
-  information), and a round New note button. A long press on the app icon offers New note, Sessions
+  details page lists every option and marks the recommended one. The widgets follow the app's
+  grouped look: Waiting on you, Working and Ready for review, each a label over a group of tiles
+  (20dp outer corners, 4dp between tiles, 2dp gaps, 8dp from the widget's edge, which has the
+  system's widget corners), with the ring, a bold serif title (a widget has no semi-bold) and the
+  lines under it on every tile; a bold serif header with round New note and refresh buttons; and a
+  slim 4×1 status widget: one group of tiles side by side with ring and count for Waiting on you
+  (on the accent's container, it needs you), Working and Ready for review, and a round New note
+  button. Everything that can be tapped is at least 48dp. Unlike the app, the widgets take their
+  colours from the wallpaper, like the owner's other widgets: background `system_accent2_50`
+  (dark `system_accent2_800`), tiles `system_accent2_100` (dark `_700`), text `system_neutral1_900`
+  (dark `_100`), secondary text `system_neutral2_700` (dark `_200`), accent for the Waiting on you
+  label and the rings `system_accent1_600` (dark `_100`). A long press on the app icon offers New note, Sessions
   and the two latest projects.
 - **Notes:** styled like Projects: a large serif title over the sheet, one section per project
   (its icon, its name in the serif face with the count, and a line on whether Claude's copy is up to

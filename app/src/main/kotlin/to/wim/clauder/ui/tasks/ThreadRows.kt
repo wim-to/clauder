@@ -66,6 +66,7 @@ import to.wim.clauder.tasks.Selection
 import to.wim.clauder.tasks.SessionsLayout
 import to.wim.clauder.tasks.ShortTime
 import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.ui.theme.TileDefaults
 import to.wim.clauder.ui.theme.readableWidth
 import to.wim.clauder.ui.theme.tintColors
 
@@ -234,18 +235,16 @@ private fun WorkingPanel(lists: List<TaskList>, now: Long, ctx: RowContext) {
     Column(
         Modifier
             .readableWidth()
-            .clip(PanelShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clip(TileDefaults.GroupShape)
+            .background(TileDefaults.color)
             .runningGlow(glow, 0)
             .padding(vertical = 4.dp),
     ) {
         lists.forEach { list ->
-            ThreadRow(list, SessionsLayout.Section.Working, now, ctx, background = MaterialTheme.colorScheme.surfaceContainerLow)
+            ThreadRow(list, SessionsLayout.Section.Working, now, ctx, background = TileDefaults.color)
         }
     }
 }
-
-private val PanelShape = RoundedCornerShape(24.dp)
 
 /**
  * One thread: its ring, the serif title with its time at the end, a preview line (what Claude

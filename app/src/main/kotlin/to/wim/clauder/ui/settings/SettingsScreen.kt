@@ -13,30 +13,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
@@ -45,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,9 +45,19 @@ import to.wim.clauder.R
 import to.wim.clauder.settings.Settings
 import to.wim.clauder.settings.ThemeMode
 import to.wim.clauder.tasks.TaskNotifier
-import to.wim.clauder.ui.theme.readableWidth
+import to.wim.clauder.ui.theme.AppearanceSettings
+import to.wim.clauder.ui.theme.SettingItem
+import to.wim.clauder.ui.theme.SettingsBlock
+import to.wim.clauder.ui.theme.SettingsFooter
+import to.wim.clauder.ui.theme.SettingsScaffold
+import to.wim.clauder.ui.theme.SettingsSection
+import to.wim.clauder.ui.theme.SwitchSetting
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * One page: Clauder has three short sections, so every setting is one scroll away. The sections
+ * share one list item, so what a section remembers (a diagnostics report) stays while it scrolls
+ * off screen.
+ */
 @Composable
 fun SettingsScreen(
     app: ClauderApp,
@@ -68,31 +65,14 @@ fun SettingsScreen(
     resumes: Int,
     onBack: () -> Unit,
     onConnectClaudeAi: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(Modifier.readableWidth()) {
+    SettingsScaffold(
+        title = stringResource(R.string.settings_title),
+        backLabel = stringResource(R.string.action_back),
+        onBack = onBack,
+    ) {
+        item {
+            Column {
                 ClaudeAiSection(app, resumes, onConnect = onConnectClaudeAi)
                 NotificationSection(app, settings, resumes)
                 AppearanceSection(app, settings)
@@ -115,15 +95,11 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
     }
 
     SettingsSection(stringResource(R.string.section_notifications)) {
-        if (!granted || !promoted) SettingsBlock {
-            if (!granted) {
-                Text(stringResource(R.string.notifications_off), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(R.string.notifications_off_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
+        if (!granted) {
+            PermissionBlock(
+                title = stringResource(R.string.notifications_off),
+                body = stringResource(R.string.notifications_off_body),
+            ) {
                 Button(onClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -133,15 +109,13 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
                 }) {
                     Text(stringResource(R.string.action_allow))
                 }
-            } else if (!promoted) {
-                Text(stringResource(R.string.live_updates_off), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(R.string.live_updates_off_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(onClick = { context.startActivity(promotionSettings(context)) }) {
+            }
+        } else if (!promoted) {
+            PermissionBlock(
+                title = stringResource(R.string.live_updates_off),
+                body = stringResource(R.string.live_updates_off_body),
+            ) {
+                OutlinedButton(onClick = { context.startActivity(promotionSettings(context)) }, colors = onTileButtonColors()) {
                     Text(stringResource(R.string.action_open_settings))
                 }
             }
@@ -151,7 +125,7 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
                 title = stringResource(R.string.summary_setting),
                 summary = stringResource(R.string.summary_setting_summary).takeIf { settings.waitingAlerts },
                 checked = settings.summaryNotification,
-                onChange = { on -> scope.launch { app.store.setSummaryNotification(on) } },
+                onCheckedChange = { on -> scope.launch { app.store.setSummaryNotification(on) } },
             )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 SettingItem(
@@ -164,16 +138,41 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
                 title = stringResource(R.string.waiting_alert),
                 summary = stringResource(R.string.waiting_alert_setting_summary),
                 checked = settings.waitingAlerts,
-                onChange = { on -> scope.launch { app.store.setWaitingAlerts(on) } },
+                onCheckedChange = { on -> scope.launch { app.store.setWaitingAlerts(on) } },
             )
             SettingItem(
                 title = stringResource(R.string.action_notification_channels),
                 summary = stringResource(R.string.notification_channels_body),
-                trailing = R.drawable.ic_open_in_new,
+                trailing = { OpensElsewhereIcon() },
                 onClick = { context.startActivity(TaskNotifier.channelSettings(context)) },
             )
         }
     }
+}
+
+/** A permission that is missing: what is off, what that means and the button that fixes it. */
+@Composable
+private fun PermissionBlock(title: String, body: String, action: @Composable () -> Unit) {
+    SettingsBlock {
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        action()
+    }
+}
+
+/**
+ * Colours of an outlined button on a tile: the label in `onSurface`, because the terracotta of the
+ * light theme is just short of readable contrast (4.49:1) on the tile colour.
+ */
+@Composable
+internal fun onTileButtonColors() = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+
+/** The mark on a row that leaves Clauder for a system page. */
+@Composable
+internal fun OpensElsewhereIcon() {
+    Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null)
 }
 
 /** Asks the system to add the Clauder tile to Quick Settings (Android 13 and later). */
@@ -208,7 +207,7 @@ internal fun CopyBlock(text: String, maxLines: Int = 8) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column {
             Text(
@@ -222,6 +221,7 @@ internal fun CopyBlock(text: String, maxLines: Int = 8) {
             )
             TextButton(
                 onClick = { copy(context, text) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.align(Alignment.End).padding(end = 4.dp),
             ) {
                 Icon(painterResource(R.drawable.ic_copy), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -240,25 +240,19 @@ private fun copy(context: Context, text: String) {
 @Composable
 private fun AppearanceSection(app: ClauderApp, settings: Settings) {
     val scope = rememberCoroutineScope()
+    val modes = listOf(ThemeMode.System to R.string.theme_system, ThemeMode.Light to R.string.theme_light, ThemeMode.Dark to R.string.theme_dark)
     SettingsSection(stringResource(R.string.section_appearance)) {
-        SettingsBlock {
-            Text(stringResource(R.string.theme), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(bottom = 8.dp))
-            val options = listOf(ThemeMode.System to R.string.theme_system, ThemeMode.Light to R.string.theme_light, ThemeMode.Dark to R.string.theme_dark)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                options.forEachIndexed { index, (mode, label) ->
-                    SegmentedButton(
-                        selected = settings.themeMode == mode,
-                        onClick = { scope.launch { app.store.setTheme(mode) } },
-                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    ) { Text(stringResource(label)) }
-                }
-            }
-        }
-        SwitchSetting(
-            title = stringResource(R.string.dynamic_color),
-            summary = stringResource(R.string.dynamic_color_summary),
-            checked = settings.dynamicColor,
-            onChange = { on -> scope.launch { app.store.setDynamicColor(on) } },
+        AppearanceSettings(
+            themeLabel = stringResource(R.string.theme),
+            themeOptions = modes.map { stringResource(it.second) },
+            selectedTheme = modes.indexOfFirst { it.first == settings.themeMode },
+            onThemeSelect = { index -> scope.launch { app.store.setTheme(modes[index].first) } },
+            dynamicColorTitle = stringResource(R.string.dynamic_color),
+            dynamicColorSummary = stringResource(R.string.dynamic_color_summary),
+            dynamicColor = settings.dynamicColor,
+            onDynamicColorChange = { on -> scope.launch { app.store.setDynamicColor(on) } },
+            // Every supported phone has wallpaper colours (minSdk 31).
+            dynamicColorSupported = true,
         )
     }
 }

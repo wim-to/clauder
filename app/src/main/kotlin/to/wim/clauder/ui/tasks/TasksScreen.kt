@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -56,6 +55,7 @@ import to.wim.clauder.tasks.SessionsLayout
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.RoundIconButton
 import to.wim.clauder.ui.theme.SheetScaffold
+import to.wim.clauder.ui.theme.TileDefaults
 import to.wim.clauder.ui.theme.readableWidth
 import to.wim.clauder.ui.theme.rememberReducedMotion
 
@@ -215,8 +215,8 @@ internal fun SessionsLoading(rows: Int = 3) {
             Column(
                 Modifier
                     .readableWidth()
-                    .clip(CardDefaults.shape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .clip(TileDefaults.GroupShape)
+                    .background(TileDefaults.color)
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
