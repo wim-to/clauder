@@ -39,11 +39,15 @@ object ClaudeAiSync {
     val snapshot: StateFlow<RemoteSnapshot?> = snapshotFlow.asStateFlow()
 
     private val running = Mutex()
-    private var lastStartMillis = 0L
+    @Volatile private var lastStartMillis = 0L
 
-    /** Forgets the snapshot (on sign-out). */
+    /**
+     * Forgets the snapshot and when the last read ran (on sign-out and sign-in), so the next
+     * account's first read starts from nothing and is not skipped as "read a moment ago".
+     */
     fun clear() {
         snapshotFlow.value = null
+        lastStartMillis = 0L
     }
 
     /** The snapshot saved before the app last stopped, until a new read replaces it. */

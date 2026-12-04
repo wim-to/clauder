@@ -2,6 +2,22 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-04: Nothing of one claude.ai account under another
+
+Wim asked for a check that data on the phone cannot end up under another account. Sign-out
+already dropped the sign-in, the thread list, the notifications, the widgets and the tile, and
+waited for a running read. Four gaps are closed. The app icon's shortcuts kept the names of the
+last account's two latest projects: sign-out now resets them. A Mark as read or Resolved that was
+still on its way could save the thread list again just after the wipe: what is read from claude.ai
+is now only saved while a sign-in is stored, and a new sign-in first drops whatever is left. The
+first read after signing in again within a minute was skipped as "read a moment ago": sign-out now
+forgets that too. And a new note started in the project of the newest note, which could be a
+project of the account before: it now starts in a project the signed-in account lists. Not
+changed, because the sign-out dialog promises it: notes stay on the phone, with the project they
+were written for. Rejected: deleting notes or muted sessions on sign-out (they are the person's
+own, and the same account usually signs in again), and uploading notes only to projects in the
+last read (it reads at most 20 projects, so notes in older projects would stop reaching Claude).
+
 ## 2026-12-04: Widgets get the grouped look and the wallpaper's colours
 
 Wim asked whether the widgets were part of the grouped look. They were not. Both now use it:

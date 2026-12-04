@@ -103,9 +103,18 @@ object Notes {
     /** How many notes each project has, for the Projects tab. */
     fun counts(notes: List<Note>): Map<String, Int> = notes.mapNotNull { it.projectId }.groupingBy { it }.eachCount()
 
-    /** The project a new note starts in: [preferred] when given, else that of the newest note, else the first of [projects]. */
-    fun startProject(notes: List<Note>, projects: List<NoteProject>, preferred: String? = null): String? =
-        preferred ?: notes.filter { it.projectId != null }.maxByOrNull { it.updatedMillis }?.projectId ?: projects.firstOrNull()?.id
+    /**
+     * The project a new note starts in: [preferred] when given, else that of the newest note in a
+     * project claude.ai lists, else the first of [projects]. Notes kept from another account sit in
+     * projects this one doesn't have, so a new note must not land there by itself. While no project
+     * list is known (signed out, or not read yet), the newest note's project still counts.
+     */
+    fun startProject(notes: List<Note>, projects: List<NoteProject>, preferred: String? = null): String? {
+        val listed = projects.map { it.id }.toSet()
+        return preferred
+            ?: notes.filter { it.projectId != null && (listed.isEmpty() || it.projectId in listed) }.maxByOrNull { it.updatedMillis }?.projectId
+            ?: projects.firstOrNull()?.id
+    }
 
     /** [projects] for the project picker: the ones with the most recently changed notes first, the rest in their own order. */
     fun byLastUsed(notes: List<Note>, projects: List<NoteProject>): List<NoteProject> {

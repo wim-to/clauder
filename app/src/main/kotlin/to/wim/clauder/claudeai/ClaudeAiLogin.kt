@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -40,12 +41,20 @@ class ClaudeAiLogin(context: Context) {
 
     val isConnected: Flow<Boolean> = store.data.map { it[sealedKey] != null }
 
-    /** [organization] is claude.ai's `lastActiveOrg` cookie, when the sign-in page set it. */
+    /**
+     * [organization] is claude.ai's `lastActiveOrg` cookie, when the sign-in page set it. A new
+     * sign-in may be another account: whatever an earlier one left behind is dropped first, so its
+     * threads can never show up under, or be compared with, this one.
+     */
     suspend fun save(sessionKey: String, organization: String?) {
         val sealed = SealedText.seal(keystoreKey(), sessionKey)
+        ClaudeAiSync.clear()
         store.edit {
             it[sealedKey] = sealed
             if (organization != null) it[organizationKey] = organization else it.remove(organizationKey)
+            it.remove(snapshotKey)
+            it.remove(chatsKey)
+            it.remove(alertsKey)
         }
         ClaudeAiJob.schedule(appContext)
     }
@@ -54,28 +63,36 @@ class ClaudeAiLogin(context: Context) {
     val snapshot: Flow<RemoteSnapshot?> = store.data.map { prefs -> prefs[snapshotKey]?.let { RemoteThreads.snapshotFromJson(it) } }
 
     suspend fun saveSnapshot(snapshot: RemoteSnapshot) {
-        store.edit { it[snapshotKey] = RemoteThreads.snapshotToJson(snapshot) }
+        editWhileSignedIn { it[snapshotKey] = RemoteThreads.snapshotToJson(snapshot) }
     }
 
     /** What the phone remembers of each project chat (see [ProjectChat]). */
     suspend fun chatWatches(): Map<String, ChatWatch> = ProjectChat.watchesFromJson(store.data.first()[chatsKey])
 
     suspend fun saveChatWatches(watches: Map<String, ChatWatch>) {
-        store.edit { it[chatsKey] = ProjectChat.watchesToJson(watches) }
+        editWhileSignedIn { it[chatsKey] = ProjectChat.watchesToJson(watches) }
     }
 
     /** Which threads last made a sound, and when (see [AlertLedger]). Device-only, like the rest. */
     suspend fun alertMarks(): Map<String, AlertMark> = AlertLedger.fromJson(store.data.first()[alertsKey])
 
     suspend fun saveAlertMarks(marks: Map<String, AlertMark>) {
-        store.edit { it[alertsKey] = AlertLedger.toJson(marks) }
+        editWhileSignedIn { it[alertsKey] = AlertLedger.toJson(marks) }
     }
 
     suspend fun organization(): String? = store.data.first()[organizationKey]
 
     /** Keeps the organization that answered, so the next read asks it first. */
     suspend fun saveOrganization(organization: String) {
-        store.edit { it[organizationKey] = organization }
+        editWhileSignedIn { it[organizationKey] = organization }
+    }
+
+    /**
+     * Writes what was read from claude.ai only while a sign-in is stored, so a call that was still
+     * on its way when the person signed out cannot put that account's data back after the wipe.
+     */
+    private suspend fun editWhileSignedIn(change: (MutablePreferences) -> Unit) {
+        store.edit { if (it[sealedKey] != null) change(it) }
     }
 
     /** The session key, or null when there is none or it can no longer be read. */
@@ -86,7 +103,6 @@ class ClaudeAiLogin(context: Context) {
 
     /** Forgets the sign-in here and in the sign-in page's WebView. */
     suspend fun clear() {
-        ClaudeAiSync.clear()
         ClaudeAiJob.cancel(appContext)
         store.edit {
             it.remove(sealedKey)
@@ -95,6 +111,8 @@ class ClaudeAiLogin(context: Context) {
             it.remove(chatsKey)
             it.remove(alertsKey)
         }
+        // After the stored copy is gone, so nothing can load it back into memory.
+        ClaudeAiSync.clear()
         forgetWebLogin()
     }
 
