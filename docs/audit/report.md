@@ -36,7 +36,13 @@ Details of each finding (what happens, how it is reached, evidence) are in `docs
 
 # Visual pass
 
-Not done yet.
+68 emulator screenshots on `main`: light, dark, landscape, largest text, six languages. No Medium finding.
+
+| id | what | severity | status |
+| --- | --- | --- | --- |
+| C1 | Delete-note dialog: the buttons' text colour on the dialog is 4.22:1, under the 4.5:1 bar (computed). | Low | OPEN |
+
+The emulator run on `main` failed one step: at the largest text it looked for "Notifications", which now sits below the sign-in card. The screen is fine; the flow now checks the card. Not judged: signed-in lists with real threads and notes.
 
 # Verified sound
 
