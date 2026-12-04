@@ -1,0 +1,83 @@
+# Findings: Clauder (head 4dd0a00)
+
+| id | area | title | sev | status | file:line |
+|---|---|---|---|---|---|
+| CL-01 | Functional / security | A sign-in that claude.ai no longer accepts is never noticed: app stays "Connected" and shows old rows forever | Medium | CONFIRMED | ui/tasks/TasksScreen.kt:132, claudeai/ClaudeAiSync.kt:100, claudeai/ClaudeAiClient.kt |
+| CL-02 | Functional | Live follow service polls every 15 s for hours on a stale "Working" snapshot (offline or expired sign-in) | Medium | CONFIRMED (code path) | claudeai/LiveFollow.kt:21, claudeai/LiveSyncService.kt:50-63 |
+| CL-03 | Functional / data loss | Notes upload silently overwrites a project's own `NOTES.md` | Medium | SUSPECTED | claudeai/NotesUpload.kt:44, notes/Notes.kt (NotesFile.PATH) |
+| CL-04 | Functional | Background job is not persisted: no background reads or notifications after a reboot until the app process starts again | Medium | SUSPECTED | claudeai/ClaudeAiJob.kt:46-50 |
+| CL-05 | Functional / data loss | Note saves are unordered coroutines; an older text can be written last (and a delete can be undone) | Medium | SUSPECTED | ui/notes/NoteScreen.kt:124,210, notes/Notes.kt:77 |
+| CL-06 | Security (account separation) | Pinned project shortcuts keep the previous account's project names after sign-out | Low | SUSPECTED | shortcuts/AppShortcuts.kt:87-90, shortcuts/AppLaunch.kt:67 |
+| CL-07 | Functional | Notification "Resolved" button does up to three 10-15 s network calls inside `goAsync` (ANR window about 10 s) | Low | SUSPECTED | tasks/ResolveReceiver.kt:17-28, claudeai/ClaudeAiClient.kt |
+| CL-08 | Account separation | Notes of the old account are tried against the new account on every start; `device_state` (mute list, notes sync errors) survives sign-out | Low | CONFIRMED | ClauderApp.kt:119-130, claudeai/ClaudeAiLogin.kt:96-104 |
+| CL-09 | Docs | PRIVACY.md differs from the code on sessions read, stored decision options, and the notes file overwrite | Low | CONFIRMED | PRIVACY.md:15-18, claudeai/ClaudeAi.kt (`sessions`), claudeai/RemoteSessions.kt:358 |
+| CL-10 | Visual / functional | Sign-in WebView restarts the login page on rotation; WebView is never destroyed; its HTTP cache is not cleared | Low | SUSPECTED | ui/claudeai/ClaudeAiLoginScreen.kt:92,121-135, claudeai/ClaudeAiLogin.kt:138 |
+| CL-11 | Account separation | An in-flight Resolve / Mark as read can save the old account's snapshot into a new sign-in | Low | SUSPECTED | claudeai/ClaudeAiLogin.kt:73-75, ClauderApp.kt:78-98 |
+| CL-12 | Functional | One failed project call can move the saved organization to another organization | Low | SUSPECTED | claudeai/ClaudeAiSync.kt:202-212 |
+
+Count: 0 Critical, 0 High, 5 Medium, 7 Low.
+
+## CL-01 Sign-in expiry is invisible (Medium, CONFIRMED)
+What happens: nothing in the app looks at HTTP 401/403 (grep for `401|403|Unauthorized` finds only the Cloudflare comment in Probe). A failed read returns null and "keeps the last good snapshot" (`ClaudeAiSync.read` returns null at projectList; `ClauderApp.readClaudeAi` returns). The Sessions screen shows rows whenever any are kept (`if (sessions.isNotEmpty()) null else ReadState.of(...)`, TasksScreen.kt:132); the error state appears only when the list is empty. Settings keeps saying "Connected" and offers no Sign in; the only hint is the folded Test button. Responses' `Set-Cookie` (claude.ai may rotate `sessionKey`) is not read either, so the stored key only ages.
+How reached: sessionKey expires, is revoked ("sign out of all devices"), or the Keystore key is lost (`SealedText.open` returns null, `isConnected` still true).
+Evidence: code above; no test covers a 401 path.
+Fix: treat 401/403 on `api/organizations` or `channels` as "signed out": keep a flag in `claude_ai_login`, show a notice with "Sign in again" on Sessions and Settings, cancel the notifications and stop the live service. Read `Set-Cookie: sessionKey` if claude.ai sends one.
+
+## CL-02 Live service never ends on a stale Working row (Medium, CONFIRMED by code)
+What happens: `LiveFollow.followed` returns every row whose state is Running with no age limit (LiveFollow.kt:21). In `LiveSyncService` the loop breaks only when `sessionKey == null` or `followed` is empty (line 54). When reads fail (airplane mode, tunnel, CL-01) the snapshot never changes, so the loop runs `syncClaudeAi`, opens streams that fail (backoff), and waits 15 s (`readEvery(false)`), again and again. It stops only on Android's data-sync time limit (about 6 h a day), then `ensure()` starts it again on the next read. The "Following Claude live" notification and radio wake-ups continue meanwhile.
+How reached: a session shows Working, then the phone goes offline or the sign-in dies.
+Fix: stop following when the last successful read (`fetchedAtMillis`) is older than a few minutes, or after N consecutive failed reads; tests in `LiveFollowTest`-style for the cut-off.
+
+## CL-03 NOTES.md overwrite (Medium, SUSPECTED)
+What happens: upload step 2 sends `overwrite_existing: true` for the path `NOTES.md` (NotesUpload.kt:44, `NotesFile.PATH`), and `files:write` writes it to the project's files. A project that already has a file named `NOTES.md` (a common name for Claude Code projects) loses it with no warning, and the file is rewritten at every note change. PRIVACY.md says it writes a file named `NOTES.md` but not that it replaces one.
+Could not check claude.ai's behaviour (production host, forbidden); this relies on the request shape in the code comments.
+Fix: use a Clauder-specific name (for example `CLAUDER-NOTES.md`), or look the file up first and refuse to overwrite one Clauder did not write (first line marker). Mention it in PRIVACY.md.
+
+## CL-04 Job lost after reboot (Medium, SUSPECTED)
+What happens: `JobInfo.Builder(...).setPeriodic(...)` has no `setPersisted(true)` (the permission RECEIVE_BOOT_COMPLETED is not requested). JobScheduler drops non-persisted jobs on reboot. `ClauderApp.onCreate` re-schedules, but that runs only when something starts the process (opening the app, a widget update, the tile). A phone that is restarted and not opened gets no 15-minute reads and no notifications; the README promises background notifications.
+Fix: schedule from a trusted trigger that exists without a new permission, or add RECEIVE_BOOT_COMPLETED after asking the owner (CLAUDE.md: permissions need asking). The home widget's APPWIDGET_UPDATE after boot probably masks this when a widget is placed; not verifiable here.
+
+## CL-05 Unordered note saves (Medium, SUSPECTED)
+What happens: every keystroke runs `app.scope.launch { updateNotes { Notes.save(it, note) } }` (NoteScreen.kt:124) on `Dispatchers.IO` (multi-threaded). DataStore serialises the edits but not in launch order, and `Notes.save` does not compare `updatedMillis`, so a slower earlier coroutine can overwrite a later text, with the last characters lost. The same applies to Delete (line 210) racing a pending save: the note comes back.
+Fix: keep one `Mutex`/channel for note writes, or have `Notes.save` ignore a note whose `updatedMillis` is older than the stored one; add a unit test for the older-write case.
+
+## CL-06 Pinned shortcuts survive sign-out (Low, SUSPECTED)
+What happens: sign-out calls `AppShortcuts.update(this, null)`, which replaces dynamic shortcuts only. A launcher shortcut the user pinned for a project (`v2.project.<id>`) stays on the home screen with the old project name; `ShortcutPlan.retired` only disables ids that do not start with `v2.`. Tapping it opens Clauder on a project the new account does not have.
+Fix: on sign-out and sign-in, `disableShortcuts` for pinned ids starting with `v2.project.` that are not in the new list.
+
+## CL-07 ResolveReceiver can run past the receiver time limit (Low, SUSPECTED)
+`ResolveReceiver` holds `goAsync()` while `resolveThread` makes up to three calls (session lookup, PATCH, maybe archive), each with a 10 s connect and 15 s read timeout. Notification button broadcasts are foreground broadcasts with about a 10 s limit. On a slow network the process can be reported as not responding. Fix: do the work in a short expedited job/service, or cap the total time with `withTimeout(8_000)` and bring the notification back.
+
+## CL-08 Old account's notes and device state after account change (Low, CONFIRMED)
+By decision (#106) notes stay. Side effects: `uploadNotes()` runs at every start and every note change and calls beginUpload for the old account's project ids with the new account's cookie (NotesSync.plan uses all notes), which fails with an HTTP error shown as "Failed" on the Notes tab each time (no text is sent because beginUpload fails first). `notes_sync` (error text up to 120 characters from claude.ai) and `muted` live in `device_state`, which `ClaudeAiLogin.clear()` does not touch. If both accounts are members of the same project, the old account's notes are written into that project's NOTES.md under the new account.
+Fix: remember which organization a note's project belongs to and only upload projects the signed-in account lists; clear `notes_sync` on sign-out.
+
+## CL-09 PRIVACY.md drift (Low, CONFIRMED)
+- "30 most recent Code sessions": the call is `limit=100&statuses=active|paused|failed`.
+- It says only "the question of Claude's latest decision card" is kept; `RemoteSessions` also stores every option label and its consequence text (up to 300 characters) in the snapshot (RemoteSessions.kt:208-213, 358).
+- Does not say that `NOTES.md` replaces an existing file (CL-03).
+Fix: align the text (the policy is also served from the Play listing).
+
+## CL-10 Sign-in WebView details (Low, SUSPECTED)
+The activity is recreated on rotation (no `configChanges`), and the `AndroidView` factory loads `LOGIN_URL` again, so a half-finished login (email entered, waiting for the code) restarts; the code comment says rotation "must not throw away a sign-in", which holds for cookies only. The WebView is never `destroy()`ed, and `forgetWebLogin` clears cookies and WebStorage but not the HTTP cache or form data. No `addJavascriptInterface`, no file access, default SSL error handling, no mixed content: sound.
+
+## CL-11 Late write from the old account (Low, SUSPECTED)
+`resolveThread` and `markRead` read the key, call claude.ai, then `saveSnapshot`, which only checks that some sign-in exists (`editWhileSignedIn`), not that it is the same one, and they do not take `claudeAiSyncing`. Sign out and sign in as another account while one of these calls is on the wire (up to about 40 s) and the old account's snapshot is saved, and `ClaudeAiSync` memory is not touched again. Very narrow. Fix: a sign-in generation id stored with the key and checked in `editWhileSignedIn`.
+
+## CL-12 Organization can flip (Low, SUSPECTED)
+`projectList` tries the saved organization; if that call fails for any reason (timeout, 5xx, 429) it reads `api/organizations` and uses the first other organization that answers, and `refresh` saves it as the new organization (ClaudeAiSync.kt:202-212, `onOrganization`). A user with a personal and a team organization can silently be moved to the other one by one bad response; the next read does not go back. Fix: only fall back when the saved organization is gone from the organization list or answers 403/404.
+
+## Verified sound
+- Sign-in storage: sessionKey sealed with AES-GCM, key in AndroidKeystore (`ClaudeAiLogin.keystoreKey`), 12-byte random IV from the cipher, DataStore file not in the backup rules; `BackupRulesTest` enforces both sections match. The cookie is only ever put in a header by `ClaudeAi.headers`, to `https://claude.ai/` + path; redirects are off, so it cannot be bounced elsewhere. The file-store call uses a separate Bearer token.
+- Path building: every id is URL-encoded; the base is a constant; no user URL is ever fetched (no SSRF). Server-supplied links are only opened on tap, through `ClaudeApp.safeUrl` (https, host exactly claude.ai, no user info, no port) or `safeWebUrl` (https, no user info).
+- Exported surface: only the launcher activity (navigation only), the tile and widget receivers (system-guarded). Notification and widget PendingIntents are `FLAG_IMMUTABLE` with explicit components; the open-link activity is not exported.
+- WebView: JavaScript only for claude.ai's own login, no JS bridge, no file/content access, no cleartext, cookies and WebStorage removed after saving and on leaving without signing in.
+- Sign-out (#106): holds the sync lock, deletes key, org, snapshot, chat watches and alert marks, clears memory state and `lastStartMillis`, cancels the job, stops the service, cancels all notifications, resets dynamic shortcuts, redraws widgets and tile. `save()` drops leftovers of an earlier account first; `editWhileSignedIn` blocks late writes after sign-out. Sign in is only offered while signed out, so there is no in-place account switch. New-note start project is limited to projects the account lists (`Notes.startProject`).
+- Network hosts: only claude.ai (decision of 2026-11-22/23, `docs/decisions.md`); PRIVACY.md's permission list equals the manifest; no Firebase, analytics or crash libraries in `libs.versions.toml`/`build.gradle.kts`. No `Log.*` or `println` anywhere in main code, so no tokens in logs. Test report holds codes, counts and field names (org shown as `#n`).
+- Parsing: JSON helpers use `isNull` before `optString` (no "null" strings), `snapshotFromJson` and `watchesFromJson` swallow corrupt data instead of crashing; `ProjectChat.text` strips markdown and treats card JSON as no text.
+- Translations: all six locale files have the same key set; no hard-coded user text; decorative icons have null descriptions while their rows carry text; icon-only buttons (back, refresh, settings) have descriptions.
+- Secrets in git history: none (only fake fixtures). Workflows use no `pull_request_target`, minimal `permissions`, secrets only in the release job.
+- Time handling: `ShortTime` clamps future times, ISO instants are parsed with `Instant.parse` and failures return null; notes timestamps use the zone's rules per instant, so DST changes do not rewrite old headings.
+
+## Could not check
+Real behaviour of claude.ai (cookie lifetime, rotation, overwrite semantics of files:write, Google sign-in inside a WebView), Gradle unit tests and lint, anything needing a device (rotation, process death, Android 16 Live Update rendering, JobScheduler after reboot), and library source in `~/.gradle` (not present).

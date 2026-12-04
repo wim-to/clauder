@@ -331,7 +331,8 @@ check_tap_fab new
 check_text editor "Sign in to claude.ai to pick a project" 10
 check_tap back "Back"
 check_tap settings "Settings"
-check_text settings "Notifications" 10
+# At this size the sign-in card fills the screen and Notifications sits below it: check the card.
+check_text settings "full access to your claude.ai account" 10
 check_tap back-settings "Back"
 adb shell settings put system font_scale 1.0
 

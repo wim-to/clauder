@@ -12,10 +12,10 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   claude.ai organization you last used (`lastActiveOrg`). While you stay signed in, Clauder sends
   them to claude.ai to read your projects active in the last 7 days and each one's thread list
   (titles, status, session ids), and the project chat of a project whose chat changed (its latest
-  messages, to see whether Claude answered you). It also reads your 30 most recent Code sessions
-  (title, status, a one-line status, last activity) and, for up to 8 active ones whose activity
+  messages, to see whether Claude answered you). It also reads your Code sessions that are
+  active, paused or failed, up to 100 (title, status, a one-line status, last activity) and, for up to 8 active ones whose activity
   changed, the session's latest events (up to 100), from which it keeps only the progress checklist
-  and to-do list Claude last wrote, the question of Claude's latest decision card, the start of
+  and to-do list Claude last wrote, the question and the options (with what each leads to) of Claude's latest decision card, the start of
   Claude's latest reply and the link it attached, the model's name and, if a rate limit paused the
   session, when that ends; the rest of the events is read but not kept. From the lists it also
   keeps claude.ai's "not read yet" flags and how many decisions in a thread are still open. For the
@@ -29,11 +29,12 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   chat in an alert. The last thread list (titles, status, session ids) and, per project, the time
   and id of the latest messages it saw are saved on this phone, next to the sign-in, never backed
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
-  checklist, to-dos, question, reply start, link, model and pause are saved there too, the same way,
+  checklist, to-dos, question and its options, reply start, link, model and pause are saved there too, the same way,
   and so are the outputs' links and the pull requests. Nothing of it is sent anywhere.
   Every note on the **Notes** tab belongs to a project, and Clauder writes that project's notes
   (their text and when each changed) to a file named `NOTES.md` in the project's files on
-  claude.ai, so Claude can read them in that project's threads. It rewrites the file a few seconds
+  claude.ai, so Claude can read them in that project's threads. A file with that name that was
+  already in the project's files is replaced. It rewrites the file a few seconds
   after you change, move or delete a note there. An old note that has no project yet is not sent.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
   id and project id, nothing else), the same as Resolve in the Claude app. When you mark a thread or session
