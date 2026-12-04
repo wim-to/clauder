@@ -74,7 +74,6 @@ import to.wim.clauder.ui.tasks.SelectionTopBar
 import to.wim.clauder.ui.tasks.SessionsLoading
 import to.wim.clauder.ui.tasks.SignInState
 import to.wim.clauder.ui.tasks.ThreadSections
-import to.wim.clauder.ui.tasks.UnreadDot
 import to.wim.clauder.ui.tasks.prTag
 import to.wim.clauder.ui.tasks.rememberNow
 import to.wim.clauder.ui.tasks.rememberRowActions
@@ -150,7 +149,7 @@ fun ProjectsScreen(
     }
 }
 
-/** A project: its icon on its colour, its name with the unread dot and when it last changed, then
+/** A project: its icon on its colour, its name and when it last changed, then
  * what waits for you (in the primary colour), what runs, how many threads are open and its notes.
  * The add-note button at the end sits beside the row, not in it, so a tap on the row still opens
  * the project. */
@@ -184,7 +183,6 @@ private fun ProjectRow(project: ProjectOverview.Project, notes: Int, now: Long, 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(project.name, style = rowTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (project.unread) UnreadDot(Modifier.padding(start = 8.dp))
                     Spacer(Modifier.weight(0.0001f).width(8.dp))
                     project.lastActivityMillis?.let {
                         Text(

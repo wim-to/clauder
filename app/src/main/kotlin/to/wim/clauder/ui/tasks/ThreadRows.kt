@@ -49,7 +49,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -329,20 +328,18 @@ private fun ThreadRow(
     }
 }
 
-/** The serif title, bolder while claude.ai says it is unread, with the unread dot after it, and
- * the short time at the end ("4m", "2h", "25 Nov"). */
+/** The serif title and the short time at the end ("4m", "2h", "25 Nov"). */
 @Composable
 private fun TitleLine(list: TaskList, now: Long, titleColor: Color, timeColor: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             list.title,
-            style = if (list.unread) rowTitleStyle.copy(fontWeight = FontWeight.SemiBold) else rowTitleStyle,
+            style = rowTitleStyle,
             color = titleColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
-        if (list.unread) UnreadDot(Modifier.padding(start = 8.dp))
         Spacer(Modifier.weight(0.0001f).width(8.dp))
         shortTimeLabel(list, now)?.let {
             Text(

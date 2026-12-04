@@ -139,7 +139,6 @@
     <string name="activity_push_failed">git push non riuscito</string>
     <string name="activity_rate_limited">In pausa per un limite di utilizzo fino alle %1$s</string>
     <string name="activity_rate_limited_plain">In pausa per un limite di utilizzo</string>
-    <string name="unread_marker">Non letto</string>
     <string name="model_effort">impegno %1$s</string>
     <string name="model_plan_mode">Modalità piano</string>
     <string name="channel_live">Connessione in diretta</string>
@@ -201,8 +200,6 @@
         <item quantity="many">%d pronti per la revisione</item>
     </plurals>
     <string name="action_select">Seleziona</string>
-    <string name="action_mark_read">Segna come letto</string>
-    <string name="mark_read_failed">Impossibile segnarlo come letto. Riprova.</string>
     <string name="action_select_all">Seleziona tutto</string>
     <string name="action_stop_selecting">Interrompi selezione</string>
     <string name="select_section">Seleziona tutto in %1$s</string>
@@ -215,11 +212,6 @@
         <item quantity="one">%d risolto</item>
         <item quantity="other">%d risolti</item>
         <item quantity="many">%d risolti</item>
-    </plurals>
-    <plurals name="marked_read_count">
-        <item quantity="one">%d segnato come letto</item>
-        <item quantity="other">%d segnati come letti</item>
-        <item quantity="many">%d segnati come letti</item>
     </plurals>
     <string name="nav_notes">Note</string>
     <string name="notes_new">Nuova nota</string>

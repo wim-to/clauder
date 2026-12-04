@@ -37,8 +37,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   already in the project's files is replaced. It rewrites the file a few seconds
   after you change, move or delete a note there. An old note that has no project yet is not sent.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
-  id and project id, nothing else), the same as Resolve in the Claude app. When you mark a thread or session
-  as read, it asks claude.ai to mark it read (for a project thread its id, its project id and the
+  id and project id, nothing else), the same as Resolve in the Claude app. When you open a thread or session
+  that claude.ai says is unread, it asks claude.ai to mark it read (for a project thread its id, its project id and the
   id of its newest message; for a plain session its id and the id of its newest event; nothing else), the same as opening it in the Claude app. For a session row it
   first asks claude.ai which thread that session belongs to; a Code session outside any project is
   archived on claude.ai (its id, nothing else), the same as Archive in the Claude app. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat

@@ -22,13 +22,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -93,6 +93,11 @@ fun ThreadScreen(app: ClauderApp, key: String, firstReadDone: Boolean, onBack: (
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val refreshing by ClaudeAiRefresh.running.collectAsState()
+    val marksRead = RowActions.marksReadOnOpen(list)
+    LaunchedEffect(key, marksRead) {
+        // Opening a thread here reads it, as in the Claude app; a failure leaves it for the next open.
+        if (marksRead) app.markRead(key)
+    }
 
     SheetScaffold(
         title = { if (list != null) ProjectTitle(list) },
@@ -129,16 +134,7 @@ fun ThreadScreen(app: ClauderApp, key: String, firstReadDone: Boolean, onBack: (
         ) {
             Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 Hero(list, now)
-                val markReadFailed = stringResource(R.string.mark_read_failed)
-                ActionButtons(
-                    list,
-                    onMarkRead = {
-                        scope.launch {
-                            if (!app.markRead(list.key)) snackbar.showSnackbar(markReadFailed)
-                        }
-                    },
-                    onResolve = { onResolve(list.key) },
-                )
+                ActionButtons(list, onResolve = { onResolve(list.key) })
                 val decision = list.decision
                 if (decision != null) {
                     DecisionCard(decision, onAnswer = { ClaudeApp.open(context, openUrl(list)) })
@@ -188,7 +184,6 @@ private fun Hero(list: TaskList, now: Long) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(list.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
-            if (list.unread) UnreadDot(Modifier.padding(start = 12.dp))
         }
         val tags = listOfNotNull(list.pr?.let { prTag(it) })
         if (tags.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { tags.forEach { InfoTag(it) } }
@@ -256,9 +251,9 @@ private fun DecisionCard(decision: Decision, onAnswer: () -> Unit) {
     }
 }
 
-/** Mark as read (while unread) and Resolve (while open), side by side under the title. */
+/** Resolve (while open), under the title. */
 @Composable
-private fun ActionButtons(list: TaskList, onMarkRead: () -> Unit, onResolve: () -> Unit) {
+private fun ActionButtons(list: TaskList, onResolve: () -> Unit) {
     val actions = RowActions.buttons(list)
     if (actions.isEmpty()) return
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -269,7 +264,6 @@ private fun ActionButtons(list: TaskList, onMarkRead: () -> Unit, onResolve: () 
                 Text(stringResource(rowActionLabel(action)))
             }
             when (action) {
-                RowAction.MarkRead -> OutlinedButton(onClick = onMarkRead, modifier = Modifier.weight(1f)) { label() }
                 RowAction.Resolve -> FilledTonalButton(onClick = onResolve, modifier = Modifier.weight(1f)) { label() }
             }
         }
