@@ -85,7 +85,7 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
         SignOutDialog(
             onConfirm = {
                 confirmSignOut = false
-                scope.launch { app.claudeAiLogin.clear() }
+                scope.launch { app.signOutClaudeAi() }
             },
             onDismiss = { confirmSignOut = false },
         )

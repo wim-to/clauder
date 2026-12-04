@@ -252,7 +252,7 @@ push service.
   Projects, a project's Threads tab and a thread's details show placeholders when they have
   nothing yet; a read without an answer shows "Couldn't reach claude.ai" with Retry
   (`tasks/ReadState`). A thread only shows "Thread not found" once claude.ai has answered.
-- **Sign out** (Settings) asks first: it drops the sign-in and what was read with it.
+- **Sign out** (Settings) asks first: it drops the sign-in and what was read with it. It waits for a read that is still running, then also clears the notifications, the widget and the tile (`ClauderApp.signOutClaudeAi`).
 - **Refresh:** the Sessions, Projects and project page headers and the widget header have a refresh button
   (pull-to-refresh still works on Sessions). They all go through `claudeai/ClaudeAiRefresh`, which
   reads claude.ai now and shows a spinner while it runs; the widget's button is

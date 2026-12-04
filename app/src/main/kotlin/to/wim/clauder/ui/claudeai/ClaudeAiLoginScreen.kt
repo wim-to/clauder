@@ -1,5 +1,6 @@
 package to.wim.clauder.ui.claudeai
 
+import android.app.Activity
 import android.graphics.Bitmap
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -94,8 +96,12 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
             )
         }
     }
-    // Leaving the page without signing in leaves nothing behind.
-    DisposableEffect(Unit) { onDispose { if (!saved) ClaudeAiLogin.forgetWebLogin() } }
+    // Leaving the page without signing in leaves nothing behind. Rotating the phone or switching
+    // theme also disposes this page, and must not throw away a sign-in that is half done.
+    val activity = LocalContext.current as? Activity
+    DisposableEffect(Unit) {
+        onDispose { if (!saved && activity?.isChangingConfigurations != true) ClaudeAiLogin.forgetWebLogin() }
+    }
 }
 
 // claude.ai's sign-in page needs JavaScript. The WebView exposes no app objects to the page
