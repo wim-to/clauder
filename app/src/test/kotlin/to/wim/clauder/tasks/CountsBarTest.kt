@@ -42,11 +42,11 @@ class CountsBarTest {
 
     @Test
     fun `three counts all show, and words only once the most urgent one has room for them`() {
-        val tight = CountsBar.plan(380, counts(2, 1, 3), english)
+        val tight = CountsBar.plan(370, counts(2, 1, 3), english)
         assertEquals(listOf(Kind.Waiting, Kind.Working, Kind.Review), tight.map { it.kind })
         // "Working" alone would fit, but not while "Waiting on you" has no words.
         assertEquals(listOf(false, false, false), tight.map { it.label })
-        assertEquals(listOf(true, false, false), CountsBar.plan(420, counts(2, 1, 3), english).map { it.label })
+        assertEquals(listOf(true, false, false), CountsBar.plan(380, counts(2, 1, 3), english).map { it.label })
     }
 
     @Test

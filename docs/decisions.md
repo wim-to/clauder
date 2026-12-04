@@ -2,6 +2,36 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-04: Widgets get the grouped look and the wallpaper's colours
+
+Wim asked whether the widgets were part of the grouped look. They were not. Both now use it:
+groups of tiles with 20dp outer and 4dp inner corners and 2dp gaps, bold serif titles (Glance has
+normal, medium and bold, no semi-bold), round header buttons, 8dp padding inside the system's
+widget corners, tap targets of at least 48dp. The working threads were one panel and are now a
+tile each. Glance can only round all four corners of a view alike, so a group is a column that
+clips its outer corners, and each section of the Sessions widget is one list item.
+
+Colours: Wim wants them like his Assistant widget, tinted by the wallpaper, not Clauder's cream
+and terracotta. Background `system_accent2_50` (dark `system_accent2_800`), tiles
+`system_accent2_100` (dark `_700`), text `system_neutral1_900` (dark `_100`), secondary text
+`system_neutral2_700` (dark `_200`), accent `system_accent1_600` (dark `_100`). The tile of what
+waits on you is `system_accent1_100` (dark `_700`) and the round button `system_accent2_200`
+(dark `_600`), picked from the same palette; a failed thread's ring keeps Clauder's red. This
+replaces the earlier rule that the widgets follow the app's Dynamic color setting: that setting
+now only changes the app. The values sit in `values/` and `values-night/`, not `values-v31`,
+because the app only runs on Android 12 and later (minSdk 31), where these colours always exist;
+there is no older phone to fall back for. Text on tiles is the text colour, never the accent.
+
+The widget picker now shows a preview that looks like the widget (`previewLayout`) instead of a
+loading spinner, and the status widget resizes sideways only (it is one row).
+
+Found and fixed on the way: rings kept the colours of the moment they were drawn (wrong after a
+switch to dark until claude.ai changed something), so a ring is now white pictures that the
+launcher tints; the status widget showed more counts and words than fit; and a widget column
+drops everything after its tenth child, so an eleventh working thread was missing.
+Rejected: shape drawables per tile position (the clipping column does the same with less), and a
+generated preview (Android 15 and later only, and it has to be refreshed by the app).
+
 ## 2026-12-04: Grouped look for Settings and boxed rows
 
 Wim liked the look of another app of his (grouped rounded tiles, bold titles) and asked for it
@@ -14,8 +44,8 @@ only add taps. No setting was added, removed or renamed. Outside Settings only t
 were made: the Working panel on Sessions, the loading placeholders and the boxes on a thread's
 page went from 24dp to 20dp corners, the first two also from `surfaceContainerLow` to
 `surfaceContainer`, and the rows under "From this thread" on a thread's page became a group of tiles. The Claude-style
-header and sheet of Sessions, Projects and Notes stay as they are. The widgets keep
-`surfaceContainerLow`: their terracotta text has a contrast of 4.49:1 on `surfaceContainer`, just
+header and sheet of Sessions, Projects and Notes stay as they are. The widgets were
+left for the entry above. Terracotta text has a contrast of 4.49:1 on `surfaceContainer`, just
 under the 4.5:1 it needs. In the app no terracotta text sits on a tile, only icons (which need
 3:1); outlined buttons on a tile have a dark label for the same reason. No new library, only stable Material 3 components. Details are in `docs/design.md`.
 Rejected: a settings home page with sub-pages (too few settings), and the experimental Material 3

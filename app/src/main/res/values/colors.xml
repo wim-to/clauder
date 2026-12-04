@@ -6,4 +6,15 @@
     <color name="summary_working">#B0502C</color>
     <color name="summary_holding">#857B73</color>
     <color name="summary_point">#1F1E1D</color>
+
+    <!-- The home screen widgets take the wallpaper's colours (Android 12 and later, which is every
+         phone this app runs on): background, tile, text, secondary text and accent. The urgent
+         tile and the round button are from the same palette, with the text colour on them. -->
+    <color name="widget_page">@android:color/system_accent2_50</color>
+    <color name="widget_tile">@android:color/system_accent2_100</color>
+    <color name="widget_text">@android:color/system_neutral1_900</color>
+    <color name="widget_text_secondary">@android:color/system_neutral2_700</color>
+    <color name="widget_accent">@android:color/system_accent1_600</color>
+    <color name="widget_urgent">@android:color/system_accent1_100</color>
+    <color name="widget_button">@android:color/system_accent2_200</color>
 </resources>

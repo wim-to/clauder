@@ -7,12 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.Action
@@ -29,10 +26,9 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Row
 import androidx.glance.layout.RowScope
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
@@ -40,7 +36,6 @@ import androidx.glance.text.FontFamily
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import kotlinx.coroutines.flow.first
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
@@ -52,35 +47,29 @@ import to.wim.clauder.tasks.SessionsLayout
 import to.wim.clauder.tasks.StatusRing
 
 /**
- * The slim status widget (4×1, down to 2×1): what waits on you, in the primary colour because it
- * needs you, then what is working and what is ready for review (for your information), as pills
- * that open Sessions, and a New note button. Narrow, it keeps the most urgent count and the button.
+ * The slim status widget (4×1, down to 2×1): one group of tiles next to each other, a tile per
+ * count. What waits on you comes first, on the accent's container because it needs you; then what
+ * is working and what is ready for review (for your information) on the tile colour. A tile opens
+ * Sessions. At the end a round New note button. Narrow, it keeps the most urgent count and the
+ * button ([CountsBar]).
  */
 class CountsWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(SIZES)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as ClauderApp
-        val store = app.store
-        val firstSettings = store.current()
         val firstRemote = app.claudeAiLogin.snapshot.first()
         val firstConnected = app.claudeAiLogin.isConnected.first()
         provideContent {
-            val settings by store.settings.collectAsState(firstSettings)
             val remote by app.claudeAiLogin.snapshot.collectAsState(firstRemote)
             val connected by app.claudeAiLogin.isConnected.collectAsState(firstConnected)
             val layout = SessionsLayout.layout(RemoteThreads.rows(remote))
-            val colors = widgetColors(settings.dynamicColor)
-            if (colors != null) {
-                GlanceTheme(colors = colors) { Content(connected, layout, widgetSurfaces(dynamic = false)) }
-            } else {
-                GlanceTheme { Content(connected, layout, widgetSurfaces(dynamic = true)) }
-            }
+            GlanceTheme { Content(connected, layout) }
         }
     }
 
     @Composable
-    private fun Content(connected: Boolean, layout: SessionsLayout.Layout, surfaces: WidgetSurfaces) {
+    private fun Content(connected: Boolean, layout: SessionsLayout.Layout) {
         val context = LocalContext.current
         val openSessions = actionStartActivity(AppShortcuts.intent(context, AppLaunch.ACTION_SESSIONS))
         val waiting = layout.of(SessionsLayout.Section.WaitingOnYou).size
@@ -90,29 +79,41 @@ class CountsWidget : GlanceAppWidget() {
             GlanceModifier
                 .fillMaxSize()
                 .appWidgetBackground()
-                .background(surfaces.page)
+                .background(WidgetPalette.page)
                 .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = WidgetTiles.Padding, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            when {
-                !connected -> Message(context.getString(R.string.tasks_setup_title), openSessions)
-                waiting + working + review == 0 -> Message(context.getString(R.string.widget_nothing), openSessions)
-                else -> {
-                    // Every count that fits, most urgent first, with its words where there is room.
-                    val pills = CountsBar.plan(
-                        LocalSize.current.width.value.toInt(),
-                        mapOf(CountsBar.Kind.Waiting to waiting, CountsBar.Kind.Working to working, CountsBar.Kind.Review to review),
-                        CountsBar.Kind.entries.associateWith { context.getString(look(it).label).length },
-                    )
-                    pills.forEachIndexed { i, pill ->
-                        if (i > 0) Spacer(GlanceModifier.width(6.dp))
-                        PillView(context, pill, surfaces, openSessions)
+            // The group fills the bar up to the button and clips its outer corners; the tiles in
+            // it have small corners and a thin gap that shows the widget's background.
+            Row(GlanceModifier.defaultWeight().fillMaxHeight().cornerRadius(WidgetTiles.OuterCorner), verticalAlignment = Alignment.CenterVertically) {
+                when {
+                    !connected -> Message(context.getString(R.string.tasks_setup_title), openSessions)
+                    waiting + working + review == 0 -> Message(context.getString(R.string.widget_nothing), openSessions)
+                    else -> {
+                        // Every count that fits, most urgent first, with its words where there is room.
+                        val pills = CountsBar.plan(
+                            LocalSize.current.width.value.toInt(),
+                            mapOf(CountsBar.Kind.Waiting to waiting, CountsBar.Kind.Working to working, CountsBar.Kind.Review to review),
+                            CountsBar.Kind.entries.associateWith { context.getString(look(it).label).length },
+                        )
+                        // Tiles with words share the room that is left; without any, all tiles do.
+                        val noWords = pills.none { it.label }
+                        pills.forEachIndexed { i, pill ->
+                            if (i > 0) Spacer(GlanceModifier.width(WidgetTiles.Gap))
+                            CountTile(context, pill, stretch = pill.label || noWords, openSessions)
+                        }
                     }
-                    Spacer(GlanceModifier.defaultWeight())
                 }
             }
-            NoteButton(context)
+            Spacer(GlanceModifier.width(6.dp))
+            RoundIconButton(
+                R.drawable.ic_edit,
+                context.getString(R.string.notes_new),
+                WidgetPalette.button,
+                WidgetPalette.text,
+                actionStartActivity(AppShortcuts.intent(context, AppLaunch.ACTION_NEW_NOTE)),
+            )
         }
     }
 
@@ -124,26 +125,30 @@ class CountsWidget : GlanceAppWidget() {
         CountsBar.Kind.Review -> Look(R.plurals.chip_review, R.string.status_ready_for_review, StatusRing.Kind.Done, urgent = false)
     }
 
-    /** Its status ring, a count in the serif face, and its words when there is room. Needs you: primary container. */
+    /** One count as a tile: its status ring, the count in the serif face, and its words when there is room. */
     @Composable
-    private fun PillView(context: Context, pill: CountsBar.Pill, surfaces: WidgetSurfaces, onClick: Action) {
+    private fun RowScope.CountTile(context: Context, pill: CountsBar.Pill, stretch: Boolean, onClick: Action) {
         val look = look(pill.kind)
         val words = context.resources.getQuantityString(look.plural, pill.count, pill.count)
-        val container = if (look.urgent) GlanceTheme.colors.primaryContainer else surfaces.card
-        val content = if (look.urgent) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurface
+        val container = if (look.urgent) WidgetPalette.urgent else WidgetPalette.tile
+        val content = WidgetPalette.text
         Row(
-            GlanceModifier
-                .height(48.dp)
+            (if (stretch) GlanceModifier.defaultWeight() else GlanceModifier)
+                .fillMaxHeight()
                 .background(container)
-                .cornerRadius(24.dp)
-                .padding(start = 10.dp, end = 14.dp)
+                .cornerRadius(WidgetTiles.InnerCorner)
                 .semantics { contentDescription = words }
-                .clickable(onClick),
+                .clickable(onClick)
+                .padding(start = 10.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RingImage(context, StatusRing(RING_SEGMENTS, RING_SEGMENTS, null, look.ring), RING_SIZE, RingTints.single(content))
-            Spacer(GlanceModifier.width(8.dp))
-            Text("${pill.count}", style = TextStyle(color = content, fontSize = 22.sp, fontFamily = FontFamily.Serif), maxLines = 1)
+            Spacer(GlanceModifier.width(6.dp))
+            Text(
+                "${pill.count}",
+                style = TextStyle(color = content, fontSize = 22.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+                maxLines = 1,
+            )
             if (pill.label) {
                 Spacer(GlanceModifier.width(6.dp))
                 Text(
@@ -155,30 +160,21 @@ class CountsWidget : GlanceAppWidget() {
         }
     }
 
+    /** Signed out, or nothing to count: one tile with a line of text that opens Sessions. */
     @Composable
     private fun RowScope.Message(text: String, onClick: Action) {
-        Text(
-            text,
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
-            maxLines = 2,
-            modifier = GlanceModifier.defaultWeight().padding(start = 8.dp).clickable(onClick),
-        )
-    }
-
-    /** A round New note button at the end. */
-    @Composable
-    private fun NoteButton(context: Context) {
-        Image(
-            ImageProvider(R.drawable.ic_edit),
-            contentDescription = context.getString(R.string.notes_new),
-            colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer),
-            modifier = GlanceModifier
-                .size(48.dp)
-                .background(GlanceTheme.colors.secondaryContainer)
-                .cornerRadius(24.dp)
-                .padding(12.dp)
-                .clickable(actionStartActivity(AppShortcuts.intent(context, AppLaunch.ACTION_NEW_NOTE))),
-        )
+        Row(
+            GlanceModifier
+                .defaultWeight()
+                .fillMaxHeight()
+                .background(WidgetPalette.tile)
+                .cornerRadius(WidgetTiles.InnerCorner)
+                .clickable(onClick)
+                .padding(horizontal = WidgetTiles.Inset),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, style = TextStyle(color = WidgetPalette.text, fontSize = 14.sp), maxLines = 2)
+        }
     }
 
     private companion object {

@@ -260,21 +260,25 @@ push service.
 - **Quick Settings tile** (`tile/ClauderTileService`): shows the same summary line when Quick
   Settings opens, and opens Clauder when tapped. Settings offers to add it on Android 13 and later.
 - **Widgets (Glance):** `widget/TasksWidget` shows the Sessions screen's Waiting on you, Working
-  and Ready for review sections (`SessionsLayout`), under a serif header with the same summary line
-  as the tile and a refresh button. Failed, idle and resolved threads stay in the app (only
-  "No sessions right now" when nothing is left). Each thread has its status ring, drawn as a bitmap
-  (`widget/RingBitmap`, the same shape as `StatusRingGlyph` without the pulse) in the widget's own
-  colours. A Waiting on you or Ready for review row is a card (`surfaceContainerLow`, `widgetSurfaces`) with the ring, serif
-  title, what Claude asks in two lines and "project · time"; the working threads share one card,
-  each with the step it is on and "Step x of y". `widget/CountsWidget` is a slim status widget (4×1, down to
-  2×1, `SizeMode.Responsive`): pills for Waiting on you (needs you, so on `primaryContainer`),
-  Working and Ready for review (for your information, on the card colour), each with its number in
-  the serif face and its words when the widget is wide; narrow, only the most urgent pill. A pill opens
-  Sessions; a round button at the end starts a new note. The Sessions widget's header has the same
-  New note button next to Refresh. Both use the
-  system widget corner radii and read `SettingsStore` flows inside their content, so a widget on
-  screen follows every change; `widget/Widgets` redraws both after a read, or a change of theme or
-  mutes (`ClauderApp`). Taps on them and on notifications go through `links/OpenLinkActivity` (not
+  and Ready for review sections (`SessionsLayout`), under a bold serif header with the same summary
+  line as the tile, a round New note button and a round refresh button. Failed, idle and resolved
+  threads stay in the app (only "No sessions right now" when nothing is left). Each section is its
+  label and one group of tiles (`TileGroup` in `widget/WidgetParts`: 20dp outer corners, 4dp
+  between tiles, 2dp gaps), one tile per thread: its status ring, bold serif title, what Claude
+  asks (or the step it is on and "Step x of y") and "project · time". `widget/CountsWidget` is a
+  slim status widget (4×1, down to 2×1, `SizeMode.Responsive`): one group of tiles side by side,
+  for Waiting on you (needs you, so on the accent's container), Working and Ready for review, each
+  with its ring, its number in the serif face and its words when there is room, then a round New
+  note button. `tasks/CountsBar` works out which counts fit the width and which get their words. A
+  tile opens Sessions. The colours come from the wallpaper (`widget/WidgetColors`,
+  `res/values/colors.xml`), not from the app's theme or its Dynamic color setting. A status ring is
+  one white picture per colour role (`tasks/RingTone`, `widget/RingBitmap.layer`) that the launcher
+  tints, so nothing has to be redrawn when the phone goes dark. A widget column shows at most ten
+  children, so long lists are split (`tasks/ChildLimit`). The widget picker shows
+  `res/layout/widget_tasks_preview.xml` and `widget_counts_preview.xml`. Both widgets use the
+  system widget corner radius and read their data as flows inside their content, so a widget on
+  screen follows every change; `widget/Widgets` redraws both after a read, a sign-out or a change
+  of mutes (`ClauderApp`). Taps on them and on notifications go through `links/OpenLinkActivity` (not
   exported), which opens only https claude.ai links (`ClaudeApp.safeUrl`).
   Every "Open in Claude" (Sessions row, Thread details, widget, notification) takes its link from
   `LiveUpdate.openUrl`: the thread's own `session_` page, so also for a thread that has no

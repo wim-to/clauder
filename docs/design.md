@@ -45,12 +45,18 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   the error colour), Idle and Resolved (newest five, then "Show N more"). A tap opens the details
   page, where what the thread delivered (pull request, workflow run, pages) is one group of tiles. Projects show the icon and colour picked in claude.ai in a rounded
   square; a project's page has Threads, Notes, Library and PRs tabs. A decision card on the
-  details page lists every option and marks the recommended one. The widgets follow the app:
-  Waiting on you, Working and Ready for review with the ring on every thread, the card colour `surfaceContainerLow`
-  (terracotta text misses WCAG AA on `surfaceVariant` and, by a hair, on `surfaceContainer`), a serif header with a refresh
-  button and a New note button, and a slim 4×1 status widget: pills with their status ring for Waiting on you (on
-  `primaryContainer`, it needs you), Working and Ready for review (on the card colour, for your
-  information), and a round New note button. A long press on the app icon offers New note, Sessions
+  details page lists every option and marks the recommended one. The widgets follow the app's
+  grouped look: Waiting on you, Working and Ready for review, each a label over a group of tiles
+  (20dp outer corners, 4dp between tiles, 2dp gaps, 8dp from the widget's edge, which has the
+  system's widget corners), with the ring, a bold serif title (a widget has no semi-bold) and the
+  lines under it on every tile; a bold serif header with round New note and refresh buttons; and a
+  slim 4×1 status widget: one group of tiles side by side with ring and count for Waiting on you
+  (on the accent's container, it needs you), Working and Ready for review, and a round New note
+  button. Everything that can be tapped is at least 48dp. Unlike the app, the widgets take their
+  colours from the wallpaper, like the owner's other widgets: background `system_accent2_50`
+  (dark `system_accent2_800`), tiles `system_accent2_100` (dark `_700`), text `system_neutral1_900`
+  (dark `_100`), secondary text `system_neutral2_700` (dark `_200`), accent for the Waiting on you
+  label and the rings `system_accent1_600` (dark `_100`). A long press on the app icon offers New note, Sessions
   and the two latest projects.
 - **Notes:** styled like Projects: a large serif title over the sheet, one section per project
   (its icon, its name in the serif face with the count, and a line on whether Claude's copy is up to

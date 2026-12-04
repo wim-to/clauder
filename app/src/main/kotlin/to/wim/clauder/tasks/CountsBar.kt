@@ -13,20 +13,20 @@ object CountsBar {
     data class Pill(val kind: Kind, val count: Int, val label: Boolean)
 
     /** The widget's side padding and the New note button with the space before it. */
-    const val CHROME_DP = 80
+    const val CHROME_DP = 72
 
     /** A pill without its number: its padding, the ring and the space after it. */
-    const val PILL_DP = 54
+    const val PILL_DP = 52
 
-    /** One digit of the count (22sp serif). */
-    const val DIGIT_DP = 13
+    /** One digit of the count (22sp bold serif). */
+    const val DIGIT_DP = 14
 
     /** The space between a count and its words, and one letter of them (13sp). */
     const val LABEL_SPACE_DP = 6
     const val LETTER_DP = 7
 
-    /** The space between two pills. */
-    const val GAP_DP = 6
+    /** The gap between two pills. */
+    const val GAP_DP = 2
 
     /**
      * The pills for a widget [widthDp] wide. [counts] and [labelLengths] are by [Kind]; a count of
