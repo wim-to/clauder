@@ -8,11 +8,15 @@ sealed interface AppLaunch {
     /** The Sessions tab. */
     data object Sessions : AppLaunch
 
+    /** The Issues tab. */
+    data object Issues : AppLaunch
+
     /** One project's page. */
     data class Project(val projectId: String) : AppLaunch
 
     companion object {
         const val ACTION_SESSIONS = "to.wim.clauder.action.SESSIONS"
+        const val ACTION_ISSUES = "to.wim.clauder.action.ISSUES"
         const val ACTION_PROJECT = "to.wim.clauder.action.PROJECT"
         const val EXTRA_PROJECT = "project_id"
 
@@ -21,6 +25,7 @@ sealed interface AppLaunch {
             val project = projectId?.takeIf { it.isNotBlank() }
             return when (action) {
                 ACTION_SESSIONS -> Sessions
+                ACTION_ISSUES -> Issues
                 ACTION_PROJECT -> project?.let { Project(it) }
                 else -> null
             }
@@ -35,6 +40,7 @@ object ShortcutPlan {
     /** New note, which notes took with them. */
     private const val NEW_NOTE = PREFIX + "new_note"
     const val SESSIONS = PREFIX + "sessions"
+    const val ISSUES = PREFIX + "issues"
     private const val PROJECT = PREFIX + "project."
 
     /** Launchers show about four shortcuts: Sessions and the latest projects. */
@@ -48,6 +54,7 @@ object ShortcutPlan {
     /** The shortcut that leads to [launch], so the launcher can learn which ones get used. */
     fun idOf(launch: AppLaunch): String = when (launch) {
         AppLaunch.Sessions -> SESSIONS
+        AppLaunch.Issues -> ISSUES
         is AppLaunch.Project -> PROJECT + launch.projectId
     }
 

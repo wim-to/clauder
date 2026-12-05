@@ -332,7 +332,8 @@ push service.
   that changed last (`shortcuts/AppShortcuts`, dynamic shortcuts with ids starting `v2.`, picked by
   `shortcuts/ShortcutPlan`). They open Clauder's own screens, never the Claude app: each is an
   Intent to `MainActivity` with an action from `shortcuts/AppLaunch`, which `ClauderRoot` opens and
-  then clears. The widget buttons use the same intents. The list is set at start and after a read
+  then clears. The widget buttons use the same intents. `to.wim.clauder.action.ISSUES` opens the
+  Issues tab; no app-icon shortcut uses it, but other apps (such as Assistant) can. The list is set at start and after a read
   whose latest projects changed (launchers limit how often it may change). Shortcuts pinned by
   versions before 22 Nov 2026 (ids without `v2.`) and a pinned New note (`v2.new_note`, gone
   with notes) are greyed out, since only the launcher can remove them.
