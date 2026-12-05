@@ -11,6 +11,7 @@ Tap it to open the session on claude.ai.
   no server of its own and nothing to install in your cloud environments.
 - CI on every pull request, one-click signed releases on GitHub. Rules for Claude Code sessions
   are in [`CLAUDE.md`](CLAUDE.md).
+- Free and open source under the [MIT licence](LICENSE). See [Licence](#licence).
 
 ## Setting up on your phone
 
@@ -78,7 +79,7 @@ the icon with a green leaf"*). Steps 5–7 involve secrets and must be done by y
       **If you lose them, the app can never be updated again**: phones only accept updates
       signed with the same key.
 - [ ] **9. Update `PRIVACY.md`, `docs/architecture.md`** and the top of this README for your app.
-- [ ] **10. Choose a licence.** See [Licence](#licence). The default is *all rights reserved*.
+- [x] **10. Choose a licence.** See [Licence](#licence): MIT.
 
 ### Signing key
 
@@ -170,17 +171,13 @@ must stay below 100). All other builds are named after `git describe`, e.g. `1.2
 
 ### Licence
 
-`LICENSE` says **all rights reserved**: nobody may use, copy or share the code without your
-permission. This is the safe default, also for a public repository. Update the name and year in
-`LICENSE` for each new app.
+Clauder is free and open-source software under the [MIT licence](LICENSE): anyone may use, copy,
+change and share the code, also commercially, as long as they keep the copyright notice and the
+licence text. It comes without any warranty.
 
-To let others reuse the code, replace the whole text of `LICENSE` with a standard open-source
-licence from [choosealicense.com](https://choosealicense.com/) (fill in name and year), for example:
-- **MIT**: anyone may do anything with the code, as long as they keep your copyright notice.
-- **Apache-2.0**: like MIT, plus an explicit patent grant; common for Android code.
-
-Or ask Claude Code: *"Switch this app to the MIT licence."* Add a dated entry to
-`docs/decisions.md` when you change it.
+The app uses AndroidX, Jetpack Compose, Glance and DataStore (Apache-2.0) and icons drawn after
+Google's Material Symbols (Apache-2.0); those keep their own licences. Clauder is an unofficial
+app and is not made or endorsed by Anthropic; "Claude" is Anthropic's trademark.
 
 ### GitHub settings
 
