@@ -60,7 +60,9 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   and the three latest projects.
 - **Issues:** styled like Projects: a large serif title over the sheet, a heading per project (its
   icon and its name in the serif face), then a row per GitHub repository (issue icon and
-  `owner/repo`; a tap opens its issues) with a New issue button at the end. A project's Issues tab
-  shows the same rows. Every row on Projects ends in a New issue button for the repository of its
+  `owner/repo`; a tap opens its issues) with a New issue button at the end. A project with several
+  repositories shows them as cards on `surfaceContainer`, three per row (issue icon and name, the
+  name without the owner when they share one, a New issue button in the corner). A project's Issues
+  tab shows the same rows. Every row on Projects ends in a New issue button for the repository of its
   newest pull request; a project without one keeps the empty space, so the buttons line up. Both
   open GitHub (the GitHub app when installed). Notes were removed on 4 Dec 2026.
