@@ -1,12 +1,18 @@
 package to.wim.clauder.ui.issues
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -128,10 +134,32 @@ internal fun IssuesEmptyState() {
     )
 }
 
-/** Rows for [repos]; [keyPrefix] keeps a repository shared by two projects apart. */
+/**
+ * Rows for [repos]: one repository fills its row, several become cards, three per row.
+ * [keyPrefix] keeps a repository shared by two projects apart.
+ */
 internal fun LazyListScope.repoItems(repos: List<GitHubIssues.Repo>, keyPrefix: String = "") {
-    items(repos, key = { "$keyPrefix/${it.fullName}" }, contentType = { "repo" }) { RepoRow(it) }
+    if (repos.size == 1) {
+        val repo = repos.single()
+        item(key = "$keyPrefix/${repo.fullName}", contentType = "repo") { RepoRow(repo) }
+        return
+    }
+    val rows = repos.zip(GitHubIssues.labels(repos)).chunked(REPO_COLUMNS)
+    items(rows, key = { row -> "$keyPrefix/" + row.joinToString("+") { it.first.fullName } }, contentType = { "repoCards" }) { row ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .readableWidth()
+                .height(IntrinsicSize.Min)
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+        ) {
+            row.forEach { (repo, label) -> RepoCard(repo, label, Modifier.weight(1f).fillMaxHeight()) }
+            repeat(REPO_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
 }
+
+private const val REPO_COLUMNS = 3
 
 /** A project's icon and name above its repositories. */
 @Composable
@@ -149,7 +177,7 @@ private fun ProjectHeading(project: ProjectOverview.Project) {
     }
 }
 
-/** A repository: a tap opens its issues on GitHub, the button at the end a new issue. */
+/** A repository on its own: a tap opens its issues on GitHub, the button at the end a new issue. */
 @Composable
 private fun RepoRow(repo: GitHubIssues.Repo) {
     val context = LocalContext.current
@@ -173,6 +201,35 @@ private fun RepoRow(repo: GitHubIssues.Repo) {
             Text(repo.fullName, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         NewIssueButton(repo)
+    }
+}
+
+/** One of a project's repositories, shown as [label]: a tap opens its issues, the button in the corner a new issue. */
+@Composable
+private fun RepoCard(repo: GitHubIssues.Repo, label: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    Box(
+        modifier
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .heightIn(min = 96.dp)
+                .clickable(role = Role.Button) { ClaudeApp.openAny(context, repo.issuesUrl) }
+                .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 12.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_issues_outlined),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
+            )
+            Text(label, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Box(Modifier.align(Alignment.TopEnd)) { NewIssueButton(repo) }
     }
 }
 

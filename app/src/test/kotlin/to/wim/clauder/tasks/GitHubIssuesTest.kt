@@ -61,4 +61,21 @@ class GitHubIssuesTest {
             GitHubIssues.byProject(threads),
         )
     }
+
+    @Test
+    fun `repositories side by side drop a shared owner`() {
+        val repos = listOf(Repo("wimvdon", "site"), Repo("Wimvdon", "blog"))
+        assertEquals(listOf("site", "blog"), GitHubIssues.labels(repos))
+    }
+
+    @Test
+    fun `repositories of different owners keep their owner`() {
+        val repos = listOf(Repo("wimvdon", "site"), Repo("someone", "blog"))
+        assertEquals(listOf("wimvdon/site", "someone/blog"), GitHubIssues.labels(repos))
+    }
+
+    @Test
+    fun `a repository on its own keeps its owner`() {
+        assertEquals(listOf("wimvdon/clauder"), GitHubIssues.labels(listOf(Repo("wimvdon", "clauder"))))
+    }
 }

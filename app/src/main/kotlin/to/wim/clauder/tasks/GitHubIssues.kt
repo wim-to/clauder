@@ -24,6 +24,14 @@ object GitHubIssues {
             .mapNotNull { repoOf(it.pr.url) }
             .distinctBy { it.fullName.lowercase() }
 
+    /** What to call each of [repos] side by side: just the repository's name when they share an
+     * owner, else owner/name, so the narrow cards don't cut off the part that tells them apart.
+     * A repository on its own keeps owner/name. */
+    fun labels(repos: List<Repo>): List<String> {
+        val oneOwner = repos.size > 1 && repos.map { it.owner.lowercase() }.distinct().size == 1
+        return repos.map { if (oneOwner) it.name else it.fullName }
+    }
+
     /** Each project's repositories, by project id; projects without any are left out. */
     fun byProject(threads: List<TaskList>): Map<String, List<Repo>> =
         threads.filter { it.projectId != null }
