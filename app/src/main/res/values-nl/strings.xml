@@ -226,12 +226,12 @@
     <string name="status_needs_input">Invoer nodig</string>
     <string name="channel_needs_you_description">Een projectthread wacht op je antwoord</string>
     <string name="channel_needs_input_description">Een Code-sessie heeft je invoer nodig</string>
-    <string name="channel_ready_for_review_description">Een resultaat wacht op je review. Geen geluid, tenzij je er een kiest.</string>
+    <string name="channel_ready_for_review_description">Een resultaat wacht op je review</string>
     <string name="channel_working_description">Live voortgang terwijl Claude werkt</string>
     <string name="channel_summary">Alle sessies</string>
-    <string name="channel_summary_description">Eén melding voor alle sessies, als die instelling aan staat</string>
+    <string name="channel_summary_description">Eén melding voor alle sessies</string>
     <string name="channel_project_chat">Projectchat</string>
-    <string name="channel_project_chat_description">Claude antwoordde in een projectchat. Geen geluid, tenzij je er een kiest.</string>
+    <string name="channel_project_chat_description">Claude antwoordde in een projectchat</string>
     <string name="action_notification_channels">Meldingskanalen</string>
     <string name="notification_channels_body">Elke status heeft een eigen kanaal. Kies het geluid, de trilling en de pop-up voor Heeft je nodig, Invoer nodig, Klaar voor review en Bezig.</string>
     <string name="nav_issues">Issues</string>

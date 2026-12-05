@@ -240,12 +240,12 @@
     <string name="status_needs_input">Saisie requise</string>
     <string name="channel_needs_you_description">Un fil de projet attend votre réponse</string>
     <string name="channel_needs_input_description">Une session Code a besoin de votre saisie</string>
-    <string name="channel_ready_for_review_description">Un résultat attend votre relecture. Sans son, sauf si vous en choisissez un.</string>
+    <string name="channel_ready_for_review_description">Un résultat attend votre relecture</string>
     <string name="channel_working_description">Progression en direct pendant que Claude travaille</string>
     <string name="channel_summary">Toutes les sessions</string>
-    <string name="channel_summary_description">Une seule notification pour toutes les sessions, quand ce réglage est activé</string>
+    <string name="channel_summary_description">Une seule notification pour toutes les sessions</string>
     <string name="channel_project_chat">Chat du projet</string>
-    <string name="channel_project_chat_description">Claude a répondu dans un chat de projet. Sans son, sauf si vous en choisissez un.</string>
+    <string name="channel_project_chat_description">Claude a répondu dans un chat de projet</string>
     <string name="action_notification_channels">Canaux de notification</string>
     <string name="notification_channels_body">Chaque statut a son propre canal. Choisissez le son, la vibration et la fenêtre pour A besoin de vous, Saisie requise, Prêt pour relecture et En cours.</string>
     <string name="nav_issues">Issues</string>
