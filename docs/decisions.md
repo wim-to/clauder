@@ -2,6 +2,17 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-05: Clauder becomes open source under MIT
+
+Wim asked for a FOSS licence before sharing the app publicly. `LICENSE` changes from "all rights
+reserved" to MIT. Checked first: every dependency is Apache-2.0 (AndroidX, Compose, Glance,
+DataStore; JUnit and org.json are test-only), the serif font is the phone's own, the icons are
+vector drawables after Material Symbols (Apache-2.0) and the launcher icon is our own, and no code
+was copied from Claude Code Notifier (PolyForm Shield, ideas only). Nothing requires a copyleft
+licence. Rejected: Apache-2.0 (adds a patent grant and NOTICE rules that a one-person app doesn't
+need) and GPL-3.0 (would stop others from reusing the code in closed apps, which Wim didn't ask
+for).
+
 ## 2026-12-05: Subtext under settings rows follows one rule
 
 Wim's choice, after Android's settings guidelines ("if the label is sufficient on its own, don't
