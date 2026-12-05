@@ -57,7 +57,7 @@
     <string name="resolve_failed">Couldn\'t resolve it. Try again.</string>
     <string name="action_unmute">Unmute</string>
     <string name="waiting_alert">Alert when Claude waits</string>
-    <string name="waiting_alert_setting_summary">Turn off if the Claude app already notifies you.</string>
+    <string name="waiting_alert_setting_summary">Turn off if the Claude app already notifies you</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactive session</item>
         <item quantity="other">%d inactive sessions</item>
