@@ -37,6 +37,7 @@ import to.wim.clauder.claudeai.Probe
 import to.wim.clauder.ui.theme.ExpandableSetting
 import to.wim.clauder.ui.theme.SettingItem
 import to.wim.clauder.ui.theme.SettingsBlock
+import to.wim.clauder.ui.theme.SettingsHelp
 import to.wim.clauder.ui.theme.SettingsSection
 import to.wim.clauder.ui.theme.TileItem
 
@@ -74,7 +75,7 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
         } else if (connected == true) {
             TileItem(
                 title = stringResource(R.string.claude_ai_connected),
-                summary = stringResource(R.string.claude_ai_sync_note),
+                summary = null,
                 leading = {
                     Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 },
@@ -102,6 +103,7 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
             }
         }
     }
+    if (connected == true && !needsSignIn) SettingsHelp(stringResource(R.string.claude_ai_sync_note))
     if (confirmSignOut) {
         SignOutDialog(
             onConfirm = {
@@ -136,7 +138,6 @@ private fun DiagnosticsSetting(app: ClauderApp) {
     ExpandableSetting(
         key = "diagnostics",
         title = stringResource(R.string.diagnostics_title),
-        summary = stringResource(R.string.diagnostics_summary),
     ) {
         OutlinedButton(
             onClick = {

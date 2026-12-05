@@ -2,6 +2,15 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-05: Subtext under settings rows follows one rule
+
+Wim's choice, after Android's settings guidelines ("if the label is sufficient on its own, don't
+add secondary text; show the setting status instead of describing the setting"). A row shows its
+value or state, or nothing; a switch or action row only a short consequence; longer explanations
+sit in footer text below the group (`SettingsHelp`). Changed: "Signed in to claude.ai" lost its
+paragraph (now footer text under the section), "Quick Settings tile" and "Connection test" lost
+their subtext, "Notification channels" and "Alert when Claude waits" got one short line each.
+
 ## 2026-12-05: The Issues tab goes; New issue on projects becomes a setting
 
 Wim didn't like the Issues tab, so it is gone, with a project's Issues tab, the Issues choice under

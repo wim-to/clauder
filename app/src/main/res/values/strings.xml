@@ -57,7 +57,7 @@
     <string name="resolve_failed">Couldn\'t resolve it. Try again.</string>
     <string name="action_unmute">Unmute</string>
     <string name="waiting_alert">Alert when Claude waits</string>
-    <string name="waiting_alert_setting_summary">Turn off if the Claude app already notifies you. Progress stays in view.</string>
+    <string name="waiting_alert_setting_summary">Turn off if the Claude app already notifies you.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactive session</item>
         <item quantity="other">%d inactive sessions</item>
@@ -73,7 +73,6 @@
     <string name="summary_setting">One notification for all sessions</string>
     <string name="summary_setting_summary">Sessions that need you still get their own notification</string>
     <string name="tile_setting">Quick Settings tile</string>
-    <string name="tile_setting_body">Shows what Claude is doing when you swipe down from the top of the screen.</string>
     <string name="pr_ci_running">PR #%d · CI running</string>
     <string name="pr_ci_passed">PR #%d · CI passed</string>
     <string name="pr_ci_failed">PR #%d · CI failed</string>
@@ -160,7 +159,6 @@
     <string name="projects_empty_body">Your claude.ai projects from the last week show up here.</string>
     <string name="project_threads_empty">No threads to show</string>
     <string name="diagnostics_title">Connection test</string>
-    <string name="diagnostics_summary">A report for Claude when claude.ai stops working</string>
     <string name="battery_row_summary">Lets Clauder follow sessions live while the app is closed</string>
     <plurals name="project_open_threads">
         <item quantity="one">%d open thread</item>
@@ -240,7 +238,7 @@
     <string name="channel_project_chat">Project chat</string>
     <string name="channel_project_chat_description">Claude replied in a project chat</string>
     <string name="action_notification_channels">Notification channels</string>
-    <string name="notification_channels_body">Each status has its own channel. Choose the sound, vibration and pop-up for Needs you, Needs input, Ready for review and Working.</string>
+    <string name="notification_channels_body">Sound and vibration for each status</string>
     <!-- Example counts in the status widget's preview in the widget picker; numbers, not words. -->
     <string name="widget_preview_count_waiting" translatable="false">2</string>
     <string name="widget_preview_count_working" translatable="false">1</string>

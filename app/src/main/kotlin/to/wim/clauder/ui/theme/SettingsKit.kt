@@ -490,6 +490,17 @@ fun SettingsNotice(
     }
 }
 
+/** Explanation below a group of settings, lined up with the section label. */
+@Composable
+fun SettingsHelp(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.fillMaxWidth().padding(start = SectionLabelInset, end = SectionLabelInset, top = 8.dp),
+    )
+}
+
 /** The last item of the main settings page: the app name and version, plus optional links. */
 @Composable
 fun SettingsFooter(

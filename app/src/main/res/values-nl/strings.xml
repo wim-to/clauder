@@ -53,7 +53,7 @@
     <string name="resolve_failed">Oplossen lukte niet. Probeer opnieuw.</string>
     <string name="action_unmute">Dempen opheffen</string>
     <string name="waiting_alert">Melding als Claude wacht</string>
-    <string name="waiting_alert_setting_summary">Zet uit als de Claude-app je al een melding stuurt. De voortgang blijft zichtbaar.</string>
+    <string name="waiting_alert_setting_summary">Zet uit als de Claude-app je al een melding stuurt.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactieve sessie</item>
         <item quantity="other">%d inactieve sessies</item>
@@ -69,7 +69,6 @@
     <string name="summary_setting">Eén melding voor alle sessies</string>
     <string name="summary_setting_summary">Sessies die op je wachten, krijgen nog altijd een eigen melding</string>
     <string name="tile_setting">Tegel in Snelle instellingen</string>
-    <string name="tile_setting_body">Toont waar Claude mee bezig is als je van boven naar beneden veegt.</string>
     <string name="pr_ci_running">PR #%d · CI loopt</string>
     <string name="pr_ci_passed">PR #%d · CI geslaagd</string>
     <string name="pr_ci_failed">PR #%d · CI mislukt</string>
@@ -153,7 +152,6 @@
     <string name="projects_empty_body">Je claude.ai-projecten van de afgelopen week verschijnen hier.</string>
     <string name="project_threads_empty">Geen threads om te tonen</string>
     <string name="diagnostics_title">Verbindingstest</string>
-    <string name="diagnostics_summary">Een rapport voor Claude als claude.ai niet meer werkt</string>
     <string name="battery_row_summary">Zo volgt Clauder sessies live, ook als de app dicht is</string>
     <plurals name="project_open_threads">
         <item quantity="one">%d open thread</item>
@@ -233,7 +231,7 @@
     <string name="channel_project_chat">Projectchat</string>
     <string name="channel_project_chat_description">Claude antwoordde in een projectchat</string>
     <string name="action_notification_channels">Meldingskanalen</string>
-    <string name="notification_channels_body">Elke status heeft een eigen kanaal. Kies het geluid, de trilling en de pop-up voor Heeft je nodig, Invoer nodig, Klaar voor review en Bezig.</string>
+    <string name="notification_channels_body">Geluid en trilling per status</string>
     <string name="issue_new_in">Nieuwe issue in %1$s</string>
     <string name="new_issue_setting">Knop Nieuwe issue bij projecten</string>
     <string name="new_issue_setting_summary">Opent een issue in de repository van de laatste pull request van het project.</string>

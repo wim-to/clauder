@@ -55,7 +55,7 @@
     <string name="resolve_failed">Impossibile risolverlo. Riprova.</string>
     <string name="action_unmute">Riattiva audio</string>
     <string name="waiting_alert">Avviso quando Claude aspetta</string>
-    <string name="waiting_alert_setting_summary">Disattivalo se l’app Claude ti avvisa già. L’avanzamento resta visibile.</string>
+    <string name="waiting_alert_setting_summary">Disattivalo se l’app Claude ti avvisa già.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d sessione inattiva</item>
         <item quantity="other">%d sessioni inattive</item>
@@ -72,7 +72,6 @@
     <string name="summary_setting">Una notifica per tutte le sessioni</string>
     <string name="summary_setting_summary">Le sessioni che ti aspettano hanno sempre una notifica tutta loro</string>
     <string name="tile_setting">Riquadro delle Impostazioni rapide</string>
-    <string name="tile_setting_body">Mostra cosa sta facendo Claude quando scorri verso il basso dall’alto dello schermo.</string>
     <string name="pr_ci_running">PR #%d · CI in corso</string>
     <string name="pr_ci_passed">PR #%d · CI superata</string>
     <string name="pr_ci_failed">PR #%d · CI non riuscita</string>
@@ -162,7 +161,6 @@
     <string name="projects_empty_body">Qui compaiono i tuoi progetti claude.ai dell’ultima settimana.</string>
     <string name="project_threads_empty">Nessun thread da mostrare</string>
     <string name="diagnostics_title">Test di connessione</string>
-    <string name="diagnostics_summary">Un report per Claude quando claude.ai smette di funzionare</string>
     <string name="battery_row_summary">Permette a Clauder di seguire le sessioni dal vivo ad app chiusa</string>
     <plurals name="project_open_threads">
         <item quantity="one">%d thread aperto</item>
@@ -247,7 +245,7 @@
     <string name="channel_project_chat">Chat del progetto</string>
     <string name="channel_project_chat_description">Claude ha risposto in una chat di progetto</string>
     <string name="action_notification_channels">Canali di notifica</string>
-    <string name="notification_channels_body">Ogni stato ha il suo canale. Scegli suono, vibrazione e pop-up per Ha bisogno di te, Serve un input, Pronto per la revisione e In corso.</string>
+    <string name="notification_channels_body">Suono e vibrazione per ogni stato</string>
     <string name="issue_new_in">Nuova issue in %1$s</string>
     <string name="new_issue_setting">Pulsante Nuova issue nei progetti</string>
     <string name="new_issue_setting_summary">Apre una issue nel repository dell’ultima pull request del progetto.</string>
