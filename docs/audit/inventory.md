@@ -6,7 +6,7 @@ Sessions (`TasksScreen`), Thread details (`ThreadScreen`), Projects (`ProjectsSc
 ## Android components (manifest)
 | Component | Exported | Guard |
 |---|---|---|
-| `MainActivity` (launcher, `singleTop`) | yes | none. Accepts actions `NEW_NOTE`, `SESSIONS`, `PROJECT` (+ `project_id` string) from any app; only navigates |
+| `MainActivity` (launcher, `singleTop`) | yes | none. Accepts actions `SESSIONS`, `ISSUES`, `PROJECT` (+ `project_id` string) from any app; only navigates |
 | `links.OpenLinkActivity` | no | opens https claude.ai links in the Claude app, other https links via ACTION_VIEW; only reachable through Clauder's own immutable PendingIntents |
 | `claudeai.ClaudeAiJob` (JobService) | no | `BIND_JOB_SERVICE`; periodic 15 min, not persisted |
 | `claudeai.LiveSyncService` (FGS dataSync) | no | `startForegroundService` from the app only |

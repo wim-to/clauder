@@ -8,6 +8,7 @@ class AppLaunchTest {
     @Test
     fun `each shortcut action opens its screen`() {
         assertEquals(AppLaunch.Sessions, AppLaunch.parse(AppLaunch.ACTION_SESSIONS, null))
+        assertEquals(AppLaunch.Issues, AppLaunch.parse("to.wim.clauder.action.ISSUES", null))
         assertEquals(AppLaunch.Project("chan_c"), AppLaunch.parse(AppLaunch.ACTION_PROJECT, "chan_c"))
     }
 
@@ -39,6 +40,7 @@ class AppLaunchTest {
     @Test
     fun `each launch names the shortcut it came from`() {
         assertEquals(ShortcutPlan.SESSIONS, ShortcutPlan.idOf(AppLaunch.Sessions))
+        assertEquals("v2.issues", ShortcutPlan.idOf(AppLaunch.Issues))
         assertEquals("v2.project.chan_c", ShortcutPlan.idOf(AppLaunch.Project("chan_c")))
     }
 

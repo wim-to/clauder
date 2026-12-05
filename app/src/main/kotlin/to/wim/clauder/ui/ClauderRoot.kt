@@ -106,6 +106,10 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                 openProject = null
                 tab = Tab.Sessions
             }
+            AppLaunch.Issues -> {
+                openProject = null
+                tab = Tab.Issues
+            }
             is AppLaunch.Project -> {
                 tab = Tab.Projects
                 openProject = asked.projectId
