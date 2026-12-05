@@ -1,5 +1,6 @@
 package to.wim.clauder.ui.tasks
 
+import to.wim.clauder.ui.theme.RefreshBox
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -26,7 +27,6 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -128,7 +128,7 @@ fun TasksScreen(
             !claudeAiConnected -> SignInState(onSignIn)
             // claude.ai no longer accepts the sign-in and nothing is kept to show.
             needsSignIn && sessions.isEmpty() -> SignInAgainState(onSignIn)
-            else -> PullToRefreshBox(
+            else -> RefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
                 modifier = Modifier.fillMaxSize(),

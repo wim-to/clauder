@@ -1,7 +1,8 @@
 package to.wim.clauder.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -32,5 +33,9 @@ fun AppTheme(
         darkTheme -> DarkColors
         else -> LightColors
     }
-    MaterialTheme(colorScheme = colorScheme, typography = AppTypography, content = content)
+    // Material 3 Expressive (2026-12-05, owner's choice for all Android apps): its springier motion
+    // for buttons, switches, menus and sheets. Page transitions keep their own shared axis.
+    MaterialExpressiveTheme(
+        motionScheme = MotionScheme.expressive(),
+        colorScheme = colorScheme, typography = AppTypography, content = content)
 }
