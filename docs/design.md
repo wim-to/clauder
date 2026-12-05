@@ -64,3 +64,4 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   GitHub app when installed). Without that button, or with it turned off under Settings >
   Appearance, the open-in-Claude button sits at the row's end. The Issues tab was removed on
   5 Dec 2026, Notes on 4 Dec 2026.
+- Where connected buttons get less than 112dp each (scaled with the text size: a three-way choice with large text), they use 8dp side padding and the chosen one shows only its fill, without the check, so a word never breaks in the middle ("Syst-em" before 2026-12-05).
