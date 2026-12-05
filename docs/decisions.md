@@ -13,6 +13,8 @@ Newest first. Add an entry for every notable choice: what was decided, why, and 
 - The theme is `MaterialExpressiveTheme` with `MotionScheme.expressive()`.
 - Every one-of-a-few choice is the connected button group (`ui/theme/ConnectedChoice.kt`,
   `ToggleButton` with the connected shapes) instead of the segmented button.
+  The unchosen buttons sit on `secondaryContainer` (owner's request, same day): Material's default
+  for them, `surfaceContainer`, is the settings tiles' own tone, so on a tile they read as plain text.
 - Pull to refresh (Tasks and Projects) shows the Expressive loading indicator (`ui/theme/RefreshBox.kt`). Small spinners inside buttons stay.- Risk accepted: experimental APIs may change name in a later Compose update; CI catches that at the
   update.
 
