@@ -248,9 +248,8 @@
     <string name="channel_project_chat_description">Claude a répondu dans un chat de projet</string>
     <string name="action_notification_channels">Canaux de notification</string>
     <string name="notification_channels_body">Chaque statut a son propre canal. Choisissez le son, la vibration et la fenêtre pour A besoin de vous, Saisie requise, Prêt pour relecture et En cours.</string>
-    <string name="nav_issues">Issues</string>
     <string name="issue_new_in">Nouvelle issue dans %1$s</string>
-    <string name="issues_empty_title">Aucun dépôt pour l’instant</string>
-    <string name="issues_empty_body">Le dépôt d’un projet apparaît ici dès qu’un de ses fils ouvre une pull request.</string>
+    <string name="new_issue_setting">Bouton Nouvelle issue sur les projets</string>
+    <string name="new_issue_setting_summary">Ouvre une issue dans le dépôt de la dernière pull request du projet.</string>
     <string name="start_tab">Écran de démarrage</string>
 </resources>

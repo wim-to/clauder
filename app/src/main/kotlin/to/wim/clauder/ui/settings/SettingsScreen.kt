@@ -256,7 +256,7 @@ private fun AppearanceSection(app: ClauderApp, settings: Settings) {
             // Every supported phone has wallpaper colours (minSdk 31).
             dynamicColorSupported = true,
         )
-        val tabs = listOf(StartTab.Projects to R.string.nav_projects, StartTab.Sessions to R.string.nav_sessions, StartTab.Issues to R.string.nav_issues)
+        val tabs = listOf(StartTab.Projects to R.string.nav_projects, StartTab.Sessions to R.string.nav_sessions)
         SettingsBlock {
             Text(stringResource(R.string.start_tab), style = MaterialTheme.typography.titleMedium)
             ChoiceButtons(
@@ -265,5 +265,11 @@ private fun AppearanceSection(app: ClauderApp, settings: Settings) {
                 onSelect = { index -> scope.launch { app.store.setStartTab(tabs[index].first) } },
             )
         }
+        SwitchSetting(
+            title = stringResource(R.string.new_issue_setting),
+            summary = stringResource(R.string.new_issue_setting_summary),
+            checked = settings.newIssueButton,
+            onCheckedChange = { on -> scope.launch { app.store.setNewIssueButton(on) } },
+        )
     }
 }

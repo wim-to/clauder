@@ -332,30 +332,32 @@ push service.
   that changed last (`shortcuts/AppShortcuts`, dynamic shortcuts with ids starting `v2.`, picked by
   `shortcuts/ShortcutPlan`). They open Clauder's own screens, never the Claude app: each is an
   Intent to `MainActivity` with an action from `shortcuts/AppLaunch`, which `ClauderRoot` opens and
-  then clears. The widget buttons use the same intents. `to.wim.clauder.action.ISSUES` opens the
-  Issues tab; no app-icon shortcut uses it, but other apps (such as Assistant) can. The list is set at start and after a read
+  then clears. The widget buttons use the same intents. `to.wim.clauder.action.ISSUES` went with the
+  Issues tab (5 Dec 2026) and now just opens the app. The list is set at start and after a read
   whose latest projects changed (launchers limit how often it may change). Shortcuts pinned by
   versions before 22 Nov 2026 (ids without `v2.`) and a pinned New note (`v2.new_note`, gone
   with notes) are greyed out, since only the launcher can remove them.
 - **Old Worker data:** earlier versions used a Worker and push messages. On start,
   `SettingsStore.forgetWorker()` deletes what they left: `worker_url`, `token`,
   `registered_fcm_token` and `sessions_cache`.
-- **Stored data:** theme, Dynamic color, the two notification settings and the start screen
-  (`start_tab`) in `backed_up_settings`;
+- **Stored data:** theme, Dynamic color, the two notification settings, the start screen
+  (`start_tab`) and the New issue button (`new_issue_button`) in `backed_up_settings`;
   muted sessions in `device_state` (not backed up); the encrypted claude.ai sign-in, the last read,
   the organization and the project chat marks in `claude_ai_login` (not backed up). See
   `settings/SettingsStore.kt` and `claudeai/ClaudeAiLogin.kt`.
 
-## Issues
-The Issues tab replaced Notes (4 Dec 2026, Wim's choice): things to follow up on later go in the
-project's GitHub issues, which Claude can read too. Clauder only links there; it doesn't read or
-write issues itself.
+## New issue
+Notes made way for GitHub issues (4 Dec 2026, Wim's choice): things to follow up on later go in
+the project's GitHub issues, which Claude can read too. The Issues tab that came with it was
+removed again on 5 Dec 2026; what stays is a New issue button on each Projects row, which can be
+turned off under Settings > Appearance. Clauder only links to GitHub; it doesn't read or write
+issues itself.
 
 - **Where the repositories come from:** the pull requests a project's threads opened, as Clauder
   already reads them (`tasks/GitHubIssues`): each repository once, the newest thread's first,
-  ignoring case. A project whose threads never opened a pull request has no repository yet.
-- **Links:** `https://github.com/<owner>/<repo>/issues` for the list and `…/issues/new` for a new
-  issue, opened with `ClaudeApp.openAny` (the GitHub app or the browser).
+  ignoring case. The button goes to the first one. A project whose threads never opened a pull
+  request has no repository yet, and no button.
+- **Link:** `https://github.com/<owner>/<repo>/issues/new`, opened with `ClaudeApp.openAny` (the GitHub app or the browser).
 - **Old notes:** on start, `SettingsStore.forgetNotes()` removes the `notes` key (backed up) and
   `notes_sync` (this phone). The `NOTES.md` files earlier versions wrote to project files stay
   there; Clauder no longer writes to project files.
@@ -385,8 +387,8 @@ scripts/                   Release helpers (Python/Java) and the emulator tests
 - **UI state**: small screens use `rememberSaveable`. When a screen gets real logic or data,
   add a `ViewModel` (`androidx.lifecycle:lifecycle-viewmodel-compose`) that exposes a
   `StateFlow<UiState>` and calls into the plain-Kotlin logic. Record it in `decisions.md`.
-- **Navigation**: three top-level destinations in a bottom `NavigationBar`, Projects, Sessions and
-  Issues (`ui/ClauderRoot.kt`, a saved tab); the app opens on the start screen picked in Settings
+- **Navigation**: two top-level destinations in a bottom `NavigationBar`, Projects and Sessions
+  (`ui/ClauderRoot.kt`, a saved tab); the app opens on the start screen picked in Settings
   (`settings/StartTab`, Projects at first). Settings, the claude.ai sign-in and a project's thread list
   are child pages with a back arrow and no navigation bar (saved flags and `BackHandler`; Back on
   another tab returns to the start screen; a thread opened from a project's page goes back to it). Pages change with Material's shared-axis X transition, instantly
