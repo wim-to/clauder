@@ -1,5 +1,6 @@
 package to.wim.clauder.ui.projects
 
+import to.wim.clauder.ui.theme.RefreshBox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -121,7 +121,7 @@ fun ProjectsScreen(
     ) { padding ->
         when {
             !connected -> SignInState(onSignIn)
-            else -> PullToRefreshBox(
+            else -> RefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
                 modifier = Modifier.fillMaxSize(),
@@ -323,7 +323,7 @@ fun ProjectScreen(
                     )
                 }
             }
-            PullToRefreshBox(
+            RefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
                 modifier = Modifier.fillMaxSize(),
