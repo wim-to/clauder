@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -229,23 +231,32 @@ private fun SectionHeader(
     }
 }
 
-/** Everything Claude is working on, in one panel with a slow glow behind it. */
+/** Everything Claude is working on, as one group of cards, each with its own slow glow. */
 @Composable
 private fun WorkingPanel(lists: List<TaskList>, now: Long, ctx: RowContext) {
     val glow = rememberGlowPhase()
     Column(
         Modifier
             .readableWidth()
-            .clip(TileDefaults.GroupShape)
-            .background(TileDefaults.color)
-            .runningGlow(glow, 0)
-            .padding(vertical = 4.dp),
+            .clip(TileDefaults.GroupShape),
+        verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap),
     ) {
-        lists.forEach { list ->
-            ThreadRow(list, SessionsLayout.Section.Working, now, ctx, background = TileDefaults.color)
+        lists.forEachIndexed { index, list ->
+            ThreadRow(
+                list,
+                SessionsLayout.Section.Working,
+                now,
+                ctx,
+                background = TileDefaults.color,
+                shape = TileDefaults.TileShape,
+                glow = RowGlow(glow, index),
+            )
         }
     }
 }
+
+/** The glow on a running card: the shared loop and the card's place in its group. */
+private class RowGlow(val phase: State<Float>?, val index: Int)
 
 /**
  * One thread: its ring, the serif title with its time at the end, a preview line (what Claude
@@ -262,6 +273,8 @@ private fun ThreadRow(
     now: Long,
     ctx: RowContext,
     background: Color = MaterialTheme.colorScheme.surface,
+    shape: Shape = MaterialTheme.shapes.large,
+    glow: RowGlow? = null,
 ) {
     val selecting = ctx.selection.active
     val selected = list.key in ctx.selection.selected
@@ -287,8 +300,9 @@ private fun ThreadRow(
         verticalAlignment = if (quiet && preview == null && tags.isEmpty()) Alignment.CenterVertically else Alignment.Top,
         modifier = Modifier
             .readableWidth()
-            .clip(MaterialTheme.shapes.large)
+            .clip(shape)
             .background(container)
+            .then(if (glow != null && !selected) Modifier.runningGlow(glow.phase, glow.index) else Modifier)
             .rowGestures(list, ctx.selection, onOpen = { ctx.onOpenThread(list.key) }, onAction = ctx.onAction)
             .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
     ) {

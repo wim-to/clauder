@@ -35,7 +35,7 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   segments are steps done, the current one pulses, a centre dot means it waits for you and a check
   that it is done. It always sits beside the state in words. It matches the segmented Live Update
   notification.
-- **Navigation:** a bottom navigation bar with Projects, Sessions and Issues; the app opens on the
+- **Navigation:** a bottom navigation bar with Projects and Sessions; the app opens on the
   one picked under Settings > Appearance > Start screen (Projects at first). Settings, sign-in, a
   thread's details and a project's page are child pages. Sessions, Projects and a project's page
   follow the Claude app: a large serif title with round icon buttons on `surfaceContainer`, the
@@ -43,10 +43,10 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   its short time at the end, a preview line, tags for the pull request and outputs, buttons at the
   end) in sections named as in the Claude app, with sans headers "Label · count" and a chevron that
   folds the section: Waiting on you (in the primary colour, rows on `primaryContainer`), Working
-  (one `surfaceContainer` panel with 20dp corners and a slow glow), Ready for review, Failed (in
+  (one group of `surfaceContainer` cards, 20dp outer corners and 2dp gaps, each card with its own slow glow), Ready for review, Failed (in
   the error colour), Idle and Resolved (newest five, then "Show N more"). A tap opens the details
   page, where what the thread delivered (pull request, workflow run, pages) is one group of tiles. Projects show the icon and colour picked in claude.ai in a rounded
-  square; a project's page has Threads, Issues, Library and PRs tabs. A decision card on the
+  square; a project's page has Threads, Library and PRs tabs. A decision card on the
   details page lists every option and marks the recommended one. The widgets follow the app's
   grouped look: Waiting on you, Working and Ready for review, each a label over a group of tiles
   (20dp outer corners, 4dp between tiles, 2dp gaps, 8dp from the widget's edge, which has the
@@ -59,9 +59,8 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   (dark `_100`), secondary text `system_neutral2_700` (dark `_200`), accent for the Waiting on you
   label and the rings `system_accent1_600` (dark `_100`). A long press on the app icon offers Sessions
   and the three latest projects.
-- **Issues:** styled like Projects: a large serif title over the sheet, a heading per project (its
-  icon and its name in the serif face), then a row per GitHub repository (issue icon and
-  `owner/repo`; a tap opens its issues) with a New issue button at the end. A project's Issues tab
-  shows the same rows. Every row on Projects ends in a New issue button for the repository of its
-  newest pull request; a project without one keeps the empty space, so the buttons line up. Both
-  open GitHub (the GitHub app when installed). Notes were removed on 4 Dec 2026.
+- **New issue:** every row on Projects ends in the open-in-Claude button and, for a project whose
+  threads opened a pull request, a New issue button for the repository of the newest one (the
+  GitHub app when installed). Without that button, or with it turned off under Settings >
+  Appearance, the open-in-Claude button sits at the row's end. The Issues tab was removed on
+  5 Dec 2026, Notes on 4 Dec 2026.

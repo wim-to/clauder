@@ -246,9 +246,8 @@
     <string name="channel_project_chat_description">Claude ha risposto in una chat di progetto</string>
     <string name="action_notification_channels">Canali di notifica</string>
     <string name="notification_channels_body">Suono e vibrazione per ogni stato</string>
-    <string name="nav_issues">Issue</string>
     <string name="issue_new_in">Nuova issue in %1$s</string>
-    <string name="issues_empty_title">Ancora nessun repository</string>
-    <string name="issues_empty_body">Il repository di un progetto compare qui appena uno dei suoi thread apre una pull request.</string>
+    <string name="new_issue_setting">Pulsante Nuova issue nei progetti</string>
+    <string name="new_issue_setting_summary">Apre una issue nel repository dell’ultima pull request del progetto.</string>
     <string name="start_tab">Schermata iniziale</string>
 </resources>

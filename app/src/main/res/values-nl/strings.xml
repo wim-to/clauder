@@ -232,9 +232,8 @@
     <string name="channel_project_chat_description">Claude antwoordde in een projectchat</string>
     <string name="action_notification_channels">Meldingskanalen</string>
     <string name="notification_channels_body">Geluid en trilling per status</string>
-    <string name="nav_issues">Issues</string>
     <string name="issue_new_in">Nieuwe issue in %1$s</string>
-    <string name="issues_empty_title">Nog geen repository’s</string>
-    <string name="issues_empty_body">De repository van een project verschijnt hier zodra een van zijn threads een pull request opent.</string>
+    <string name="new_issue_setting">Knop Nieuwe issue bij projecten</string>
+    <string name="new_issue_setting_summary">Opent een issue in de repository van de laatste pull request van het project.</string>
     <string name="start_tab">Startscherm</string>
 </resources>

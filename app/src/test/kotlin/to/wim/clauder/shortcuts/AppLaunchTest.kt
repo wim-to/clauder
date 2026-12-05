@@ -18,6 +18,8 @@ class AppLaunchTest {
         assertNull(AppLaunch.parse(AppLaunch.ACTION_PROJECT, " "))
         // New note from an older version's pinned shortcut or widget.
         assertNull(AppLaunch.parse("to.wim.clauder.action.NEW_NOTE", null))
+        // The Issues tab, which is gone.
+        assertNull(AppLaunch.parse("to.wim.clauder.action.ISSUES", null))
     }
 
     @Test

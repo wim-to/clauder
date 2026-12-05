@@ -158,7 +158,7 @@ adb logcat -c
 
 # ================================================================== App flows
 # Clauder's own checks. The emulator has no claude.ai account, so Clauder starts signed out:
-# Projects, Sessions and Issues show their sign-in prompt.
+# Projects and Sessions show their sign-in prompt.
 
 ACTION=to.wim.clauder.action
 # Android's own permission popup would cover the first screen; the install already grants it.
@@ -179,20 +179,18 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
 check_text opens "Sign in to claude.ai" 30
 check_text reads "Clauder reads your Claude threads"
 check_text warning "full access to your claude.ai account"
-check_text tabs "Issues"
+check_text tabs "Sessions"
 
-# ------------------------------------------------------------------ the three tabs
+# ------------------------------------------------------------------ the two tabs
 FLOW=tabs
 check_tap sessions "Sessions"
 check_text sessions-title "Claude sessions"
 check_text sessions-sign-in "Sign in to claude.ai"
-check_tap issues "Issues"
-check_text issues-sign-in "Sign in to claude.ai"
 # Turning the phone keeps the tab.
 rotate 1
-check_text landscape-keeps-tab "Issues"
+check_text landscape-keeps-tab "Claude sessions"
 rotate 0
-check_text portrait-keeps-tab "Issues"
+check_text portrait-keeps-tab "Claude sessions"
 check_tap projects "Projects"
 check_text projects-sign-in "Sign in to claude.ai"
 
@@ -277,8 +275,8 @@ adb shell cmd uimode night yes
 sleep 3
 start_app
 check_text opens "Sign in to claude.ai" 20
-check_tap issues "Issues"
-check_text issues "Sign in to claude.ai"
+check_tap sessions "Sessions"
+check_text sessions "Sign in to claude.ai"
 check_tap settings "Settings"
 check_text settings "Notifications" 10
 adb shell cmd uimode night no
@@ -290,8 +288,8 @@ FLOW=large-text
 adb shell settings put system font_scale 2.0
 start_app
 check_text opens "Sign in to claude.ai" 20
-check_tap issues "Issues"
-check_text issues "Sign in to claude.ai"
+check_tap sessions "Sessions"
+check_text sessions "Sign in to claude.ai"
 check_tap settings "Settings"
 # At this size the sign-in card fills the screen and Notifications sits below it: check the card.
 check_text settings "full access to your claude.ai account" 10

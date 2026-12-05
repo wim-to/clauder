@@ -27,10 +27,9 @@ class GitHubIssuesTest {
     }
 
     @Test
-    fun `a repository links to its issues and to a new issue`() {
+    fun `a repository links to a new issue`() {
         val repo = Repo("wimvdon", "clauder")
         assertEquals("wimvdon/clauder", repo.fullName)
-        assertEquals("https://github.com/wimvdon/clauder/issues", repo.issuesUrl)
         assertEquals("https://github.com/wimvdon/clauder/issues/new", repo.newIssueUrl)
     }
 

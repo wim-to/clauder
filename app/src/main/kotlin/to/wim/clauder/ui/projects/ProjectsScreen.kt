@@ -57,9 +57,6 @@ import to.wim.clauder.claudeai.ProjectOverview
 import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.tasks.GitHubIssues
-import to.wim.clauder.ui.issues.IssuesEmptyState
-import to.wim.clauder.ui.issues.NewIssueButton
-import to.wim.clauder.ui.issues.repoItems
 import to.wim.clauder.tasks.ProjectLibrary
 import to.wim.clauder.tasks.ReadState
 import to.wim.clauder.tasks.RowAction
@@ -90,7 +87,8 @@ import to.wim.clauder.ui.theme.readableWidth
 /** Every claude.ai project of the last week, each with the icon and colour picked for it in
  * claude.ai: what waits for you, what runs, how many threads are open and when it last changed. A
  * tap opens the project's page; the buttons at a row's end open the project on claude.ai and a new
- * GitHub issue in its repository, once a thread opened a pull request there. [firstReadDone] says the read started when the app opened has finished. */
+ * GitHub issue in its repository, once a thread opened a pull request there and unless that button
+ * is turned off in Settings. [firstReadDone] says the read started when the app opened has finished. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectsScreen(
@@ -104,6 +102,8 @@ fun ProjectsScreen(
 ) {
     val remote by ClaudeAiSync.snapshot.collectAsState()
     val projects = remember(remote) { ProjectOverview.projects(remote) }
+    val settings by app.store.settings.collectAsState(initial = null)
+    val showNewIssue = settings?.newIssueButton ?: false
     val repos = remember(remote) { GitHubIssues.byProject(RemoteThreads.rows(remote, includeInactive = true)) }
     val connected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
     val refreshing by ClaudeAiRefresh.running.collectAsState()
@@ -132,7 +132,7 @@ fun ProjectsScreen(
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + padding.calculateBottomPadding()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        items(projects, key = { it.id }) { ProjectRow(it, repos[it.id]?.firstOrNull(), now, onClick = { onOpenProject(it.id) }) }
+                        items(projects, key = { it.id }) { ProjectRow(it, repos[it.id]?.firstOrNull()?.takeIf { showNewIssue }, now, onClick = { onOpenProject(it.id) }) }
                     }
                     ReadState.Loading -> SessionsLoading()
                     ReadState.Failed -> ReadFailedState { scope.launch { ClaudeAiRefresh.run(app) } }
@@ -150,7 +150,8 @@ fun ProjectsScreen(
 /** A project: its icon on its colour, its name and when it last changed, then
  * what waits for you (in the primary colour), what runs and how many threads are open. The buttons
  * at the end sit beside the row, not in it, so a tap on the row still opens the project; New issue
- * goes to [repo], the repository of its newest pull request. */
+ * goes to [repo], the repository of its newest pull request. Without one the link to claude.ai sits
+ * at the end on its own. */
 @Composable
 private fun ProjectRow(project: ProjectOverview.Project, repo: GitHubIssues.Repo?, now: Long, onClick: () -> Unit) {
     val waiting = project.waiting.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_waiting, it, it) }
@@ -200,8 +201,7 @@ private fun ProjectRow(project: ProjectOverview.Project, repo: GitHubIssues.Repo
             }
         }
         ProjectLinkButton(project.id, project.name)
-        // Without a repository the space stays, so the open buttons line up.
-        if (repo != null) NewIssueButton(repo) else Spacer(Modifier.size(48.dp))
+        if (repo != null) NewIssueButton(repo)
     }
 }
 
@@ -220,13 +220,26 @@ private fun ProjectLinkButton(projectId: String, name: String) {
     }
 }
 
+/** Opens a new issue in [repo] on GitHub (the GitHub app or the browser). */
+@Composable
+private fun NewIssueButton(repo: GitHubIssues.Repo) {
+    val context = LocalContext.current
+    IconButton(onClick = { ClaudeApp.openAny(context, repo.newIssueUrl) }) {
+        Icon(
+            painterResource(R.drawable.ic_issue_add),
+            contentDescription = stringResource(R.string.issue_new_in, repo.fullName),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /** The tabs of a project's page. */
-private enum class ProjectTab { Threads, Issues, Library, PullRequests }
+private enum class ProjectTab { Threads, Library, PullRequests }
 
 /**
- * One project's page, as in the Claude app: its icon and name over four tabs. Threads lists its
+ * One project's page, as in the Claude app: its icon and name over three tabs. Threads lists its
  * threads in the same folding sections as the Sessions screen (a tap opens the thread's details);
- * Issues lists the GitHub repositories its threads opened pull requests in; Library lists the pages and files its threads delivered; Pull requests lists theirs. A child page:
+ * Library lists the pages and files its threads delivered; Pull requests lists theirs. A child page:
  * back arrow, no navigation bar. [resolveRequest] is a thread its details page asked to resolve:
  * it goes through the same Undo as a row's Resolve, then [onResolveHandled] clears it.
  */
@@ -261,7 +274,6 @@ fun ProjectScreen(
     val refreshing by ClaudeAiRefresh.running.collectAsState()
     val scope = rememberCoroutineScope()
     var tab by rememberSaveable(projectId) { mutableIntStateOf(ProjectTab.Threads.ordinal) }
-    val repos = remember(all) { GitHubIssues.repos(all) }
     LaunchedEffect(resolveRequest) {
         val key = resolveRequest ?: return@LaunchedEffect
         threads.firstOrNull { it.key == key }?.let { actions.onAction(it, RowAction.Resolve) }
@@ -302,7 +314,6 @@ fun ProjectScreen(
                             Text(
                                 when (t) {
                                     ProjectTab.Threads -> stringResource(R.string.tab_threads)
-                                    ProjectTab.Issues -> stringResource(R.string.nav_issues)
                                     ProjectTab.Library -> stringResource(R.string.tab_library)
                                     ProjectTab.PullRequests -> stringResource(R.string.tab_prs)
                                 },
@@ -332,17 +343,6 @@ fun ProjectScreen(
                             onShowMore = folds::showAll,
                             contentPadding = padding,
                         )
-                    }
-                    ProjectTab.Issues -> if (repos.isEmpty()) {
-                        IssuesEmptyState()
-                    } else {
-                        LazyColumn(
-                            Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + padding.calculateBottomPadding()),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            repoItems(repos)
-                        }
                     }
                     ProjectTab.Library -> if (outputs.isEmpty()) {
                         EmptyState(

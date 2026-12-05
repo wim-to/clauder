@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** Backed up by Android (see res/xml/data_extraction_rules.xml): theme, notification style and the start screen. */
+/** Backed up by Android (see res/xml/data_extraction_rules.xml): theme, notification style, the start screen and the New issue button. */
 private val Context.backedUp: DataStore<Preferences> by preferencesDataStore(name = "backed_up_settings")
 
 /** Never backed up: which sessions are muted. */
@@ -28,6 +28,7 @@ class SettingsStore(context: Context) {
         val summaryNotification = booleanPreferencesKey("summary_notification")
         val waitingAlerts = booleanPreferencesKey("waiting_alerts")
         val startTab = stringPreferencesKey("start_tab")
+        val newIssueButton = booleanPreferencesKey("new_issue_button")
         // Earlier versions kept these; they are only removed now.
         val pinned = stringPreferencesKey("pinned_shortcuts")
         val workerUrl = stringPreferencesKey("worker_url")
@@ -46,6 +47,7 @@ class SettingsStore(context: Context) {
             summaryNotification = b[Keys.summaryNotification] ?: false,
             waitingAlerts = b[Keys.waitingAlerts] ?: true,
             startTab = StartTab.parse(b[Keys.startTab]),
+            newIssueButton = b[Keys.newIssueButton] ?: true,
         )
     }
 
@@ -56,6 +58,7 @@ class SettingsStore(context: Context) {
     suspend fun setSummaryNotification(on: Boolean) = backedUp.edit { it[Keys.summaryNotification] = on }
     suspend fun setWaitingAlerts(on: Boolean) = backedUp.edit { it[Keys.waitingAlerts] = on }
     suspend fun setStartTab(tab: StartTab) = backedUp.edit { it[Keys.startTab] = tab.name }
+    suspend fun setNewIssueButton(on: Boolean) = backedUp.edit { it[Keys.newIssueButton] = on }
 
     /** Removes what the Clauder Worker needed (its address, token, this phone's push token) and
      * the sessions it sent, which earlier versions kept. */
