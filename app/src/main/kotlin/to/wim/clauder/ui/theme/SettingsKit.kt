@@ -485,15 +485,19 @@ fun SettingsNotice(
     }
 }
 
-/** Explanation below a group of settings, lined up with the section label. */
+/**
+ * Explanation below a group of settings, lined up with the section label. The info icon above it
+ * marks it as a note, not a setting.
+ */
 @Composable
 fun SettingsHelp(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.fillMaxWidth().padding(start = SectionLabelInset, end = SectionLabelInset, top = 8.dp),
-    )
+    Column(
+        modifier = modifier.fillMaxWidth().padding(start = SectionLabelInset, end = SectionLabelInset, top = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /** The last item of the main settings page: the app name and version, plus optional links. */

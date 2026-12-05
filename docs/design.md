@@ -29,7 +29,7 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   connected buttons (System, Light, Dark). A row that opens a system page ends in the "opens
   elsewhere" icon. A missing permission is a tile with what is off, what that means and one
   button. Subtext under a row shows its value or state, or a short consequence; longer
-  explanations are footer text below the group (`SettingsHelp`). An outlined button on a tile has its label in `onSurface`: terracotta is just short of
+  explanations are footer text below the group (`SettingsHelp`), with the info icon above it (2026-12-05). An outlined button on a tile has its label in `onSurface`: terracotta is just short of
   WCAG AA there (4.49:1). The page ends with the app name and version, centred.
 - **Signature element:** the app icon's segmented ring as every thread's status glyph: filled
   segments are steps done, the current one pulses, a centre dot means it waits for you and a check
