@@ -55,7 +55,7 @@
     <string name="resolve_failed">Impossible de le résoudre. Réessayez.</string>
     <string name="action_unmute">Réactiver le son</string>
     <string name="waiting_alert">Alerte quand Claude attend</string>
-    <string name="waiting_alert_setting_summary">Désactivez-la si l’app Claude vous prévient déjà.</string>
+    <string name="waiting_alert_setting_summary">Désactivez-la si l’app Claude vous prévient déjà</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d session inactive</item>
         <item quantity="other">%d sessions inactives</item>

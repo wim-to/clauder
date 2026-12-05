@@ -53,7 +53,7 @@
     <string name="resolve_failed">Oplossen lukte niet. Probeer opnieuw.</string>
     <string name="action_unmute">Dempen opheffen</string>
     <string name="waiting_alert">Melding als Claude wacht</string>
-    <string name="waiting_alert_setting_summary">Zet uit als de Claude-app je al een melding stuurt.</string>
+    <string name="waiting_alert_setting_summary">Zet uit als de Claude-app je al een melding stuurt</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inactieve sessie</item>
         <item quantity="other">%d inactieve sessies</item>

@@ -212,6 +212,8 @@ check_tap open "Settings"
 check_text sections "Notifications" 10
 scroll_down
 check_text start-screen "Start screen"
+# The choice sits under its title, below the fold after one swipe.
+scroll_down
 check_tap pick-sessions "Sessions"
 sleep 1.5
 if [ "$(pref backed_up_settings.preferences_pb start_tab)" = "Sessions" ]; then
@@ -223,6 +225,7 @@ start_app
 check_text opens-on-sessions "Claude sessions" 20
 check_tap open-again "Settings"
 check_text sections-again "Notifications" 10
+scroll_down
 scroll_down
 check_tap pick-projects "Projects"
 sleep 1.5
@@ -304,8 +307,8 @@ start_app
 check_text opens "Meld je aan bij claude.ai" 20
 check_tap sessions "Sessies"
 check_text sessions "Claude-sessies"
-check_tap issues "Issues"
-check_text issues "Meld je aan bij claude.ai"
+check_tap projects "Projecten"
+check_text projects "Meld je aan bij claude.ai"
 check_tap settings "Instellingen"
 check_text settings "Meldingen" 10
 adb shell cmd locale set-app-locales "$PKG" --locales ""

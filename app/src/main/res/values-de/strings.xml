@@ -53,7 +53,7 @@
     <string name="resolve_failed">Erledigen hat nicht geklappt. Versuche es noch einmal.</string>
     <string name="action_unmute">Stummschaltung aufheben</string>
     <string name="waiting_alert">Hinweis, wenn Claude wartet</string>
-    <string name="waiting_alert_setting_summary">Schalte das aus, wenn dich die Claude-App schon benachrichtigt.</string>
+    <string name="waiting_alert_setting_summary">Schalte das aus, wenn dich die Claude-App schon benachrichtigt</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d inaktive Sitzung</item>
         <item quantity="other">%d inaktive Sitzungen</item>

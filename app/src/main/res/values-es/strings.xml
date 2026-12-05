@@ -55,7 +55,7 @@
     <string name="resolve_failed">No se pudo resolver. Inténtalo de nuevo.</string>
     <string name="action_unmute">Activar sonido</string>
     <string name="waiting_alert">Aviso cuando Claude espera</string>
-    <string name="waiting_alert_setting_summary">Desactívalo si la app de Claude ya te avisa.</string>
+    <string name="waiting_alert_setting_summary">Desactívalo si la app de Claude ya te avisa</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d sesión inactiva</item>
         <item quantity="other">%d sesiones inactivas</item>
