@@ -55,7 +55,7 @@
     <string name="resolve_failed">No se pudo resolver. Inténtalo de nuevo.</string>
     <string name="action_unmute">Activar sonido</string>
     <string name="waiting_alert">Aviso cuando Claude espera</string>
-    <string name="waiting_alert_setting_summary">Desactívalo si la app de Claude ya te avisa. El progreso sigue a la vista.</string>
+    <string name="waiting_alert_setting_summary">Desactívalo si la app de Claude ya te avisa.</string>
     <plurals name="notification_inactive">
         <item quantity="one">%d sesión inactiva</item>
         <item quantity="other">%d sesiones inactivas</item>
@@ -72,7 +72,6 @@
     <string name="summary_setting">Una notificación para todas las sesiones</string>
     <string name="summary_setting_summary">Las sesiones que te esperan siguen teniendo su propia notificación</string>
     <string name="tile_setting">Icono de ajustes rápidos</string>
-    <string name="tile_setting_body">Muestra qué está haciendo Claude cuando deslizas hacia abajo desde arriba.</string>
     <string name="pr_ci_running">PR #%d · CI en curso</string>
     <string name="pr_ci_passed">PR #%d · CI superada</string>
     <string name="pr_ci_failed">PR #%d · CI fallida</string>
@@ -162,7 +161,6 @@
     <string name="projects_empty_body">Aquí aparecen tus proyectos de claude.ai de la última semana.</string>
     <string name="project_threads_empty">No hay hilos que mostrar</string>
     <string name="diagnostics_title">Prueba de conexión</string>
-    <string name="diagnostics_summary">Un informe para Claude cuando claude.ai deja de funcionar</string>
     <string name="battery_row_summary">Permite que Clauder siga las sesiones en directo con la app cerrada</string>
     <plurals name="project_open_threads">
         <item quantity="one">%d hilo abierto</item>
@@ -247,7 +245,7 @@
     <string name="channel_project_chat">Chat del proyecto</string>
     <string name="channel_project_chat_description">Claude respondió en un chat del proyecto</string>
     <string name="action_notification_channels">Canales de notificación</string>
-    <string name="notification_channels_body">Cada estado tiene su propio canal. Elige el sonido, la vibración y la ventana para Te necesita, Necesita información, Listo para revisar y Trabajando.</string>
+    <string name="notification_channels_body">Sonido y vibración para cada estado</string>
     <string name="nav_issues">Issues</string>
     <string name="issue_new_in">Nueva issue en %1$s</string>
     <string name="issues_empty_title">Aún no hay repositorios</string>

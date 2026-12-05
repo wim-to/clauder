@@ -132,7 +132,7 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 SettingItem(
                     title = stringResource(R.string.tile_setting),
-                    summary = stringResource(R.string.tile_setting_body),
+                    summary = null,
                     onClick = { requestTile(context) },
                 )
             }
