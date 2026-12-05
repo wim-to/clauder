@@ -1,0 +1,61 @@
+OK	start	opens	shows Sign in to claude.ai after 7 s	start-opens.png
+OK	start	reads	shows Clauder reads your Claude threads after 6 s	start-reads.png
+OK	start	warning	shows full access to your claude.ai account after 6 s	start-warning.png
+OK	start	tabs	shows Sessions after 4 s	start-tabs.png
+OK	tabs	sessions	tapped Sessions	tabs-sessions.png
+OK	tabs	sessions-title	shows Claude sessions after 5 s	tabs-sessions-title.png
+OK	tabs	sessions-sign-in	shows Sign in to claude.ai after 5 s	tabs-sessions-sign-in.png
+OK	tabs	landscape-keeps-tab	shows Claude sessions after 5 s	tabs-landscape-keeps-tab.png
+OK	tabs	portrait-keeps-tab	shows Claude sessions after 5 s	tabs-portrait-keeps-tab.png
+OK	tabs	projects	tapped Projects	tabs-projects.png
+OK	tabs	projects-sign-in	shows Sign in to claude.ai after 6 s	tabs-projects-sign-in.png
+OK	sign-in	sign-in	tapped Sign in	sign-in-sign-in.png
+OK	sign-in	help	shows Sign in with the code sent to your email after 8 s	sign-in-help.png
+OK	sign-in	back	tapped Back	sign-in-back.png
+OK	sign-in	closed	shows Clauder reads your Claude threads after 5 s	sign-in-closed.png
+OK	start-screen	open	tapped Settings	start-screen-open.png
+OK	start-screen	sections	shows Notifications after 5 s	start-screen-sections.png
+OK	start-screen	start-screen	shows Start screen after 4 s	start-screen-start-screen.png
+OK	start-screen	pick-sessions	tapped Sessions	start-screen-pick-sessions.png
+OK	start-screen	start-saved	the start screen Sessions is stored	
+OK	start-screen	opens-on-sessions	shows Claude sessions after 4 s	start-screen-opens-on-sessions.png
+OK	start-screen	open-again	tapped Settings	start-screen-open-again.png
+OK	start-screen	sections-again	shows Notifications after 5 s	start-screen-sections-again.png
+OK	start-screen	pick-projects	tapped Projects	start-screen-pick-projects.png
+OK	start-screen	opens-on-projects	shows Projects after 4 s	start-screen-opens-on-projects.png
+OK	shortcuts	old-new-note	shows Sign in to claude.ai after 5 s	shortcuts-old-new-note.png
+OK	shortcuts	sessions	shows Claude sessions after 4 s	shortcuts-sessions.png
+OK	settings	open	tapped Settings	settings-open.png
+OK	settings	sections	shows Notifications after 5 s	settings-sections.png
+OK	settings	sign-in	shows so Clauder can see the state of every thread after 4 s	settings-sign-in.png
+OK	settings	appearance	shows Appearance after 5 s	settings-appearance.png
+OK	settings	channels	shows Notification channels after 5 s	settings-channels.png
+OK	settings	alerts-off	tapped Alert when Claude waits	settings-alerts-off.png
+OK	settings	channels-alerts-off	shows Notification channels after 4 s	settings-channels-alerts-off.png
+OK	settings	alerts-on	tapped Alert when Claude waits	settings-alerts-on.png
+OK	settings	theme-dark	tapped Dark	settings-theme-dark.png
+OK	settings	theme-saved	the theme Dark is stored	
+OK	settings	theme-system	tapped System	settings-theme-system.png
+OK	settings	theme-reset	the theme System is stored	
+OK	settings	back	tapped Back	settings-back.png
+OK	settings	closed	shows Sign in to claude.ai after 4 s	settings-closed.png
+OK	dark	opens	shows Sign in to claude.ai after 4 s	dark-opens.png
+OK	dark	sessions	tapped Sessions	dark-sessions.png
+OK	dark	sessions	shows Sign in to claude.ai after 5 s	dark-sessions.png
+OK	dark	settings	tapped Settings	dark-settings.png
+OK	dark	settings	shows Notifications after 4 s	dark-settings.png
+OK	large-text	opens	shows Sign in to claude.ai after 5 s	large-text-opens.png
+OK	large-text	sessions	tapped Sessions	large-text-sessions.png
+OK	large-text	sessions	shows Sign in to claude.ai after 4 s	large-text-sessions.png
+OK	large-text	settings	tapped Settings	large-text-settings.png
+OK	large-text	settings	shows full access to your claude.ai account after 5 s	large-text-settings.png
+OK	large-text	back-settings	tapped Back	large-text-back-settings.png
+OK	dutch	opens	shows Meld je aan bij claude.ai after 4 s	dutch-opens.png
+OK	dutch	sessions	tapped Sessies	dutch-sessions.png
+OK	dutch	sessions	shows Claude-sessies after 5 s	dutch-sessions.png
+OK	dutch	projects	tapped Projecten	dutch-projects.png
+OK	dutch	projects	shows Meld je aan bij claude.ai after 4 s	dutch-projects.png
+OK	dutch	settings	tapped Instellingen	dutch-settings.png
+OK	dutch	settings	shows Meldingen after 4 s	dutch-settings.png
+OK	health	crashes	no crash or freeze in logcat	
+OK	health	running	the app still runs	
