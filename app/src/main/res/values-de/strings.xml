@@ -226,12 +226,12 @@
     <string name="status_needs_input">Eingabe nötig</string>
     <string name="channel_needs_you_description">Ein Projekt-Thread wartet auf deine Antwort</string>
     <string name="channel_needs_input_description">Eine Code-Sitzung braucht deine Eingabe</string>
-    <string name="channel_ready_for_review_description">Ein Ergebnis wartet auf deine Prüfung. Ohne Ton, außer du wählst einen.</string>
+    <string name="channel_ready_for_review_description">Ein Ergebnis wartet auf deine Prüfung</string>
     <string name="channel_working_description">Live-Fortschritt, während Claude arbeitet</string>
     <string name="channel_summary">Alle Sitzungen</string>
-    <string name="channel_summary_description">Eine Benachrichtigung für alle Sitzungen, wenn diese Einstellung an ist</string>
+    <string name="channel_summary_description">Eine Benachrichtigung für alle Sitzungen</string>
     <string name="channel_project_chat">Projekt-Chat</string>
-    <string name="channel_project_chat_description">Claude hat in einem Projekt-Chat geantwortet. Ohne Ton, außer du wählst einen.</string>
+    <string name="channel_project_chat_description">Claude hat in einem Projekt-Chat geantwortet</string>
     <string name="action_notification_channels">Benachrichtigungskanäle</string>
     <string name="notification_channels_body">Jeder Status hat einen eigenen Kanal. Wähle Ton, Vibration und Pop-up für Braucht dich, Eingabe nötig, Bereit zur Prüfung und Arbeitet.</string>
     <string name="nav_issues">Issues</string>

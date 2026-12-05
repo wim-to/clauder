@@ -240,12 +240,12 @@
     <string name="status_needs_input">Necesita información</string>
     <string name="channel_needs_you_description">Un hilo del proyecto espera tu respuesta</string>
     <string name="channel_needs_input_description">Una sesión de Code necesita tu información</string>
-    <string name="channel_ready_for_review_description">Un resultado espera tu revisión. Sin sonido, salvo que elijas uno.</string>
+    <string name="channel_ready_for_review_description">Un resultado espera tu revisión</string>
     <string name="channel_working_description">Progreso en directo mientras Claude trabaja</string>
     <string name="channel_summary">Todas las sesiones</string>
-    <string name="channel_summary_description">Una notificación para todas las sesiones, cuando ese ajuste está activado</string>
+    <string name="channel_summary_description">Una notificación para todas las sesiones</string>
     <string name="channel_project_chat">Chat del proyecto</string>
-    <string name="channel_project_chat_description">Claude respondió en un chat del proyecto. Sin sonido, salvo que elijas uno.</string>
+    <string name="channel_project_chat_description">Claude respondió en un chat del proyecto</string>
     <string name="action_notification_channels">Canales de notificación</string>
     <string name="notification_channels_body">Cada estado tiene su propio canal. Elige el sonido, la vibración y la ventana para Te necesita, Necesita información, Listo para revisar y Trabajando.</string>
     <string name="nav_issues">Issues</string>

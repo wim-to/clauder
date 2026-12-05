@@ -233,12 +233,12 @@
     <string name="status_needs_input">Needs input</string>
     <string name="channel_needs_you_description">A project thread needs your answer</string>
     <string name="channel_needs_input_description">A Code session needs your input</string>
-    <string name="channel_ready_for_review_description">A result waits for your review. No sound unless you pick one.</string>
+    <string name="channel_ready_for_review_description">A result waits for your review</string>
     <string name="channel_working_description">Live progress while Claude works</string>
     <string name="channel_summary">All sessions</string>
-    <string name="channel_summary_description">One notification for all sessions, when that setting is on</string>
+    <string name="channel_summary_description">One notification for all sessions</string>
     <string name="channel_project_chat">Project chat</string>
-    <string name="channel_project_chat_description">Claude replied in a project chat. No sound unless you pick one.</string>
+    <string name="channel_project_chat_description">Claude replied in a project chat</string>
     <string name="action_notification_channels">Notification channels</string>
     <string name="notification_channels_body">Each status has its own channel. Choose the sound, vibration and pop-up for Needs you, Needs input, Ready for review and Working.</string>
     <!-- Example counts in the status widget's preview in the widget picker; numbers, not words. -->
