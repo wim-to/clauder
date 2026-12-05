@@ -41,7 +41,6 @@ import to.wim.clauder.settings.Settings
 import to.wim.clauder.settings.StartTab
 import to.wim.clauder.shortcuts.AppLaunch
 import to.wim.clauder.ui.claudeai.ClaudeAiLoginScreen
-import to.wim.clauder.ui.issues.IssuesScreen
 import to.wim.clauder.ui.projects.ProjectScreen
 import to.wim.clauder.ui.projects.ProjectsScreen
 import to.wim.clauder.ui.settings.SettingsScreen
@@ -49,24 +48,22 @@ import to.wim.clauder.ui.tasks.TasksScreen
 import to.wim.clauder.ui.tasks.ThreadScreen
 import to.wim.clauder.ui.theme.rememberReducedMotion
 
-/** The three top-level destinations in the navigation bar; the app opens on the one picked in Settings. */
+/** The two top-level destinations in the navigation bar; the app opens on the one picked in Settings. */
 private enum class Tab(@StringRes val label: Int, @DrawableRes val selected: Int, @DrawableRes val unselected: Int) {
     Projects(R.string.nav_projects, R.drawable.ic_folder, R.drawable.ic_folder_outlined),
     Sessions(R.string.nav_sessions, R.drawable.ic_sessions, R.drawable.ic_sessions_outlined),
-    Issues(R.string.nav_issues, R.drawable.ic_issues, R.drawable.ic_issues_outlined),
     ;
 
     companion object {
         fun of(start: StartTab): Tab = when (start) {
             StartTab.Projects -> Projects
             StartTab.Sessions -> Sessions
-            StartTab.Issues -> Issues
         }
     }
 }
 
 /**
- * Projects, Sessions and Issues in a navigation bar at the bottom; the app opens on the tab picked
+ * Projects and Sessions in a navigation bar at the bottom; the app opens on the tab picked
  * in Settings, and Back on another tab goes there. Settings (from any top app bar), a thread's
  * details, a project's page and the claude.ai sign-in page are child pages without the bar; a
  * thread opened from a project's page goes back to it. Pages change
@@ -105,10 +102,6 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
             AppLaunch.Sessions -> {
                 openProject = null
                 tab = Tab.Sessions
-            }
-            AppLaunch.Issues -> {
-                openProject = null
-                tab = Tab.Issues
             }
             is AppLaunch.Project -> {
                 tab = Tab.Projects
@@ -236,13 +229,6 @@ private fun Tabs(
                     app,
                     firstReadDone,
                     onOpenProject = onOpenProject,
-                    onOpenSettings = onOpenSettings,
-                    onSignIn = onSignIn,
-                    contentWindowInsets = insets,
-                )
-                Tab.Issues -> IssuesScreen(
-                    app,
-                    firstReadDone,
                     onOpenSettings = onOpenSettings,
                     onSignIn = onSignIn,
                     contentWindowInsets = insets,

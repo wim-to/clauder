@@ -6,16 +6,16 @@ enum class ThemeMode { System, Light, Dark }
 enum class StartTab {
     Projects,
     Sessions,
-    Issues,
     ;
 
     companion object {
-        /** The stored name, or Projects when nothing (or something unknown) is stored. */
+        /** The stored name, or Projects when nothing (or something unknown, such as the removed
+         * Notes or Issues tab) is stored. */
         fun parse(name: String?): StartTab = entries.firstOrNull { it.name == name } ?: Projects
     }
 }
 
-/** The app's settings: theme, notification style and the start screen. Android backs them up. */
+/** The app's settings: theme, notification style, the start screen and the New issue button. Android backs them up. */
 data class Settings(
     val themeMode: ThemeMode = ThemeMode.System,
     val dynamicColor: Boolean = false,
@@ -26,6 +26,8 @@ data class Settings(
      * sessions that wait for you are then shown quietly, in their Live Update or the summary. */
     val waitingAlerts: Boolean = true,
     val startTab: StartTab = StartTab.Projects,
+    /** A New issue button on each Projects row, for the repository of the project's newest pull request. */
+    val newIssueButton: Boolean = true,
 ) {
     val notify: to.wim.clauder.tasks.NotifyPrefs get() = to.wim.clauder.tasks.NotifyPrefs(summaryNotification, waitingAlerts)
 }

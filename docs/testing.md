@@ -22,7 +22,7 @@ python3 -m unittest discover -s scripts/tests
 
 ### Writing unit tests
 - Every logic change gets a test. Put logic in plain Kotlin classes (no Android types) and test
-  them with JUnit in `app/src/test/kotlin/`, mirroring the package. See `tasks/LiveUpdateTest`. The Projects tab's grouping and order are covered by `claudeai/ProjectOverviewTest`. Row buttons, selection and when opening a thread marks it read are covered by `tasks/RowActionsTest`, the mark-read calls and bodies by `claudeai/ReadMarksTest`. When thread lists are read again is covered by `claudeai/RemoteThreadsTest`. Which answers mean claude.ai no longer accepts the sign-in is covered by `claudeai/SignInCheckTest` and `claudeai/ClaudeAiSyncTest` (which also covers the count of failed reads), when following live stops for a board that can't be read by `claudeai/LiveFollowTest`. That signing out leaves no thread list behind, and that the next sign-in's first read is not skipped, is covered there too. The Sessions screen's sections, folding and "Show N more" are covered by `tasks/SessionsLayoutTest`, short times by `tasks/ShortTimeTest`, placeholders versus "Couldn't reach claude.ai" versus empty by `tasks/ReadStateTest`, project icons and colours by `tasks/ProjectLookTest`, a project's Library and Pull requests tabs by `tasks/ProjectLibraryTest`, the status ring (segments, scaling, kinds, projects) by `tasks/StatusRingTest`. The GitHub repositories and issue links of the Issues tab are covered by `tasks/GitHubIssuesTest`, the start screen setting by `settings/SettingsTest`, the app-icon shortcuts and what they open by `shortcuts/AppLaunchTest`. Which corners of a tile are rounded, by its place in a group, is covered by `ui/theme/TilePositionTest`.
+  them with JUnit in `app/src/test/kotlin/`, mirroring the package. See `tasks/LiveUpdateTest`. The Projects tab's grouping and order are covered by `claudeai/ProjectOverviewTest`. Row buttons, selection and when opening a thread marks it read are covered by `tasks/RowActionsTest`, the mark-read calls and bodies by `claudeai/ReadMarksTest`. When thread lists are read again is covered by `claudeai/RemoteThreadsTest`. Which answers mean claude.ai no longer accepts the sign-in is covered by `claudeai/SignInCheckTest` and `claudeai/ClaudeAiSyncTest` (which also covers the count of failed reads), when following live stops for a board that can't be read by `claudeai/LiveFollowTest`. That signing out leaves no thread list behind, and that the next sign-in's first read is not skipped, is covered there too. The Sessions screen's sections, folding and "Show N more" are covered by `tasks/SessionsLayoutTest`, short times by `tasks/ShortTimeTest`, placeholders versus "Couldn't reach claude.ai" versus empty by `tasks/ReadStateTest`, project icons and colours by `tasks/ProjectLookTest`, a project's Library and Pull requests tabs by `tasks/ProjectLibraryTest`, the status ring (segments, scaling, kinds, projects) by `tasks/StatusRingTest`. The GitHub repositories and New issue link of the Projects rows are covered by `tasks/GitHubIssuesTest`, the start screen and New issue settings by `settings/SettingsTest`, the app-icon shortcuts and what they open by `shortcuts/AppLaunchTest`. Which corners of a tile are rounded, by its place in a group, is covered by `ui/theme/TilePositionTest`.
 - Test names describe behaviour in words: `` fun `tap stops at the maximum`() ``.
 - No instrumented/UI tests (AndroidX Test, Compose UI tests). What needs a device goes in the
   emulator tests below.
@@ -38,7 +38,7 @@ and runs `scripts/emulator-flows.sh`, which taps through the app with `adb` and 
 screen with `uiautomator` (`scripts/emulator_ui.py`, tested in `scripts/tests/`). It checks:
 
 - the app opens on Projects and asks to sign in, with the explanation and the warning;
-- the three tabs (Projects, Sessions, Issues), turning the phone on Issues, and the sign-in page opening and closing;
+- the two tabs (Projects, Sessions), turning the phone on Sessions, and the sign-in page opening and closing;
 - the start screen: picking Sessions under Settings is stored and the app then opens on Sessions;
   picking Projects again brings it back;
 - the app-icon shortcut Sessions, and that an old pinned New note shortcut still just opens the app;
@@ -49,7 +49,7 @@ screen with `uiautomator` (`scripts/emulator_ui.py`, tested in `scripts/tests/`)
 
 **Not covered:** everything that needs a claude.ai account, because the emulator has none: the
 project and session lists, a project's page, a thread's details, row buttons (resolve, mute),
-marking a thread read when it opens, live updates and the Issues rows (they come from pull requests). Also not reachable from the app's screens: the
+marking a thread read when it opens, live updates and the New issue button (it comes from pull requests). Also not reachable from the app's screens: the
 Quick Settings tile, the home screen widgets and the notifications themselves. A possible later
 step is a debug-only demo mode with made-up projects and sessions (as Planner has), which would
 bring those screens into reach.

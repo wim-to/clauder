@@ -8,7 +8,6 @@ class AppLaunchTest {
     @Test
     fun `each shortcut action opens its screen`() {
         assertEquals(AppLaunch.Sessions, AppLaunch.parse(AppLaunch.ACTION_SESSIONS, null))
-        assertEquals(AppLaunch.Issues, AppLaunch.parse("to.wim.clauder.action.ISSUES", null))
         assertEquals(AppLaunch.Project("chan_c"), AppLaunch.parse(AppLaunch.ACTION_PROJECT, "chan_c"))
     }
 
@@ -19,6 +18,8 @@ class AppLaunchTest {
         assertNull(AppLaunch.parse(AppLaunch.ACTION_PROJECT, " "))
         // New note from an older version's pinned shortcut or widget.
         assertNull(AppLaunch.parse("to.wim.clauder.action.NEW_NOTE", null))
+        // The Issues tab, which is gone.
+        assertNull(AppLaunch.parse("to.wim.clauder.action.ISSUES", null))
     }
 
     @Test
@@ -40,7 +41,6 @@ class AppLaunchTest {
     @Test
     fun `each launch names the shortcut it came from`() {
         assertEquals(ShortcutPlan.SESSIONS, ShortcutPlan.idOf(AppLaunch.Sessions))
-        assertEquals("v2.issues", ShortcutPlan.idOf(AppLaunch.Issues))
         assertEquals("v2.project.chan_c", ShortcutPlan.idOf(AppLaunch.Project("chan_c")))
     }
 

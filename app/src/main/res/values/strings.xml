@@ -245,9 +245,8 @@
     <string name="widget_preview_count_waiting" translatable="false">2</string>
     <string name="widget_preview_count_working" translatable="false">1</string>
     <string name="widget_preview_count_review" translatable="false">3</string>
-    <string name="nav_issues">Issues</string>
     <string name="issue_new_in">New issue in %1$s</string>
-    <string name="issues_empty_title">No repositories yet</string>
-    <string name="issues_empty_body">A project\'s repository shows up here once one of its threads opens a pull request.</string>
+    <string name="new_issue_setting">New issue button on projects</string>
+    <string name="new_issue_setting_summary">Opens an issue in the repository of the project\'s latest pull request.</string>
     <string name="start_tab">Start screen</string>
 </resources>

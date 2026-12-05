@@ -31,8 +31,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
   checklist, to-dos, question and its options, reply start, link, model and pause are saved there too, the same way,
   and so are the outputs' links and the pull requests. Nothing of it is sent anywhere.
-  The **Issues** tab only links to GitHub: tapping a repository or New issue opens github.com
-  (or the GitHub app) with that repository's address. Clauder sends nothing to GitHub itself.
+  The **New issue** button on a project only links to GitHub: it opens github.com (or the GitHub
+  app) with that repository's address. Clauder sends nothing to GitHub itself.
   When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
   id and project id, nothing else), the same as Resolve in the Claude app. When you open a thread or session
   that claude.ai says is unread, it asks claude.ai to mark it read (for a project thread its id, its project id and the

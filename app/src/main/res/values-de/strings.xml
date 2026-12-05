@@ -234,9 +234,8 @@
     <string name="channel_project_chat_description">Claude hat in einem Projekt-Chat geantwortet</string>
     <string name="action_notification_channels">Benachrichtigungskanäle</string>
     <string name="notification_channels_body">Jeder Status hat einen eigenen Kanal. Wähle Ton, Vibration und Pop-up für Braucht dich, Eingabe nötig, Bereit zur Prüfung und Arbeitet.</string>
-    <string name="nav_issues">Issues</string>
     <string name="issue_new_in">Neues Issue in %1$s</string>
-    <string name="issues_empty_title">Noch keine Repositorys</string>
-    <string name="issues_empty_body">Das Repository eines Projekts erscheint hier, sobald einer seiner Threads einen Pull Request öffnet.</string>
+    <string name="new_issue_setting">Schaltfläche „Neues Issue“ bei Projekten</string>
+    <string name="new_issue_setting_summary">Öffnet ein Issue im Repository des letzten Pull Requests des Projekts.</string>
     <string name="start_tab">Startbildschirm</string>
 </resources>

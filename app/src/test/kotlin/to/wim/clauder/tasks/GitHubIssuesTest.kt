@@ -27,10 +27,9 @@ class GitHubIssuesTest {
     }
 
     @Test
-    fun `a repository links to its issues and to a new issue`() {
+    fun `a repository links to a new issue`() {
         val repo = Repo("wimvdon", "clauder")
         assertEquals("wimvdon/clauder", repo.fullName)
-        assertEquals("https://github.com/wimvdon/clauder/issues", repo.issuesUrl)
         assertEquals("https://github.com/wimvdon/clauder/issues/new", repo.newIssueUrl)
     }
 
@@ -60,22 +59,5 @@ class GitHubIssuesTest {
             mapOf("p1" to listOf(Repo("wimvdon", "clauder")), "p2" to listOf(Repo("wimvdon", "site"))),
             GitHubIssues.byProject(threads),
         )
-    }
-
-    @Test
-    fun `repositories side by side drop a shared owner`() {
-        val repos = listOf(Repo("wimvdon", "site"), Repo("Wimvdon", "blog"))
-        assertEquals(listOf("site", "blog"), GitHubIssues.labels(repos))
-    }
-
-    @Test
-    fun `repositories of different owners keep their owner`() {
-        val repos = listOf(Repo("wimvdon", "site"), Repo("someone", "blog"))
-        assertEquals(listOf("wimvdon/site", "someone/blog"), GitHubIssues.labels(repos))
-    }
-
-    @Test
-    fun `a repository on its own keeps its owner`() {
-        assertEquals(listOf("wimvdon/clauder"), GitHubIssues.labels(listOf(Repo("wimvdon", "clauder"))))
     }
 }

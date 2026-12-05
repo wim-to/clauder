@@ -2,6 +2,15 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-05: The Issues tab goes; New issue on projects becomes a setting
+
+Wim didn't like the Issues tab, so it is gone, with a project's Issues tab, the Issues choice under
+Start screen (a saved Issues falls back to Projects) and the `to.wim.clauder.action.ISSUES` launch
+added the same morning (it now just opens the app). The New issue button on each Projects row
+stays, behind a new switch under Settings > Appearance (on at first, backed up). Without the
+button the open-in-Claude button moves to the row's end instead of leaving a gap, so on a mixed
+list those buttons no longer line up; Wim asked for that.
+
 ## 2026-12-04: Notes make way for GitHub issues; a start screen setting
 
 Wim's request: notes go, and Clauder links to GitHub issues instead. The Notes tab became an
