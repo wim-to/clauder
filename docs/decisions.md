@@ -4,7 +4,7 @@ Newest first. Add an entry for every notable choice: what was decided, why, and 
 
 ## 2026-12-05: Material 3 Expressive, experimental APIs included
 
-- The owner's choice, for all of his Android apps: use the newest Material 3 Expressive components,
+- The owner's choice, for all of the owner's Android apps: use the newest Material 3 Expressive components,
   experimental ones included. This replaces the kit's earlier rule of stable Compose Material 3 APIs
   only.
 - Compose BOM 2026.09.00 → 2026.12.00 (Material3 1.4.0 → 1.5.0, the first stable release with the
