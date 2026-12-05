@@ -225,8 +225,9 @@ internal fun CopyBlock(text: String, maxLines: Int = 8) {
                 onClick = { copy(context, text) },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.align(Alignment.End).padding(end = 4.dp),
+                contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
             ) {
-                Icon(painterResource(R.drawable.ic_copy), contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(painterResource(R.drawable.ic_copy), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.action_copy))
             }

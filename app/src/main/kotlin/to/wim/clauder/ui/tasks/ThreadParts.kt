@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -126,11 +127,11 @@ internal fun TaskDetails(tasks: List<TaskItem>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = { open = !open }, contentPadding = PaddingValues(horizontal = 0.dp)) {
             Text(stringResource(R.string.tasks_toggle, done, tasks.size))
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Icon(
                 painterResource(R.drawable.ic_expand_more),
                 contentDescription = stringResource(if (open) R.string.section_expanded else R.string.section_collapsed),
-                modifier = Modifier.size(18.dp).rotate(if (open) 180f else 0f),
+                modifier = Modifier.size(ButtonDefaults.IconSize).rotate(if (open) 180f else 0f),
             )
         }
         if (open) tasks.forEach { TaskRow(it) }
