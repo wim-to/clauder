@@ -42,7 +42,7 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   its short time at the end, a preview line, tags for the pull request and outputs, buttons at the
   end) in sections named as in the Claude app, with sans headers "Label · count" and a chevron that
   folds the section: Waiting on you (in the primary colour, rows on `primaryContainer`), Working
-  (one `surfaceContainer` panel with 20dp corners and a slow glow), Ready for review, Failed (in
+  (one group of `surfaceContainer` cards, 20dp outer corners and 2dp gaps, each card with its own slow glow), Ready for review, Failed (in
   the error colour), Idle and Resolved (newest five, then "Show N more"). A tap opens the details
   page, where what the thread delivered (pull request, workflow run, pages) is one group of tiles. Projects show the icon and colour picked in claude.ai in a rounded
   square; a project's page has Threads, Issues, Library and PRs tabs. A decision card on the

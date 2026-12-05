@@ -215,9 +215,10 @@ push service.
   stopped (Failed) or nothing (Idle, Resolved); on Sessions the project's name comes first. Tags show
   the pull request ("#92", coloured by its checks: green when they pass or once merged, red when
   they failed), how many outputs the thread delivered (`tasks/ProjectLibrary.delivered`) and Muted.
-  Waiting on you rows sit on `primaryContainer`. Working is one panel on `surfaceContainerLow`
-  (24dp corners) with a soft glow in the primary colour drifting behind it (`RunningGlow`,
-  `GlowMotion`; still when animations are off). A tap on a row opens its details; the buttons at
+  Waiting on you rows sit on `primaryContainer`. Working is one group of cards on `surfaceContainer`
+  (20dp outer corners, 2dp gaps); every card has a soft glow in the primary colour drifting across
+  it, drawn over the card's own colour so it isn't hidden, and the cards start at different points
+  of the loop (`RunningGlow`, `GlowMotion`; still when animations are off). A tap on a row opens its details; the buttons at
   its end resolve it (while open) and open it in the Claude app.
   The details page is a child page with a one-line header: back, the project's icon and name, and
   open in Claude. Then the large ring with the state and time, the serif title and the pull request
