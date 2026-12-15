@@ -91,15 +91,19 @@ fun SheetScaffold(
 /** A round button on the header, as in the Claude app: an icon on `surfaceContainerLowest`. */
 @Composable
 fun RoundIconButton(icon: Int, contentDescription: String?, onClick: () -> Unit, enabled: Boolean = true) {
-    FilledIconButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        modifier = Modifier.padding(horizontal = 4.dp),
-    ) {
-        Icon(painterResource(icon), contentDescription = contentDescription)
+    val button: @Composable () -> Unit = {
+        FilledIconButton(
+            onClick = onClick,
+            enabled = enabled,
+            shapes = IconButtonDefaults.shapes(),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            modifier = Modifier.padding(horizontal = 4.dp),
+        ) {
+            Icon(painterResource(icon), contentDescription = contentDescription)
+        }
     }
+    if (contentDescription != null) IconTooltip(contentDescription, content = button) else button()
 }

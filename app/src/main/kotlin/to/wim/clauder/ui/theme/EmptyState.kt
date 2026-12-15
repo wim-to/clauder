@@ -1,5 +1,6 @@
 package to.wim.clauder.ui.theme
 
+import androidx.compose.material3.ButtonDefaults
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +61,7 @@ fun EmptyState(
                 )
             }
             if (actionLabel != null && onAction != null) {
-                Button(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
+                Button(onClick = onAction, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
             }
         }
     }

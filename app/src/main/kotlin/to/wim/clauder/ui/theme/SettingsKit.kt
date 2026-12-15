@@ -1,5 +1,6 @@
 package to.wim.clauder.ui.theme
 
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -245,6 +246,18 @@ fun SwitchSetting(
     warning: String? = null,
     onWarningClick: (() -> Unit)? = null,
 ) {
+    if (warning == null) {
+        TileButton(
+            title = title,
+            summary = summary,
+            enabled = enabled,
+            checked = checked,
+            onClick = { onCheckedChange(!checked) },
+            leading = icon?.let { { Icon(it, contentDescription = null) } },
+            trailing = { SettingSwitch(checked = checked, enabled = enabled) },
+        )
+        return
+    }
     Tile {
         Column {
             TileRow(
@@ -290,13 +303,13 @@ fun SettingItem(
     icon: Painter? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    TileItem(
+    TileButton(
         title = title,
         summary = summary,
         enabled = enabled,
+        onClick = onClick,
         leading = icon?.let { { Icon(it, contentDescription = null) } },
         trailing = trailing,
-        modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     )
 }
 
@@ -351,7 +364,7 @@ fun ChoiceSetting(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { open = false }) { Text(cancelLabel) } },
+            confirmButton = { TextButton(onClick = { open = false }, shapes = ButtonDefaults.shapes()) { Text(cancelLabel) } },
         )
     }
 }

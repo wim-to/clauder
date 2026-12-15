@@ -1,5 +1,6 @@
 package to.wim.clauder.ui.tasks
 
+import androidx.compose.material3.ButtonDefaults
 import to.wim.clauder.ui.theme.RefreshBox
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -208,7 +209,7 @@ internal fun SignInAgainNotice(onSignIn: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onErrorContainer,
         )
-        Button(onClick = onSignIn) { Text(stringResource(R.string.action_sign_in_again)) }
+        Button(onClick = onSignIn, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_sign_in_again)) }
     }
 }
 

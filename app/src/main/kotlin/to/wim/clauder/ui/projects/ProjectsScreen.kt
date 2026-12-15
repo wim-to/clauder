@@ -1,6 +1,5 @@
 package to.wim.clauder.ui.projects
 
-import to.wim.clauder.ui.theme.RefreshBox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.ScaffoldDefaults
@@ -54,8 +54,8 @@ import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.ProjectChat
 import to.wim.clauder.claudeai.ProjectOverview
-import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.claudeai.RemoteThreads
+import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.GitHubIssues
 import to.wim.clauder.tasks.ProjectLibrary
 import to.wim.clauder.tasks.ReadState
@@ -80,6 +80,8 @@ import to.wim.clauder.ui.tasks.reviewLabel
 import to.wim.clauder.ui.tasks.rowTitleStyle
 import to.wim.clauder.ui.tasks.shortTimeLabel
 import to.wim.clauder.ui.theme.EmptyState
+import to.wim.clauder.ui.theme.IconTooltip
+import to.wim.clauder.ui.theme.RefreshBox
 import to.wim.clauder.ui.theme.RoundIconButton
 import to.wim.clauder.ui.theme.SheetScaffold
 import to.wim.clauder.ui.theme.readableWidth
@@ -210,13 +212,15 @@ private fun ProjectRow(project: ProjectOverview.Project, repo: GitHubIssues.Repo
 @Composable
 private fun ProjectLinkButton(projectId: String, name: String) {
     val context = LocalContext.current
-    IconButton(onClick = { ClaudeApp.open(context, ProjectChat.url(projectId)) }) {
-        Icon(
-            painterResource(R.drawable.ic_open_in_new),
-            contentDescription = stringResource(R.string.project_open, name),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
+    IconTooltip(stringResource(R.string.project_open, name)) {
+        IconButton(onClick = { ClaudeApp.open(context, ProjectChat.url(projectId)) }, shapes = IconButtonDefaults.shapes()) {
+            Icon(
+                painterResource(R.drawable.ic_open_in_new),
+                contentDescription = stringResource(R.string.project_open, name),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 
@@ -224,12 +228,14 @@ private fun ProjectLinkButton(projectId: String, name: String) {
 @Composable
 private fun NewIssueButton(repo: GitHubIssues.Repo) {
     val context = LocalContext.current
-    IconButton(onClick = { ClaudeApp.openAny(context, repo.newIssueUrl) }) {
-        Icon(
-            painterResource(R.drawable.ic_issue_add),
-            contentDescription = stringResource(R.string.issue_new_in, repo.fullName),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    IconTooltip(stringResource(R.string.issue_new_in, repo.fullName)) {
+        IconButton(onClick = { ClaudeApp.openAny(context, repo.newIssueUrl) }, shapes = IconButtonDefaults.shapes()) {
+            Icon(
+                painterResource(R.drawable.ic_issue_add),
+                contentDescription = stringResource(R.string.issue_new_in, repo.fullName),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -295,8 +301,10 @@ fun ProjectScreen(
             null
         },
         navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+            IconTooltip(stringResource(R.string.action_back)) {
+                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                }
             }
         },
         actions = {
@@ -459,11 +467,13 @@ private fun PrList(prs: List<ProjectLibrary.Pr>, padding: PaddingValues, onOpenT
 /** Opens the thread something came from. */
 @Composable
 private fun ThreadButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(
-            painterResource(R.drawable.ic_chevron_right),
-            contentDescription = stringResource(R.string.thread_open),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    IconTooltip(stringResource(R.string.thread_open)) {
+        IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = stringResource(R.string.thread_open),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

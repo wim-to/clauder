@@ -125,7 +125,7 @@ internal fun TaskDetails(tasks: List<TaskItem>) {
     var open by rememberSaveable { mutableStateOf(false) }
     val done = tasks.count { it.status == TaskStatus.Completed }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { open = !open }, contentPadding = PaddingValues(horizontal = 0.dp)) {
+        TextButton(onClick = { open = !open }, shapes = ButtonDefaults.shapes(), contentPadding = PaddingValues(horizontal = 0.dp)) {
             Text(stringResource(R.string.tasks_toggle, done, tasks.size))
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Icon(
