@@ -68,4 +68,25 @@ class ThreadStatusTest {
         assertNull(LiveUpdate.from(list("a", ThreadStatus.ReadyForReview))!!.ask)
         assertNull(LiveUpdate.from(list("a", ThreadStatus.Working))!!.ask)
     }
+
+    @Test
+    fun `the Sessions badge counts threads waiting on you, without muted ones`() {
+        val lists = listOf(
+            list("a", ThreadStatus.NeedsYou),
+            list("b", ThreadStatus.NeedsInput),
+            list("c", ThreadStatus.Working),
+            list("d", ThreadStatus.ReadyForReview),
+            list("e", ThreadStatus.NeedsYou),
+        )
+        assertEquals(3, Summary.waitingBadge(lists, emptySet()))
+        assertEquals(2, Summary.waitingBadge(lists, setOf("claudeai:e")))
+        assertEquals(0, Summary.waitingBadge(emptyList(), emptySet()))
+    }
+
+    @Test
+    fun `the badge text caps at 99+`() {
+        assertEquals("1", Summary.badgeText(1))
+        assertEquals("99", Summary.badgeText(99))
+        assertEquals("99+", Summary.badgeText(100))
+    }
 }

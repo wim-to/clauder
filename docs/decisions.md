@@ -2,6 +2,13 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-15: Badge on Sessions for threads waiting on you
+
+Wim's request. The Sessions item in the navigation bar shows Material's `Badge` with the number of
+threads in Waiting on you, counted like the summary notification (`Summary.waitingBadge`, muted
+threads left out). Ready for review and working threads don't count: the badge is for what needs
+you.
+
 ## 2026-12-15: Material 3 parts instead of hand-built ones
 
 - Settings rows that open a page or hold a switch (without a warning line) use Material's

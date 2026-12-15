@@ -36,7 +36,9 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   that it is done. It always sits beside the state in words. It matches the segmented Live Update
   notification.
 - **Navigation:** a bottom navigation bar with Projects and Sessions; the app opens on the
-  one picked under Settings > Appearance > Start screen (Projects at first). Settings, sign-in, a
+  one picked under Settings > Appearance > Start screen (Projects at first). Sessions carries a
+  Material badge with the number of threads waiting on you (muted ones left out, "99+" above 99);
+  with none it has no badge. Settings, sign-in, a
   thread's details and a project's page are child pages. Sessions, Projects and a project's page
   follow the Claude app: a large serif title with round icon buttons on `surfaceContainer`, the
   content on a `surface` sheet with 28dp top corners. Sessions are list rows (ring, serif title with
