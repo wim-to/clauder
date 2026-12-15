@@ -144,7 +144,8 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
             )
             SettingItem(
                 title = stringResource(R.string.action_notification_channels),
-                summary = stringResource(R.string.notification_channels_body),
+                // Android's own page: no single state to show (subtext rule 2).
+                summary = null,
                 trailing = { OpensElsewhereIcon() },
                 onClick = { context.startActivity(TaskNotifier.channelSettings(context)) },
             )
