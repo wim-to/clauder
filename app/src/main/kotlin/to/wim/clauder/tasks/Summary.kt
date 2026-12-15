@@ -36,6 +36,12 @@ data class Summary(
         /** Characters per name in the summary line. */
         const val MAX_NAME = 18
 
+        /** The Sessions tab's badge: threads waiting on you, leaving out muted ones. 0 hides it. */
+        fun waitingBadge(lists: List<TaskList>, muted: Set<String>): Int = from(lists, muted, 0L).waiting
+
+        /** The badge's text: the count, capped at "99+". */
+        fun badgeText(count: Int): String = if (count > 99) "99+" else count.toString()
+
         /** [lists] as shown at [nowMillis], leaving out muted sessions. */
         fun from(lists: List<TaskList>, muted: Set<String>, nowMillis: Long): Summary {
             val shown = lists.filter { it.key !in muted && (it.items.isNotEmpty() || it.fromClaudeAi) }

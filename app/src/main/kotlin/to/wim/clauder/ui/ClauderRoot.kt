@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -27,19 +29,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAiRefresh
+import to.wim.clauder.claudeai.ClaudeAiSync
+import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.settings.Settings
 import to.wim.clauder.settings.StartTab
 import to.wim.clauder.shortcuts.AppLaunch
+import to.wim.clauder.tasks.Summary
 import to.wim.clauder.ui.claudeai.ClaudeAiLoginScreen
 import to.wim.clauder.ui.projects.ProjectScreen
 import to.wim.clauder.ui.projects.ProjectsScreen
@@ -49,7 +58,7 @@ import to.wim.clauder.ui.tasks.ThreadScreen
 import to.wim.clauder.ui.theme.rememberReducedMotion
 
 /** The two top-level destinations in the navigation bar; the app opens on the one picked in Settings. */
-private enum class Tab(@StringRes val label: Int, @DrawableRes val selected: Int, @DrawableRes val unselected: Int) {
+internal enum class Tab(@StringRes val label: Int, @DrawableRes val selected: Int, @DrawableRes val unselected: Int) {
     Projects(R.string.nav_projects, R.drawable.ic_folder, R.drawable.ic_folder_outlined),
     Sessions(R.string.nav_sessions, R.drawable.ic_sessions, R.drawable.ic_sessions_outlined),
     ;
@@ -210,6 +219,10 @@ private fun Tabs(
     resolveRequest: String?,
     onResolveHandled: () -> Unit,
 ) {
+    // Threads waiting on you, as a badge on Sessions (muted ones left out, as in the notification).
+    val remote by ClaudeAiSync.snapshot.collectAsState()
+    val muted by app.store.muted.collectAsState(emptySet())
+    val waiting = remember(remote, muted) { Summary.waitingBadge(RemoteThreads.rows(remote), muted) }
     // The navigation bar handles the bottom inset, so the screens above it leave it out.
     val insets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
     Column(Modifier.fillMaxSize()) {
@@ -235,16 +248,34 @@ private fun Tabs(
                 )
             }
         }
-        NavigationBar {
-            Tab.entries.forEach { item ->
-                val selected = item == tab
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onTab(item) },
-                    icon = { Icon(painterResource(if (selected) item.selected else item.unselected), contentDescription = null) },
-                    label = { Text(stringResource(item.label)) },
-                )
-            }
+        TabBar(tab, waiting, onTab)
+    }
+}
+
+/** The navigation bar; Sessions carries a badge with the threads waiting on you ([waiting], 0 hides it). */
+@Composable
+internal fun TabBar(tab: Tab, waiting: Int, onTab: (Tab) -> Unit) {
+    NavigationBar {
+        Tab.entries.forEach { item ->
+            val selected = item == tab
+            NavigationBarItem(
+                selected = selected,
+                onClick = { onTab(item) },
+                icon = {
+                    val badge = if (item == Tab.Sessions) waiting else 0
+                    BadgedBox(
+                        badge = {
+                            if (badge > 0) {
+                                val label = pluralStringResource(R.plurals.chip_waiting, badge, badge)
+                                Badge(Modifier.semantics { contentDescription = label }) { Text(Summary.badgeText(badge)) }
+                            }
+                        },
+                    ) {
+                        Icon(painterResource(if (selected) item.selected else item.unselected), contentDescription = null)
+                    }
+                },
+                label = { Text(stringResource(item.label)) },
+            )
         }
     }
 }
