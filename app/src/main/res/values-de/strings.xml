@@ -231,7 +231,6 @@
     <string name="channel_project_chat">Projekt-Chat</string>
     <string name="channel_project_chat_description">Claude hat in einem Projekt-Chat geantwortet</string>
     <string name="action_notification_channels">Benachrichtigungskanäle</string>
-    <string name="notification_channels_body">Ton und Vibration für jeden Status</string>
     <string name="issue_new_in">Neues Issue in %1$s</string>
     <string name="new_issue_setting">Schaltfläche „Neues Issue“ bei Projekten</string>
     <string name="new_issue_setting_summary">Öffnet ein Issue im Repository des letzten Pull Requests des Projekts.</string>

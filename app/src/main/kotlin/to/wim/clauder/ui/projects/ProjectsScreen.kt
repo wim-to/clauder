@@ -69,6 +69,8 @@ import to.wim.clauder.ui.tasks.RefreshButton
 import to.wim.clauder.ui.tasks.RowContext
 import to.wim.clauder.ui.tasks.SelectionTopBar
 import to.wim.clauder.ui.tasks.SessionsLoading
+import to.wim.clauder.ui.tasks.SignInAgainNotice
+import to.wim.clauder.ui.tasks.SignInAgainState
 import to.wim.clauder.ui.tasks.SignInState
 import to.wim.clauder.ui.tasks.ThreadSections
 import to.wim.clauder.ui.tasks.prTag
@@ -106,6 +108,7 @@ fun ProjectsScreen(
     val showNewIssue = settings?.newIssueButton ?: false
     val repos = remember(remote) { GitHubIssues.byProject(RemoteThreads.rows(remote, includeInactive = true)) }
     val connected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
+    val needsSignIn by app.claudeAiLogin.needsSignIn.collectAsState(initial = false)
     val refreshing by ClaudeAiRefresh.running.collectAsState()
     val scope = rememberCoroutineScope()
     val now = rememberNow()
@@ -121,6 +124,8 @@ fun ProjectsScreen(
     ) { padding ->
         when {
             !connected -> SignInState(onSignIn)
+            // claude.ai no longer accepts the sign-in and nothing is kept to show (as on Sessions).
+            needsSignIn && projects.isEmpty() -> SignInAgainState(onSignIn)
             else -> RefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { ClaudeAiRefresh.run(app) } },
@@ -132,6 +137,8 @@ fun ProjectsScreen(
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + padding.calculateBottomPadding()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        // What is listed is what was last read: say why, above the rows (as on Sessions).
+                        if (needsSignIn) item(key = "sign-in-again") { SignInAgainNotice(onSignIn) }
                         items(projects, key = { it.id }) { ProjectRow(it, repos[it.id]?.firstOrNull()?.takeIf { showNewIssue }, now, onClick = { onOpenProject(it.id) }) }
                     }
                     ReadState.Loading -> SessionsLoading()
