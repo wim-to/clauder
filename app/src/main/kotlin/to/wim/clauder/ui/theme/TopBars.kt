@@ -1,5 +1,11 @@
 package to.wim.clauder.ui.theme
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -59,15 +65,38 @@ fun BackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        modifier = modifier,
-        colors =
-            IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-    ) {
-        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = label)
+    IconTooltip(label) {
+        FilledTonalIconButton(
+            onClick = onClick,
+            shapes = IconButtonDefaults.shapes(),
+            modifier = modifier,
+            colors =
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+        ) {
+            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = label)
+        }
     }
 }
+
+/** Shows [label] in a plain tooltip when the icon button in [content] is long-pressed or hovered. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun IconTooltip(
+    label: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    // TooltipBox wraps the anchor in its own Box, so a parent-scope modifier such as align() goes on an outer Box.
+    Box(modifier) {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+            tooltip = { PlainTooltip { Text(label) } },
+            state = rememberTooltipState(),
+            content = content,
+        )
+    }
+}
+

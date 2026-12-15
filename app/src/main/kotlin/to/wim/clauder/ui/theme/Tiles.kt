@@ -1,5 +1,11 @@
 package to.wim.clauder.ui.theme
 
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -99,6 +105,52 @@ fun TileItem(
 ) {
     Tile(shape = shape, color = color) {
         TileRow(title, modifier, summary, enabled, leading, trailing)
+    }
+}
+
+/**
+ * A tile row that does something when tapped: Material's segmented list item, so the tile keeps
+ * its shape and colour at rest and rounds its corners while pressed. With [checked] the row is
+ * one accessible switch and [onClick] flips it.
+ */
+@Composable
+fun TileButton(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    enabled: Boolean = true,
+    checked: Boolean? = null,
+    shape: Shape = TileDefaults.TileShape,
+    color: Color = TileDefaults.color,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val switchSemantics =
+        if (checked != null) {
+            Modifier.semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+            }
+        } else {
+            Modifier.semantics { role = Role.Button }
+        }
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.shapes(shape = shape),
+        modifier = modifier.fillMaxWidth().then(switchSemantics),
+        enabled = enabled,
+        leadingContent = leading,
+        trailingContent = trailing,
+        supportingContent = summary?.let { { Text(it) } },
+        colors =
+            ListItemDefaults.segmentedColors(
+                containerColor = color,
+                disabledContainerColor = color,
+                selectedContainerColor = color,
+            ),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
     }
 }
 

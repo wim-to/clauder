@@ -1,5 +1,7 @@
 package to.wim.clauder.ui.claudeai
 
+import to.wim.clauder.ui.theme.IconTooltip
+import androidx.compose.material3.IconButtonDefaults
 import android.graphics.Bitmap
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -70,8 +72,10 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
             TopAppBar(
                 title = { Text(stringResource(R.string.claude_ai_login_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onDone) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                    IconTooltip(stringResource(R.string.action_back)) {
+                        IconButton(onClick = onDone, shapes = IconButtonDefaults.shapes()) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                        }
                     }
                 },
             )

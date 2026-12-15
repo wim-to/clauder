@@ -65,7 +65,7 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button(onClick = onConnect) { Text(stringResource(R.string.action_sign_in_again)) }
+                Button(onClick = onConnect, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_sign_in_again)) }
             }
             SettingItem(
                 title = stringResource(R.string.action_sign_out),
@@ -99,7 +99,7 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button(onClick = onConnect) { Text(stringResource(R.string.action_sign_in)) }
+                Button(onClick = onConnect, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_sign_in)) }
             }
         }
     }
@@ -122,8 +122,8 @@ private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sign_out_title)) },
         text = { Text(stringResource(R.string.sign_out_body)) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.action_sign_out)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_sign_out)) } },
+        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

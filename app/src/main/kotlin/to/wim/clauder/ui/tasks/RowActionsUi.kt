@@ -10,6 +10,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -38,7 +39,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
@@ -46,6 +46,8 @@ import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.Selection
 import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.ui.theme.IconTooltip
+import kotlin.coroutines.cancellation.CancellationException
 
 @StringRes
 internal fun rowActionLabel(action: RowAction): Int = when (action) {
@@ -65,13 +67,15 @@ internal fun RowButtons(
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     RowActions.buttons(list).forEach { action ->
-        IconButton(onClick = { onAction(list, action) }) {
-            Icon(
-                painterResource(rowActionIcon(action)),
-                contentDescription = stringResource(rowActionLabel(action)),
-                tint = tint,
-                modifier = Modifier.size(20.dp),
-            )
+        IconTooltip(stringResource(rowActionLabel(action))) {
+            IconButton(onClick = { onAction(list, action) }, shapes = IconButtonDefaults.shapes()) {
+                Icon(
+                    painterResource(rowActionIcon(action)),
+                    contentDescription = stringResource(rowActionLabel(action)),
+                    tint = tint,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }
@@ -162,8 +166,10 @@ internal fun SelectionTopBar(
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         navigationIcon = {
-            IconButton(onClick = selection::clear) {
-                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.action_stop_selecting))
+            IconTooltip(stringResource(R.string.action_stop_selecting)) {
+                IconButton(onClick = selection::clear, shapes = IconButtonDefaults.shapes()) {
+                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.action_stop_selecting))
+                }
             }
         },
         title = {
@@ -171,8 +177,10 @@ internal fun SelectionTopBar(
             Text(pluralStringResource(R.plurals.selection_count, count, count))
         },
         actions = {
-            IconButton(onClick = { selection.toggleAll(lists.map { it.key }) }) {
-                Icon(painterResource(R.drawable.ic_select_all), contentDescription = stringResource(R.string.action_select_all))
+            IconTooltip(stringResource(R.string.action_select_all)) {
+                IconButton(onClick = { selection.toggleAll(lists.map { it.key }) }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(painterResource(R.drawable.ic_select_all), contentDescription = stringResource(R.string.action_select_all))
+                }
             }
             listOf(RowAction.Resolve).forEach { action ->
                 val targets = RowActions.targets(lists, selection.selected, action)

@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,10 +33,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +69,7 @@ import to.wim.clauder.tasks.Selection
 import to.wim.clauder.tasks.SessionsLayout
 import to.wim.clauder.tasks.ShortTime
 import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.ui.theme.IconTooltip
 import to.wim.clauder.ui.theme.TileDefaults
 import to.wim.clauder.ui.theme.readableWidth
 import to.wim.clauder.ui.theme.tintColors
@@ -123,6 +126,7 @@ internal fun ThreadSections(
                 is SessionsLayout.Row.Thread -> ThreadRow(row.list, row.section, now, ctx)
                 is SessionsLayout.Row.More -> TextButton(
                     onClick = onShowMore,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.readableWidth(),
                 ) {
                     Text(
@@ -456,13 +460,15 @@ internal fun shortTimeLabel(millis: Long, nowMillis: Long): String = when (val t
 @Composable
 internal fun OpenInClaudeButton(list: TaskList, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     val context = LocalContext.current
-    IconButton(onClick = { ClaudeApp.open(context, openUrl(list)) }) {
-        Icon(
-            painterResource(R.drawable.ic_open_in_new),
-            contentDescription = stringResource(R.string.session_open),
-            tint = tint,
-            modifier = Modifier.size(20.dp),
-        )
+    IconTooltip(stringResource(R.string.session_open)) {
+        IconButton(onClick = { ClaudeApp.open(context, openUrl(list)) }, shapes = IconButtonDefaults.shapes()) {
+            Icon(
+                painterResource(R.drawable.ic_open_in_new),
+                contentDescription = stringResource(R.string.session_open),
+                tint = tint,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

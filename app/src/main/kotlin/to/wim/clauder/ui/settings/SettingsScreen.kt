@@ -117,7 +117,7 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
                 title = stringResource(R.string.live_updates_off),
                 body = stringResource(R.string.live_updates_off_body),
             ) {
-                OutlinedButton(onClick = { context.startActivity(promotionSettings(context)) }, colors = onTileButtonColors()) {
+                OutlinedButton(onClick = { context.startActivity(promotionSettings(context)) }, shapes = ButtonDefaults.shapes(), colors = onTileButtonColors()) {
                     Text(stringResource(R.string.action_open_settings))
                 }
             }
@@ -223,6 +223,7 @@ internal fun CopyBlock(text: String, maxLines: Int = 8) {
             )
             TextButton(
                 onClick = { copy(context, text) },
+                shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.align(Alignment.End).padding(end = 4.dp),
                 contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,

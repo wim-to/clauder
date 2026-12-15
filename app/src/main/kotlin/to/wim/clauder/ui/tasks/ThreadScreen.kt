@@ -1,5 +1,8 @@
 package to.wim.clauder.ui.tasks
 
+import to.wim.clauder.ui.theme.IconTooltip
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -105,8 +108,10 @@ fun ThreadScreen(app: ClauderApp, key: String, firstReadDone: Boolean, onBack: (
         scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
         small = true,
         navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+            IconTooltip(stringResource(R.string.action_back)) {
+                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                }
             }
         },
         actions = {
@@ -247,7 +252,7 @@ private fun DecisionCard(decision: Decision, onAnswer: () -> Unit) {
                 }
             }
         }
-        Button(onClick = onAnswer) { Text(stringResource(R.string.action_answer_in_claude)) }
+        Button(onClick = onAnswer, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_answer_in_claude)) }
     }
 }
 
@@ -264,7 +269,7 @@ private fun ActionButtons(list: TaskList, onResolve: () -> Unit) {
                 Text(stringResource(rowActionLabel(action)))
             }
             when (action) {
-                RowAction.Resolve -> FilledTonalButton(onClick = onResolve, modifier = Modifier.weight(1f)) { label() }
+                RowAction.Resolve -> FilledTonalButton(onClick = onResolve, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f)) { label() }
             }
         }
     }
@@ -285,7 +290,7 @@ private fun AskCard(list: TaskList, onAnswer: () -> Unit) {
         Text(stringResource(R.string.thread_claude_asks), style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
         val ask = list.need ?: list.summary ?: stringResource(statusLabelRes(list))
         Text(ask, style = MaterialTheme.typography.bodyLarge, color = colors.onPrimaryContainer)
-        Button(onClick = onAnswer) { Text(stringResource(R.string.action_answer_in_claude)) }
+        Button(onClick = onAnswer, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_answer_in_claude)) }
     }
 }
 
@@ -370,7 +375,7 @@ private fun Footer(list: TaskList, muted: Boolean, onUnmute: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onUnmute) { Text(stringResource(R.string.action_unmute)) }
+                TextButton(onClick = onUnmute, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_unmute)) }
             }
         }
     }
