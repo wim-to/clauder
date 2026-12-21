@@ -263,6 +263,7 @@ fun ProjectScreen(
     projectId: String,
     onBack: () -> Unit,
     onOpenThread: (String) -> Unit,
+    onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
     firstReadDone: Boolean = true,
     resolveRequest: String? = null,
@@ -285,6 +286,8 @@ fun ProjectScreen(
     val prs = remember(all) { ProjectLibrary.pullRequests(all) }
     val muted by app.store.muted.collectAsState(emptySet())
     val refreshing by ClaudeAiRefresh.running.collectAsState()
+    val connected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
+    val needsSignIn by app.claudeAiLogin.needsSignIn.collectAsState(initial = false)
     val scope = rememberCoroutineScope()
     var tab by rememberSaveable(projectId) { mutableIntStateOf(ProjectTab.Threads.ordinal) }
     LaunchedEffect(resolveRequest) {
@@ -315,10 +318,20 @@ fun ProjectScreen(
             }
         },
         actions = {
-            ProjectLinkButton(projectId, project?.name.orEmpty())
-            RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } }
+            // Without a project (signed out, or it is gone from claude.ai) there is no name to show.
+            project?.let { ProjectLinkButton(projectId, it.name) }
+            if (connected) RefreshButton(refreshing) { scope.launch { ClaudeAiRefresh.run(app) } }
         },
     ) { padding ->
+        // A shortcut can open this page while signed out, or after claude.ai refused the sign-in.
+        if (!connected) {
+            SignInState(onSignIn)
+            return@SheetScaffold
+        }
+        if (needsSignIn && project == null) {
+            SignInAgainState(onSignIn)
+            return@SheetScaffold
+        }
         Column(Modifier.fillMaxSize()) {
             PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface) {
                 ProjectTab.entries.forEach { t ->
@@ -357,6 +370,11 @@ fun ProjectScreen(
                             onToggleSection = folds::toggle,
                             onShowMore = folds::showAll,
                             contentPadding = padding,
+                            notice = if (needsSignIn) {
+                                { SignInAgainNotice(onSignIn) }
+                            } else {
+                                null
+                            },
                         )
                     }
                     ProjectTab.Library -> if (outputs.isEmpty()) {

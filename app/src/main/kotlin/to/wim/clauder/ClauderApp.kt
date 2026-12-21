@@ -5,12 +5,15 @@ import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,6 +27,7 @@ import to.wim.clauder.claudeai.ProjectChat
 import to.wim.clauder.claudeai.PullRequests
 import to.wim.clauder.claudeai.RemoteSnapshot
 import to.wim.clauder.claudeai.RemoteThreads
+import to.wim.clauder.claudeai.SignIn
 import to.wim.clauder.settings.SettingsStore
 import to.wim.clauder.shortcuts.AppShortcuts
 import to.wim.clauder.tasks.AlertLedger
@@ -46,7 +50,7 @@ class ClauderApp : Application() {
         scope.launch { store.forgetWorker() }
         scope.launch { store.forgetNotes() }
         scope.launch {
-            ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
+            restoreSnapshot()
             if (claudeAiLogin.isConnected.first() && !claudeAiLogin.needsSignIn.first()) ClaudeAiJob.schedule(this@ClauderApp)
         }
         // Redraw the widgets when something they show changes in the app.
@@ -62,10 +66,13 @@ class ClauderApp : Application() {
             store.settings.map { it.notify }
                 .distinctUntilChanged()
                 .drop(1)
-                .collect { prefs ->
-                    TaskNotifier.applyAll(this@ClauderApp, board(), store.muted.first(), prefs)
-                }
+                .collect { redrawNotifications() }
         }
+    }
+
+    /** Puts back what the last read showed. A sign-out or sign-in in the meantime wins ([ClaudeAiSync.generation]). */
+    private suspend fun restoreSnapshot(generation: Int = ClaudeAiSync.generation) {
+        ClaudeAiSync.restore(claudeAiLogin.snapshot.first(), generation)
     }
 
     /** Every session the phone knows: claude.ai's last read. */
@@ -77,14 +84,17 @@ class ClauderApp : Application() {
      * does). True when it worked; the row then shows Done right away.
      */
     suspend fun resolveThread(key: String): Boolean {
-        val sessionKey = claudeAiLogin.sessionKey() ?: return false
-        ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
-        val snapshot = ClaudeAiSync.resolve(ClaudeAiClient(sessionKey), claudeAiLogin.organization(), key) ?: return false
-        claudeAiLogin.saveSnapshot(snapshot)
-        TaskNotifier.cancel(this, key)
-        Widgets.updateTasks(this)
-        ClauderTileService.refresh(this)
-        return true
+        val (generation, stored) = currentSignIn()
+        val signIn = stored ?: return false
+        restoreSnapshot(generation)
+        ClaudeAiSync.resolve(ClaudeAiClient(signIn.sessionKey), signIn.organization, key, generation) ?: return false
+        return account.withLock {
+            if (!claudeAiLogin.saveSnapshot(signIn)) return@withLock false
+            TaskNotifier.cancel(this, key)
+            Widgets.updateTasks(this)
+            ClauderTileService.refresh(this)
+            true
+        }
     }
 
     /**
@@ -92,22 +102,81 @@ class ClauderApp : Application() {
      * does. True when it worked.
      */
     suspend fun markRead(key: String): Boolean {
-        val sessionKey = claudeAiLogin.sessionKey() ?: return false
-        ClaudeAiSync.restore(claudeAiLogin.snapshot.first())
-        val snapshot = ClaudeAiSync.markRead(ClaudeAiClient(sessionKey), claudeAiLogin.organization(), key) ?: return false
-        claudeAiLogin.saveSnapshot(snapshot)
+        val (generation, stored) = currentSignIn()
+        val signIn = stored ?: return false
+        restoreSnapshot(generation)
+        ClaudeAiSync.markRead(ClaudeAiClient(signIn.sessionKey), signIn.organization, key, generation) ?: return false
+        if (!claudeAiLogin.saveSnapshot(signIn)) return false
         Widgets.updateTasks(this)
         return true
+    }
+
+    /** Mutes or unmutes the session behind [key] and redraws its notification, or the summary. */
+    suspend fun setMuted(key: String, muted: Boolean) = account.withLock {
+        val all = store.setMuted(key, muted)
+        val prefs = store.current().notify
+        val board = board()
+        val list = board.firstOrNull { it.key == key }
+        when {
+            prefs.summary -> TaskNotifier.applyAll(this, board, all, prefs)
+            muted || list == null -> TaskNotifier.cancel(this, key)
+            else -> TaskNotifier.apply(this, list, board, all, prefs, alert = false)
+        }
+        ClauderTileService.refresh(this)
+    }
+
+    /** Posts every notification again as it should be now, without a sound. */
+    suspend fun redrawNotifications() = account.withLock {
+        TaskNotifier.applyAll(this, board(), store.muted.first(), store.current().notify)
+    }
+
+    /**
+     * Held while signing in or out, and while a read passes on what it found (stores it, updates
+     * notifications, shortcuts, widget and tile), so nothing of one account can appear after the
+     * switch to another. Never held during a call to claude.ai, so signing out doesn't wait for one.
+     */
+    private val account = Mutex()
+
+    /** The stored sign-in with the [ClaudeAiSync.generation] it belongs to, never one of each side of a switch. */
+    private suspend fun currentSignIn(): Pair<Int, SignIn?> =
+        account.withLock { ClaudeAiSync.generation to claudeAiLogin.signIn() }
+
+    /** One read of claude.ai at a time. */
+    private val claudeAiSyncing = Mutex()
+
+    /** The read that is running, so signing in or out can stop it. */
+    @Volatile
+    private var reading: Job? = null
+
+    /**
+     * Signs in to claude.ai with the key its sign-in page gave. There may still be an earlier
+     * sign-in, of another account: what the phone shows of that one goes first.
+     */
+    suspend fun signInClaudeAi(sessionKey: String, organization: String?) {
+        account.withLock {
+            reading?.cancel()
+            claudeAiLogin.save(sessionKey, organization)
+            clearAccountSurfaces()
+        }
     }
 
     /**
      * Signs out of claude.ai and removes what was read with it: the stored sign-in and thread list,
      * the notifications that show thread titles and Claude's questions, the widget and tile
-     * counts, and the project names on the app icon's shortcuts. It waits for a read that is still
-     * running, so that read cannot save its result after the wipe.
+     * counts, the list of muted sessions, and the project names on the app icon's shortcuts. A read
+     * that is still running is stopped and can no longer save or show its result.
      */
     suspend fun signOutClaudeAi() {
-        claudeAiSyncing.withLock { claudeAiLogin.clear() }
+        account.withLock {
+            reading?.cancel()
+            claudeAiLogin.clear()
+            store.clearMuted()
+            clearAccountSurfaces()
+        }
+    }
+
+    private suspend fun clearAccountSurfaces() {
+        // The live connection holds the earlier sign-in; the next read starts a new one when needed.
         stopService(Intent(this, LiveSyncService::class.java))
         NotificationManagerCompat.from(this).cancelAll()
         AppShortcuts.update(this, null)
@@ -115,26 +184,30 @@ class ClauderApp : Application() {
         ClauderTileService.refresh(this)
     }
 
-    /** Reads claude.ai in the background, when signed in there (see [syncClaudeAi]). */
-    fun refreshClaudeAi() {
-        scope.launch { syncClaudeAi() }
-    }
-
-    private val claudeAiSyncing = Mutex()
-
     /**
      * Reads claude.ai's thread lists ([ClaudeAiSync]) and project chats ([ProjectChat]), when signed
      * in there, and passes what changed on to the notifications, the widget and the tile. While a
      * project chat waits for Claude's reply, it reads again in about a minute ([ClaudeAiJob]).
+     * While another read runs, it waits for that one first; its result then usually makes this one
+     * unnecessary ([minGapMillis]).
      *
      * Once claude.ai no longer accepts the sign-in ([ClaudeAiLogin.needsSignIn]) nothing is read
      * until the person signs in again, except a read they asked for themselves ([asked]: Refresh),
      * which also puts things right when claude.ai accepts the sign-in after all.
      */
     suspend fun syncClaudeAi(minGapMillis: Long = ClaudeAiSync.MIN_GAP_MS, followLive: Boolean = true, asked: Boolean = false) {
-        if (claudeAiSyncing.isLocked) return
         if (!asked && claudeAiLogin.needsSignIn.first()) return
-        readClaudeAi(minGapMillis)
+        // In the app's own scope, so signing in or out stops the read but not the caller.
+        scope.launch {
+            claudeAiSyncing.withLock {
+                reading = currentCoroutineContext().job
+                try {
+                    readClaudeAi(minGapMillis)
+                } finally {
+                    reading = null
+                }
+            }
+        }.join()
         // While a session works or waits, follow claude.ai live (LiveSyncService stops by itself).
         if (followLive) LiveSyncService.ensure(this, liveRows(System.currentTimeMillis()).isNotEmpty())
     }
@@ -144,54 +217,59 @@ class ClauderApp : Application() {
      * claude.ai no longer accepts the sign-in, or when it couldn't be read for a while.
      */
     suspend fun liveRows(nowMillis: Long): List<to.wim.clauder.tasks.TaskList> {
-        if (claudeAiLogin.sessionKey() == null || claudeAiLogin.needsSignIn.first()) return emptyList()
+        if (claudeAiLogin.signIn() == null || claudeAiLogin.needsSignIn.first()) return emptyList()
         val snapshot = ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first()
         if (!LiveFollow.trusted(snapshot?.fetchedAtMillis, ClaudeAiSync.failedReads, nowMillis)) return emptyList()
         return LiveFollow.followed(RemoteThreads.rows(snapshot), nowMillis)
     }
 
     /**
-     * claude.ai no longer accepts the sign-in, or this phone can no longer read it: remember it
+     * claude.ai no longer accepts [signIn], or this phone can no longer read the stored one (null): remember it
      * (the screens then show "Sign in again") and stop reading in the background. What was read
      * before stays on screen until the person signs in again or signs out.
      */
-    private suspend fun signInRefused() {
-        if (!claudeAiLogin.markRefused()) return
+    private suspend fun signInRefused(signIn: SignIn?) = account.withLock {
+        if (!claudeAiLogin.markRefused(signIn)) return@withLock
         ClaudeAiJob.cancel(this)
         stopService(Intent(this, LiveSyncService::class.java))
     }
 
     private suspend fun readClaudeAi(minGapMillis: Long) {
-        claudeAiSyncing.withLock {
-            val key = claudeAiLogin.sessionKey()
-            if (key == null) {
-                // A stored sign-in that can't be opened any more (the phone's key is gone). Signed out: nothing to mark.
-                signInRefused()
-                return
-            }
-            val now = System.currentTimeMillis()
-            val watches = claudeAiLogin.chatWatches()
-            val before = ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first()
-            ClaudeAiSync.restore(before)
-            val calls = ClaudeAiClient(key)
-            val snapshot = ClaudeAiSync.refresh(
-                calls, claudeAiLogin.organization(), now, { claudeAiLogin.saveOrganization(it) }, minGapMillis,
-                // Only for the sign-in this read used: a newer one may already have taken its place.
-                onSignInRefused = { if (claudeAiLogin.sessionKey() == key) signInRefused() },
-            )
+        val (generation, signIn) = currentSignIn()
+        if (signIn == null) {
+            // A stored sign-in that can't be opened any more (the phone's key is gone). Signed out: nothing to mark.
+            signInRefused(null)
+            return
+        }
+        val now = System.currentTimeMillis()
+        val watches = claudeAiLogin.chatWatches()
+        restoreSnapshot(generation)
+        val before = ClaudeAiSync.snapshot.value
+        val calls = ClaudeAiClient(signIn.sessionKey)
+        val snapshot = ClaudeAiSync.refresh(
+            calls, signIn.organization, now, { claudeAiLogin.saveOrganization(signIn, it) }, minGapMillis,
+            // Only for the sign-in this read used: a newer one may already have taken its place.
+            onSignInRefused = { signInRefused(signIn) },
+            generation = generation,
+        )
+        if (snapshot == null) {
+            // Skipped (a read ran less than a minute ago) or claude.ai didn't answer: keep following.
+            if (ProjectChat.anyWaiting(watches.values, now)) ClaudeAiJob.scheduleSoon(this)
+            return
+        }
+        val current = account.withLock {
+            if (!claudeAiLogin.saveSnapshot(signIn)) return@withLock false
             // claude.ai answered a read the person asked for: the sign-in works after all.
-            if (snapshot != null && claudeAiLogin.markAccepted()) ClaudeAiJob.schedule(this)
-            if (snapshot == null) {
-                // Skipped (a read ran less than a minute ago) or claude.ai didn't answer: keep following.
-                if (ProjectChat.anyWaiting(watches.values, now)) ClaudeAiJob.scheduleSoon(this)
-                return
-            }
-            claudeAiLogin.saveSnapshot(snapshot)
-            showRemoteChanges(before, snapshot)
+            if (claudeAiLogin.markAccepted(signIn)) ClaudeAiJob.schedule(this)
+            showRemoteChanges(signIn, before, snapshot)
             // Launchers limit how often shortcuts change, so only when the latest projects did.
             if (AppShortcuts.changed(before, snapshot)) AppShortcuts.update(this, snapshot)
-            val round = ProjectChat.round(calls, snapshot.projects, watches, now)
-            claudeAiLogin.saveChatWatches(round.watches)
+            true
+        }
+        if (!current) return
+        val round = ProjectChat.round(calls, snapshot.projects, watches, now)
+        account.withLock {
+            if (!claudeAiLogin.saveChatWatches(signIn, round.watches)) return@withLock
             round.replies.forEach { TaskNotifier.showChatReply(this, it) }
             round.cancel.forEach { TaskNotifier.cancelChatReply(this, it) }
             if (ProjectChat.anyWaiting(round.watches.values, now)) ClaudeAiJob.scheduleSoon(this)
@@ -200,7 +278,7 @@ class ClauderApp : Application() {
 
     /** Updates the notifications of sessions whose shown state the new read changed. The first read
      * after signing in shows what is there without a sound. */
-    private suspend fun showRemoteChanges(before: RemoteSnapshot?, after: RemoteSnapshot) {
+    private suspend fun showRemoteChanges(signIn: SignIn, before: RemoteSnapshot?, after: RemoteSnapshot) {
         val board = RemoteThreads.rows(after)
         val earlier = RemoteThreads.rows(before)
         // CI that failed or a merge since the last read, with the title of the row that links to it.
@@ -228,7 +306,7 @@ class ClauderApp : Application() {
             val reply = prefs.waitingAlerts && AlertLedger.newReply(previous, list)
             TaskNotifier.apply(this, list, board, muted, prefs, alert = before != null && (sound || reply))
         }
-        claudeAiLogin.saveAlertMarks(AlertLedger.prune(marks, now))
+        claudeAiLogin.saveAlertMarks(signIn, AlertLedger.prune(marks, now))
         Widgets.updateTasks(this)
         ClauderTileService.refresh(this)
     }
@@ -237,7 +315,7 @@ class ClauderApp : Application() {
      * earlier version are greyed out with a note, since only the launcher can remove them. */
     private suspend fun updateShortcuts() {
         store.forgetPinned()
-        AppShortcuts.update(this, ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first())
+        account.withLock { AppShortcuts.update(this, claudeAiLogin.snapshot.first()) }
     }
 
 }

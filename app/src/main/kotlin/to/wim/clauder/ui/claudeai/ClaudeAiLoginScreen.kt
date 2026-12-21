@@ -61,8 +61,11 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
         val key = ClaudeAi.sessionKeyFrom(cookies) ?: return
         saved = true
         scope.launch {
-            app.claudeAiLogin.save(key, ClaudeAi.organizationFrom(cookies))
-            ClaudeAiLogin.forgetWebLogin()
+            // Not in this screen's scope: turning the phone now must not stop it halfway.
+            app.scope.launch {
+                app.signInClaudeAi(key, ClaudeAi.organizationFrom(cookies))
+                ClaudeAiLogin.forgetWebLogin()
+            }.join()
             onDone()
         }
     }
@@ -96,6 +99,12 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
             AndroidView(
                 factory = { context -> signInWebView(context, onPage = { checkCookie() }, onProgress = { progress = it }) },
                 modifier = Modifier.fillMaxSize(),
+                // Its cache would keep pages of claude.ai, and a WebView isn't freed by itself.
+                onRelease = { view ->
+                    view.stopLoading()
+                    view.clearCache(true)
+                    view.destroy()
+                },
             )
         }
     }

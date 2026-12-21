@@ -10,7 +10,7 @@ data class LiveUpdate(
     val threadStatus: ThreadStatus = ThreadStatus.Working,
     /** While waiting: what Claude asks, shown after the status's word when known. */
     val need: String?,
-    /** A one-line summary of Claude's last turn, when the Worker's model wrote one. */
+    /** A one-line summary of Claude's last turn, when there is one. */
     val summary: String? = null,
     /** True when [done] and [total] count a project thread's steps rather than tasks. */
     val steps: Boolean,

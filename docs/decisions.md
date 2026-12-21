@@ -2,6 +2,19 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-21: Signing in or out stops a running read; a passing failure never replaces data
+
+From the full audit (`docs/audit/report.md`). Sign-out used to wait for a running read, and work
+that finished after a switch could still show the earlier account. Now a switch cancels the read, and
+late results are dropped by a sign-in number and by a check on every write. Sign-out also clears the
+muted sessions and takes project names off pinned shortcuts. Signing in again keeps the mutes, since it is
+usually the same account.
+- A server error or an unreadable answer keeps what was read before. Before, one failed call
+  could move Clauder to another claude.ai organization, or empty the list.
+- A thread can also be muted on its details page, not only from its notification.
+- Rejected: one lock around whole reads (signing out would wait for the network), and a separate
+  store per account (Clauder has one account at a time).
+
 ## 2026-12-21: A release checks CI once, and CI on main tests only the newest commit
 
 Three changes merged one after another made a release give up: CI ran on `main` for each of them,

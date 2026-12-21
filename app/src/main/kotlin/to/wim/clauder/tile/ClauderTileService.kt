@@ -54,7 +54,7 @@ class ClauderTileService : TileService() {
     }
 
     companion object {
-        /** Asks the system to redraw the tile after a push, when it is in Quick Settings. */
+        /** Asks the system to redraw the tile after a read, when it is in Quick Settings. */
         fun refresh(context: Context) {
             try {
                 requestListeningState(context, ComponentName(context, ClauderTileService::class.java))

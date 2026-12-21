@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -33,10 +34,15 @@ class LiveSyncService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var loop: Job? = null
 
+    /** The latest start, so a start that comes in while the loop ends isn't lost. */
+    @Volatile
+    private var latestStart = 0
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val app = application as ClauderApp
+        latestStart = startId
         try {
             startForeground(NOTIFICATION_ID, notification(this, count = 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } catch (e: IllegalStateException) {
@@ -46,31 +52,35 @@ class LiveSyncService : Service() {
         }
         if (loop?.isActive != true) {
             loop = scope.launch {
-                var listener: LiveListener? = null
-                while (isActive) {
-                    app.syncClaudeAi(minGapMillis = LiveStreams.MIN_GAP_MS - 1_000, followLive = false)
-                    val now = System.currentTimeMillis()
-                    val sessionKey = app.claudeAiLogin.sessionKey()
-                    val followed = app.liveRows(now)
-                    if (sessionKey == null || followed.isEmpty()) break
-                    getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this@LiveSyncService, followed.size))
-                    // Keep claude.ai's event streams open and wait for a status change; read anyway
-                    // after a few minutes, or after 15 seconds while no stream is open.
-                    val live = listener ?: LiveListener(
-                        ClaudeAiClient(sessionKey).apply { organization = app.claudeAiLogin.organization() },
-                        this,
-                    ).also { listener = it }
-                    live.follow(LiveStreams.paths(followed))
-                    val changed = live.awaitChange(LiveStreams.readEvery(live.connected))
-                    val floor = if (changed) LiveStreams.MIN_GAP_MS else 0L
-                    val elapsed = System.currentTimeMillis() - now
-                    if (elapsed < floor) delay(floor - elapsed)
-                }
-                listener?.close()
-                stopSelf()
+                do follow(app) while (isActive && !stopSelfResult(latestStart))
             }
         }
         return START_NOT_STICKY
+    }
+
+    /** Reads and listens until nothing is left to follow. */
+    private suspend fun follow(app: ClauderApp) = coroutineScope {
+        var listener: LiveListener? = null
+        while (isActive) {
+            app.syncClaudeAi(minGapMillis = LiveStreams.MIN_GAP_MS - 1_000, followLive = false)
+            val now = System.currentTimeMillis()
+            val signIn = app.claudeAiLogin.signIn()
+            val followed = app.liveRows(now)
+            if (signIn == null || followed.isEmpty()) break
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this@LiveSyncService, followed.size))
+            // Keep claude.ai's event streams open and wait for a status change; read anyway
+            // after a few minutes, or after 15 seconds while no stream is open.
+            val live = listener ?: LiveListener(
+                ClaudeAiClient(signIn.sessionKey).apply { organization = signIn.organization },
+                this,
+            ).also { listener = it }
+            live.follow(LiveStreams.paths(followed))
+            val changed = live.awaitChange(LiveStreams.readEvery(live.connected))
+            val floor = if (changed) LiveStreams.MIN_GAP_MS else 0L
+            val elapsed = System.currentTimeMillis() - now
+            if (elapsed < floor) delay(floor - elapsed)
+        }
+        listener?.close()
     }
 
     /** Android 15 limits data sync services to about 6 hours a day; after that it stops here. */

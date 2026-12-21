@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import to.wim.clauder.tasks.OutputLink
+import to.wim.clauder.tasks.clip
 
 /**
  * Reads what a thread delivered (`v1/code/channels/{id}/threads/{id}/outputs`): the files, links
@@ -59,6 +60,6 @@ object ThreadOutputs {
 
     private fun clip(text: String): String {
         val one = text.trim().split(Regex("\\s+")).joinToString(" ")
-        return if (one.length <= MAX_TITLE) one else one.take(MAX_TITLE - 1).trimEnd() + "…"
+        return if (one.length <= MAX_TITLE) one else one.clip(MAX_TITLE - 1).trimEnd() + "…"
     }
 }

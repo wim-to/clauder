@@ -39,7 +39,7 @@ data class Doing(val tool: String, val detail: String?) {
         get() = if (kind != Kind.Other) detail.orEmpty() else readableTool(tool)
 
     companion object {
-        /** Not tools: the Worker's names for auto mode refusing a tool call (the detail is the
+        /** Not tools: Clauder's own names for auto mode refusing a tool call (the detail is the
          * policy it hit), compaction, and a git push that failed. */
         const val BLOCKED = "clauder:blocked"
         const val COMPACTING = "clauder:compacting"

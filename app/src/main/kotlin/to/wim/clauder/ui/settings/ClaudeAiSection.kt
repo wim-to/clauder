@@ -108,7 +108,7 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
         SignOutDialog(
             onConfirm = {
                 confirmSignOut = false
-                scope.launch { app.signOutClaudeAi() }
+                app.scope.launch { app.signOutClaudeAi() }
             },
             onDismiss = { confirmSignOut = false },
         )
@@ -144,9 +144,9 @@ private fun DiagnosticsSetting(app: ClauderApp) {
                 scope.launch {
                     testing = true
                     report = null
-                    val key = app.claudeAiLogin.sessionKey()
-                    unreadable = key == null
-                    if (key != null) report = Probe.run(ClaudeAiClient(key), app.claudeAiLogin.organization())
+                    val signIn = app.claudeAiLogin.signIn()
+                    unreadable = signIn == null
+                    if (signIn != null) report = Probe.run(ClaudeAiClient(signIn.sessionKey), signIn.organization)
                     testing = false
                 }
             },

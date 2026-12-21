@@ -2,21 +2,31 @@ package to.wim.clauder.settings
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import to.wim.clauder.tasks.MuteList
 
 /** Backed up by Android (see res/xml/data_extraction_rules.xml): theme, notification style, the start screen and the New issue button. */
-private val Context.backedUp: DataStore<Preferences> by preferencesDataStore(name = "backed_up_settings")
+private val Context.backedUp: DataStore<Preferences> by preferencesDataStore(
+    name = "backed_up_settings",
+    // A damaged file would otherwise crash the app at every start: go back to the defaults.
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /** Never backed up: which sessions are muted. */
-private val Context.deviceOnly: DataStore<Preferences> by preferencesDataStore(name = "device_state")
+private val Context.deviceOnly: DataStore<Preferences> by preferencesDataStore(
+    name = "device_state",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 class SettingsStore(context: Context) {
     private val backedUp = context.applicationContext.backedUp
@@ -76,7 +86,14 @@ class SettingsStore(context: Context) {
 
     val muted: Flow<Set<String>> = deviceOnly.data.map { it[Keys.muted].orEmpty() }
 
-    suspend fun setMuted(keys: Set<String>) = deviceOnly.edit { it[Keys.muted] = keys }
+    /** Mutes or unmutes one session and returns all that are muted now. One edit, so two buttons
+     * pressed at the same time can't undo each other. */
+    suspend fun setMuted(key: String, muted: Boolean): Set<String> = deviceOnly.edit {
+        val before = it[Keys.muted].orEmpty()
+        it[Keys.muted] = if (muted) MuteList.mute(before, key) else MuteList.unmute(before, key)
+    }[Keys.muted].orEmpty()
+
+    suspend fun clearMuted() = deviceOnly.edit { it.remove(Keys.muted) }
 
     /** Removes the notes that earlier versions kept, and which project got them last. */
     suspend fun forgetNotes() {

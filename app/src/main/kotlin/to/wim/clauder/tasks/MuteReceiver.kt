@@ -3,12 +3,11 @@ package to.wim.clauder.tasks
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
 
 /** The notification's Mute button: hides this session's notification until it is unmuted on
- * the Tasks screen. */
+ * the thread's page. */
 class MuteReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val key = intent.getStringExtra(EXTRA_KEY) ?: return
@@ -17,11 +16,7 @@ class MuteReceiver : BroadcastReceiver() {
         val pending = goAsync()
         app.scope.launch {
             try {
-                val muted = MuteList.mute(app.store.muted.first(), key)
-                app.store.setMuted(muted)
-                // The summary leaves a muted session out.
-                val prefs = app.store.current().notify
-                if (prefs.summary) TaskNotifier.applyAll(app, app.board(), muted, prefs)
+                app.setMuted(key, true)
             } finally {
                 pending.finish()
             }

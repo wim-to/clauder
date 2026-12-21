@@ -28,7 +28,7 @@ data class Summary(
 
     private fun shortTitle(title: String): String {
         val words = title.trim().split(Regex("\\s+"))
-        return if (title.length <= MAX_NAME || words.size <= 1) title.take(MAX_NAME + 4)
+        return if (title.length <= MAX_NAME || words.size <= 1) title.clip(MAX_NAME + 4)
         else words.fold("") { acc, w -> if (acc.isEmpty()) w else if (acc.length + 1 + w.length <= MAX_NAME) "$acc $w" else acc } + "…"
     }
 

@@ -14,3 +14,6 @@
 - Google Play listing and Play signing (the Play job is commented out).
 - Old Worker / Firebase / GitHub-App setup from 2026-11-22 (removed from the app; `docs/decisions.md` still describes it as history). No Cloudflare, Firebase or google-services config exists in the tree.
 - Real claude.ai accounts, cookies and keys.
+
+## Second audit, 2026-12-21
+Same scope, plus Gradle unit tests and lint, gitleaks on the full history and osv-scanner on the release dependencies. claude.ai was not contacted. No emulator or device.

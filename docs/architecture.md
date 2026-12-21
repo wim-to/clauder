@@ -81,7 +81,7 @@ push service.
   (`pull_requests`); it opens the pull request, and a muted row gets none.
 - **Fields kept for later:** `TaskList` also has `run`, `wakeAt`, `helpers`, `tokens`,
   `cost`, `work`, `error`, `effort` and `mode`. claude.ai does not give them to the phone yet, so
-  they stay empty. The notification, the Tasks screen and the widget
+  they stay empty. The notification, the Sessions screen and the widget
   already know how to show them when they are filled.
 - **Reading claude.ai** (`claudeai/ClaudeAiSync`): every `v1/code` call carries `anthropic-version`,
   `anthropic-beta: ccr-byoc-2025-07-29`, `anthropic-client-feature: ccr` and `x-organization-uuid`
@@ -89,7 +89,7 @@ push service.
   (`channels?scope=joined&include_archived=true&limit=200&include_needs_attention_thread_count=true`)
   and keeps those active in the last 7 days and not archived (at most 20), reads each project's
   thread roots (`timeline?limit=200&thread_roots_only=true`) and the open Code sessions
-  (`sessions?limit=100&statuses=active&statuses=paused&statuses=failed`), at most once a minute. It runs when the Tasks screen opens or refreshes, from `claudeai/ClaudeAiJob` and from
+  (`sessions?limit=100&statuses=active&statuses=paused&statuses=failed`), at most once a minute. It runs when the Sessions screen opens or refreshes, from `claudeai/ClaudeAiJob` and from
   `claudeai/LiveSyncService`. A project whose activity mark (`last_activity_at` and
   `last_message_seq`) and unread flag did not change keeps the threads read before, for
   up to 10 minutes after its list was last read (`RemoteSnapshot.readAt`, key `threads:` + project
@@ -228,7 +228,7 @@ push service.
   session's events). Other waits get the "Claude asks" card with Answer; else what it is doing or
   its summary. Then the steps (and Claude Code's tasks, folded), "From this thread" (the pull
   request with its CI and review, the workflow run, the pages it delivered), and the model and
-  usage, with Unmute when muted. Opening the page marks the thread read on claude.ai (see Row buttons). Under the title sits
+  usage, with Mute (while it works or waits) or Unmute. Opening the page marks the thread read on claude.ai (see Row buttons). Under the title sits
   Resolve, which returns to the page the thread was opened from (Sessions or the project's page)
   and resolves the thread through the same Undo snackbar as a row's Resolve.
 - **Projects tab** (`ui/projects/ProjectsScreen.kt`): one row per claude.ai project from the
@@ -264,7 +264,25 @@ push service.
   read until the person signs in again (a new sign-in clears the flag and starts from nothing) or
   signs out, except a Refresh they tap themselves: if claude.ai answers that, the flag goes and the
   background reads start again. Notifications, the widget and the tile keep what was last read.
-- **Sign out** (Settings) asks first: it drops the sign-in and what was read with it. It waits for a read that is still running, then also clears the notifications, the widget and the tile (`ClauderApp.signOutClaudeAi`). The project shortcuts on the app icon go too. Nothing read from claude.ai is saved while signed out (`ClaudeAiLogin.editWhileSignedIn`), and a new sign-in starts from nothing (`ClaudeAiLogin.save`), so one account's threads never show under another.
+- **Sign out** (Settings) asks first, then stops a read that is still running and removes what was
+  read with the sign-in: the stored sign-in, thread list and chat marks, the notifications, the widget
+  and tile counts, the muted sessions, and the project shortcuts (`ClauderApp.signOutClaudeAi`). A
+  project shortcut someone pinned can only be removed by the launcher, so it loses the project's
+  name and is greyed out until that project is listed again.
+- **One account at a time:** signing in over an earlier sign-in clears the same things (not the
+  mutes: it can be the same account again). Three guards keep one account's data from showing
+  under another. `ClauderApp.account` is held while signing in or out and while a read stores and
+  shows what it found, never during a call to claude.ai. `ClaudeAiSync.generation` counts the
+  switches: a read, resolve or mark-as-read that began before one is dropped. And every write to the
+  store checks that the sign-in it was read with is still the stored one (`ClaudeAiLogin.editFor`);
+  each sign-in gets a new Keystore key.
+- **Changes during a read:** what is resolved or marked read here while a read runs is applied
+  again to that read's result, which may have been asked for before the change.
+- **Answers that can't be trusted:** no network, a server error, "too many requests" or an answer
+  that isn't JSON (`CallResult.unanswered`, `readable`) keeps what was read before. Clauder only
+  moves to another organization when claude.ai refuses the stored one. Outputs that didn't
+  answer are asked again after a minute. A damaged settings file on the phone starts empty instead
+  of stopping the app.
 - **Refresh:** the Sessions, Projects and project page headers and the widget header have a refresh button
   (pull-to-refresh still works on Sessions). They all go through `claudeai/ClaudeAiRefresh`, which
   reads claude.ai now and shows a spinner while it runs; the widget's button is
@@ -294,7 +312,7 @@ push service.
   Every "Open in Claude" (Sessions row, Thread details, widget, notification) takes its link from
   `LiveUpdate.openUrl`: the thread's own `session_` page, so also for a thread that has no
   notification (idle, no steps). Only a row without a claude.ai link opens Claude Code.
-- **Mute:** a session's notification has a Mute button (`tasks/MuteReceiver`). A muted session
+- **Mute:** a session's notification (`tasks/MuteReceiver`) and its details page have a Mute button. A muted session
   stays on the Sessions screen and in the widget, with Unmute on its details page, but gets no notification
   (`tasks/MuteList`). Muted keys are kept in `device_state`.
 - **Notification buttons and ring:** a notification that waits for you starts with Answer (opens
@@ -303,7 +321,7 @@ push service.
   notifications on Android 15 and older carry the thread's status ring as their large icon
   (`RingBitmap`, in Clauder's light or dark colours); Live Updates keep their segmented bar.
 - **Mark resolved:** a session that waits for you has a Mark resolved button on its notification
-  (`tasks/ResolveReceiver`) and on its card on the Tasks screen. It only goes to claude.ai
+  (`tasks/ResolveReceiver`) and on its card on the Sessions screen. It only goes to claude.ai
   (`ClauderApp.resolveThread`, `ClaudeAiSync.resolve`): `PATCH v1/code/channels/{channel}/threads/{thread}`
   with `{"resolved":true}`, the call the Claude app's own Resolve makes. The thread is found in the
   last read (`RemoteThreads.threadFor`) and its row goes away at once. A plain session's row
@@ -311,7 +329,8 @@ push service.
   resolves the thread its `hearth_binding` names (a chan_... project id and a cmsg_... thread id). A
   session with no thread is set aside on the phone only (`RemoteSnapshot.dismissed`: session id and
   its `last_event_at`), and the resolved thread's sessions are set aside the same way, so neither
-  comes back as a waiting row until claude.ai reports a newer event.
+  comes back as a waiting row until claude.ai reports a newer event. Without an answer from claude.ai
+  nothing is set aside: the row and the notification come back.
 - **Row buttons and selection (Sessions screen and a project's thread list):** each row has a Resolve
   button (only while it isn't finished) (`tasks/RowActions`, `ui/tasks/RowActionsUi`). A long press starts a selection
   (`tasks/Selection`): checkboxes take the rings' place, a tap selects, a section header (Sessions)

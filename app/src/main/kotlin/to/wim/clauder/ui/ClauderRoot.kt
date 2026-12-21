@@ -40,6 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAiRefresh
@@ -91,16 +93,18 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
     var resolveRequest by rememberSaveable { mutableStateOf<String?>(null) }
 
     // claude.ai is read when the app opens or comes back, whichever page shows, and again after
-    // signing in. Until that read has finished, pages without rows show placeholders, not an error.
-    val connected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
+    // signing in, also over a sign-in that expired. Until that read has finished, pages without rows
+    // show placeholders, not an error.
     var firstReadDone by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(resumes, connected) {
-        if (!connected) {
-            firstReadDone = false
-            return@LaunchedEffect
+    var readFor by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(resumes) {
+        app.claudeAiLogin.signInNumber.distinctUntilChanged().collectLatest { signIn ->
+            if (signIn != readFor) firstReadDone = false
+            readFor = signIn
+            if (signIn == null) return@collectLatest
+            ClaudeAiRefresh.run(app, now = false)
+            firstReadDone = true
         }
-        ClaudeAiRefresh.run(app, now = false)
-        firstReadDone = true
     }
 
     LaunchedEffect(launch) {
@@ -174,6 +178,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                 openProject.orEmpty(),
                 onBack = { openProject = null },
                 onOpenThread = { openThread = it },
+                onSignIn = { showClaudeAiLogin = true },
                 firstReadDone = firstReadDone,
                 resolveRequest = resolveRequest,
                 onResolveHandled = { resolveRequest = null },

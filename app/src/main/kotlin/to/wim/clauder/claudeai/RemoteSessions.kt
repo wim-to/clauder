@@ -296,7 +296,7 @@ object RemoteSessions {
 
     /**
      * A progress checklist: a header, a blank line, then one step per line that starts with ✓
-     * (done), ✱ (in progress) or ○ (not started). The same rules as the Worker's parseChecklist.
+     * (done), ✱ (in progress) or ○ (not started).
      */
     fun parseChecklist(text: String): Pair<String?, List<TaskItem>> {
         val steps = mutableListOf<TaskItem>()

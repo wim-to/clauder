@@ -108,7 +108,7 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
                     } else {
                         context.startActivity(appNotificationSettings(context))
                     }
-                }) {
+                }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.action_allow))
                 }
             }
