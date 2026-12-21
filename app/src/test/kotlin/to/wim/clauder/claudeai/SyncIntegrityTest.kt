@@ -1,0 +1,177 @@
+package to.wim.clauder.claudeai
+
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import to.wim.clauder.tasks.SessionState
+
+/** What a read may never do: lose good data, bring back what changed meanwhile, or mix accounts. */
+class SyncIntegrityTest {
+    private val now = java.time.Instant.parse("2026-12-04T12:00:00Z").toEpochMilli()
+    private val org = "11111111-1111-1111-1111-111111111111"
+    private val other = "22222222-2222-2222-2222-222222222222"
+    private val orgList = """[{"uuid":"$org"},{"uuid":"$other"}]"""
+
+    private fun projects(seq: Int = 1) =
+        """{"data":[{"id":"chan_1","name":"P","last_activity_at":"2026-12-04T11:00:00Z","last_message_seq":$seq}]}"""
+
+    private val roots = """{"data":[{"id":"t1","thread_status":"needs_input","thread_preview":"One","has_unread":true,
+        "last_reply_at":"2026-12-04T11:00:00Z","bound_sessions":[{"id":"cse_A"}]}]}"""
+    private val sessionList = """{"data":[{"id":"session_A","title":"One","status":"active","last_event_at":"2026-12-04T11:00:00Z"},
+        {"id":"session_P","title":"Plain","status":"active","worker_status":"running","last_event_at":"2026-12-04T11:00:00Z"}]}"""
+
+    /** claude.ai with one project, one waiting thread and one plain session; [change] overrides answers. */
+    private inner class Site(var change: suspend Site.(String) -> CallResult? = { null }) : ClaudeAiCalls {
+        override var organization: String? = null
+        val asked = mutableListOf<String>()
+        var written = CallResult(200, "{}")
+        override suspend fun get(path: String): CallResult {
+            asked += path
+            return change(path) ?: when {
+                path == ClaudeAi.Paths.ORGANIZATIONS -> CallResult(200, orgList)
+                path.startsWith("v1/code/channels?") -> CallResult(200, projects())
+                path.startsWith("v1/code/sessions?") -> CallResult(200, sessionList)
+                path.contains("thread_roots_only") -> CallResult(200, roots)
+                else -> CallResult(200, """{"data":[]}""")
+            }
+        }
+        override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        override suspend fun patch(path: String, json: String) = written
+        override suspend fun post(path: String, json: String) = written
+    }
+
+    private fun first(): RemoteSnapshot = runBlocking { ClaudeAiSync.refresh(Site(), org, now, minGapMillis = 0)!! }
+
+    @Before
+    fun reset() = ClaudeAiSync.clear()
+
+    @After
+    fun forget() = ClaudeAiSync.clear()
+
+    @Test
+    fun `a passing failure of the saved organization never moves the app to another one`() = runBlocking {
+        val failures = listOf(
+            CallResult(error = "SocketTimeoutException"), CallResult(500, ""), CallResult(503, "{}"), CallResult(429, "{}"),
+            CallResult(403, "<html>Just a moment...</html>"),
+        )
+        failures.forEach { failure ->
+            val site = Site { path -> if (path.startsWith("v1/code/channels?") && organization == org) failure else null }
+            assertNull("$failure", ClaudeAiSync.read(site, org, now))
+        }
+    }
+
+    @Test
+    fun `an answer that can't be read keeps what was read before`() = runBlocking {
+        val before = first()
+        assertEquals(1, before.threads.size)
+        assertEquals(2, before.sessions.size)
+        // A sign-in page of a public network, or an answer cut off halfway.
+        for (damaged in listOf("<html>Sign in to Wi-Fi</html>", """{"data":[{"id":"chan_1","na""", "")) {
+            assertNull(ClaudeAiSync.read(Site { if (it.startsWith("v1/code/channels?")) CallResult(200, damaged) else null }, org, now + 1, before))
+            val noThreads = Site { if (it.contains("thread_roots_only")) CallResult(200, damaged) else null }
+            assertEquals(listOf("t1"), ClaudeAiSync.read(noThreads, org, now + 1, before)!!.threads.map { it.id })
+            val noSessions = Site { if (it.startsWith("v1/code/sessions?")) CallResult(200, damaged) else null }
+            assertEquals(before.sessions.map { it.id }, ClaudeAiSync.read(noSessions, org, now + 1, before)!!.sessions.map { it.id })
+        }
+    }
+
+    @Test
+    fun `a new session is looked for again when a thread list didn't answer`() = runBlocking {
+        val broken = Site { if (it.contains("thread_roots_only")) CallResult(500, "") else null }
+        val before = ClaudeAiSync.read(broken, org, now)!!
+        assertEquals(emptyList<String>(), before.readAt.keys.filter { it.startsWith(RemoteThreads.UNBOUND_MARK) })
+        val after = ClaudeAiSync.read(Site(), org, now + 60_000, before)!!
+        assertEquals(listOf("t1"), after.threads.map { it.id })
+    }
+
+    @Test
+    fun `a thread resolved while a read runs stays resolved`() = runBlocking {
+        first()
+        val site = Site { path ->
+            // The list was made before the person resolved the thread.
+            if (path.contains("thread_roots_only")) assertNotNull(ClaudeAiSync.resolve(Site(), org, "claudeai:t1"))
+            null
+        }
+        val after = ClaudeAiSync.refresh(site, org, now + 60_000, minGapMillis = 0)!!
+        assertEquals(SessionState.Done, after.threads.single().state)
+        assertEquals(after, ClaudeAiSync.snapshot.value)
+        // The next read starts from claude.ai's own answer again.
+        assertEquals(SessionState.Waiting, ClaudeAiSync.refresh(Site(), org, now + 120_000, minGapMillis = 0)!!.threads.single().state)
+    }
+
+    @Test
+    fun `a thread marked read while a read runs stays read`() = runBlocking {
+        first()
+        val site = Site { path ->
+            if (path.contains("thread_roots_only")) assertNotNull(ClaudeAiSync.markRead(Site(), org, "claudeai:t1"))
+            null
+        }
+        assertEquals(false, ClaudeAiSync.refresh(site, org, now + 60_000, minGapMillis = 0)!!.threads.single().hasUnread)
+    }
+
+    @Test
+    fun `a read that ends after signing out or in shows and returns nothing`() = runBlocking {
+        val site = Site { path ->
+            if (path.contains("thread_roots_only")) ClaudeAiSync.clear()
+            null
+        }
+        assertNull(ClaudeAiSync.refresh(site, org, now, minGapMillis = 0))
+        assertNull(ClaudeAiSync.snapshot.value)
+        // Nor does it count as a failed read of the new account.
+        val failing = Site { ClaudeAiSync.clear(); CallResult(500, "") }
+        assertNull(ClaudeAiSync.refresh(failing, org, now, minGapMillis = 0))
+        assertEquals(0, ClaudeAiSync.failedReads)
+    }
+
+    @Test
+    fun `outputs that didn't answer are read again next time`() = runBlocking {
+        val broken = Site { if (it.endsWith("/outputs")) CallResult(500, "") else null }
+        val before = ClaudeAiSync.read(broken, org, now)!!
+        // Not at once: live following reads every few seconds, and claude.ai may be busy.
+        val soon = Site()
+        val between = ClaudeAiSync.read(soon, org, now + 5_000, before)!!
+        assertTrue(soon.asked.none { it.endsWith("/outputs") })
+        val site = Site()
+        ClaudeAiSync.read(site, org, now + 60_000, between)
+        assertTrue(site.asked.any { it.endsWith("/outputs") })
+    }
+
+    @Test
+    fun `without a network a plain session is not shown as resolved`() = runBlocking {
+        first()
+        val offline = Site { CallResult(error = "UnknownHostException") }.apply { written = CallResult(error = "UnknownHostException") }
+        assertNull(ClaudeAiSync.resolve(offline, org, "claudeai:session:session_P"))
+        assertEquals(emptyMap<String, String>(), ClaudeAiSync.snapshot.value!!.dismissed)
+        // Found on claude.ai, but the archive call itself didn't get through.
+        val dropped = Site { CallResult(200, "{}") }.apply { written = CallResult(error = "SocketTimeoutException") }
+        assertNull(ClaudeAiSync.resolve(dropped, org, "claudeai:session:session_P"))
+    }
+
+    @Test
+    fun `what was stored for an earlier sign-in is not put back after a switch`() = runBlocking {
+        val earlier = ClaudeAiSync.generation
+        val saved = first()
+        ClaudeAiSync.clear()
+        ClaudeAiSync.restore(saved, earlier)
+        assertNull(ClaudeAiSync.snapshot.value)
+        // A read, resolve or mark-as-read that began before the switch changes nothing either.
+        assertNull(ClaudeAiSync.refresh(Site(), org, now, minGapMillis = 0, generation = earlier))
+        ClaudeAiSync.restore(saved)
+        assertNull(ClaudeAiSync.resolve(Site(), org, "claudeai:t1", earlier))
+        assertNull(ClaudeAiSync.markRead(Site(), org, "claudeai:t1", earlier))
+        assertEquals(saved, ClaudeAiSync.snapshot.value)
+    }
+
+    @Test
+    fun `a clock that was set back doesn't stop the reads`() = runBlocking {
+        first()
+        assertNotNull(ClaudeAiSync.refresh(Site(), org, now - 60 * 60_000L))
+        val project = RemoteProject("p", "P", null, threadsMark = "1")
+        assertEquals(false, RemoteThreads.keepsThreads(project, project, readAt = now, nowMillis = now - 1))
+    }
+}

@@ -11,9 +11,8 @@ import to.wim.clauder.ClauderApp
 
 /**
  * Reads claude.ai in the background while signed in: about every 15 minutes (the shortest period
- * Android allows), and a minute later while a project chat waits for Claude's reply. The project
- * chat's Claude sends no hook events, so without this a reply there would only show up when the app
- * opens or a push comes in. Android's own JobScheduler, so no new library and no new permission:
+ * Android allows), and a minute later while a project chat waits for Claude's reply. Without this,
+ * changes would only show up while the app is open or [LiveSyncService] runs. Android's own JobScheduler, so no new library and no new permission:
  * there is no network condition (that would need one), a read without network just fails.
  */
 class ClaudeAiJob : JobService() {

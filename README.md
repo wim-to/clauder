@@ -20,7 +20,7 @@ Tap it to open the session on claude.ai.
 3. **Notifications:** tap **Allow**.
 
 Your project threads and Code sessions that are working or waiting for you then show up on the
-Tasks screen, in the widget and as notifications.
+Sessions screen, in the widget and as notifications.
 
 ---
 

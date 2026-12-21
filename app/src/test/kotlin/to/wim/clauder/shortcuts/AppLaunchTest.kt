@@ -51,4 +51,12 @@ class AppLaunchTest {
             ShortcutPlan.retired(listOf("project_x", "v2.new_note", "chan_1", "v2.project.b", ShortcutPlan.SESSIONS)),
         )
     }
+
+    @Test
+    fun `only project shortcuts on the home screen carry a project's name`() {
+        assertEquals(
+            mapOf("v2.project.chan_c" to "chan_c"),
+            ShortcutPlan.pinnedProjects(listOf("project_x", "v2.project.chan_c", ShortcutPlan.SESSIONS)),
+        )
+    }
 }

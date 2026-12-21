@@ -58,6 +58,10 @@ object ShortcutPlan {
             .take(MAX_PROJECTS)
             .map { ProjectShortcut(PROJECT + it.id, it.id, it.name) }
 
+    /** The project each shortcut that was pinned to the home screen opens, by shortcut id. */
+    fun pinnedProjects(pinnedIds: List<String>): Map<String, String> =
+        pinnedIds.filter { it.startsWith(PROJECT) }.associateWith { it.removePrefix(PROJECT) }
+
     /** Pinned shortcuts from older versions, which pointed at screens that are gone. */
     fun retired(pinnedIds: List<String>): List<String> = pinnedIds.filter { !it.startsWith(PREFIX) || it == NEW_NOTE }
 }

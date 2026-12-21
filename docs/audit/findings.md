@@ -81,3 +81,24 @@ The activity is recreated on rotation (no `configChanges`), and the `AndroidView
 
 ## Could not check
 Real behaviour of claude.ai (cookie lifetime, rotation, overwrite semantics of files:write, Google sign-in inside a WebView), Gradle unit tests and lint, anything needing a device (rotation, process death, Android 16 Live Update rendering, JobScheduler after reboot), and library source in `~/.gradle` (not present).
+
+# Second audit, 2026-12-21 (head 35c0ef3)
+
+| id | area | title | sev | evidence | file |
+|---|---|---|---|---|---|
+| CL-13 | Account separation | A read that ends after signing out or in shows the earlier account's threads | High | CONFIRMED (test) | claudeai/ClaudeAiSync.kt, ClauderApp.kt |
+| CL-14 | Account separation | Signing in over an earlier sign-in leaves its notifications, shortcuts, widget and live connection | Medium | CONFIRMED (code path) | claudeai/ClaudeAiLogin.kt, ClauderApp.kt |
+| CL-15 | Data loss | An unreadable answer with code 200 empties the thread or session list | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt |
+| CL-16 | Sync | Resolving or reading a thread during a read is undone by that read's result | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt |
+| CL-17 | Sync | Without a network, a plain session shows as resolved although claude.ai never heard of it | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt |
+| CL-18 | Sync | After signing in again over an expired sign-in, nothing is read until the app is reopened | Medium | CONFIRMED (code path) | ui/ClauderRoot.kt |
+| CL-19 | Stability | A damaged settings file or a failing Keystore stops the app at every start | Medium | CONFIRMED (code path) | settings/SettingsStore.kt, claudeai/ClaudeAiLogin.kt |
+| CL-20 | Sync | Outputs that didn't answer once are never read again | Low | CONFIRMED (test) | claudeai/ClaudeAiExtras.kt |
+| CL-21 | Sync | Setting the clock back stops reads until the old time is reached | Low | CONFIRMED (code path) | claudeai/ClaudeAiSync.kt |
+| CL-22 | Sync | Two mutes at once can lose one | Low | CONFIRMED (code path) | settings/SettingsStore.kt |
+| CL-23 | Sync | Live following can miss a start that comes while it stops | Low | CONFIRMED (code path) | claudeai/LiveSyncService.kt |
+| CL-24 | Functional | With more than 20 active projects, the ones read are not always the newest | Low | CONFIRMED (test) | claudeai/RemoteThreads.kt |
+| CL-25 | Visual | A project page opened while signed out shows a nameless project and no way to sign in | Medium | CONFIRMED (code path) | ui/projects/ProjectsScreen.kt |
+| CL-26 | Accessibility | Screen readers hear "Open in Claude" on a row that opens the thread in Clauder | Low | CONFIRMED | ui/tasks/RowActionsUi.kt |
+| CL-27 | Functional | A thread can be unmuted on its page but not muted | Low | CONFIRMED | ui/tasks/ThreadScreen.kt |
+| CL-28 | Security | The sign-in page's cookies stay behind when Back is pressed at the moment sign-in finishes | Low | CONFIRMED (code path) | ui/claudeai/ClaudeAiLoginScreen.kt |

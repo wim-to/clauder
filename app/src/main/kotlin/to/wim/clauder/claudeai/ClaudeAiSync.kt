@@ -3,7 +3,6 @@ package to.wim.clauder.claudeai
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import to.wim.clauder.tasks.SessionState
@@ -47,25 +46,51 @@ object ClaudeAiSync {
         private set
 
     /**
+     * Which sign-in the snapshot belongs to: a new number after every [clear]. Work that takes a
+     * while notes it before it reads the stored sign-in and passes it on, so what it finds for an
+     * earlier account is dropped instead of shown under the next one.
+     */
+    @Volatile
+    var generation = 0
+        private set
+
+    /** Guards the snapshot together with [generation] and [changedMeanwhile]. */
+    private val lock = Any()
+
+    /** What was resolved or marked read here since the running read started; null while none runs. */
+    private var changedMeanwhile: MutableList<(RemoteSnapshot) -> RemoteSnapshot>? = null
+
+    /**
      * Forgets the snapshot and when the last read ran (on sign-out and sign-in), so the next
      * account's first read starts from nothing and is not skipped as "read a moment ago".
      */
-    fun clear() {
+    fun clear() = synchronized(lock) {
+        generation++
         snapshotFlow.value = null
         lastStartMillis = 0L
         failedReads = 0
+        changedMeanwhile = null
     }
 
     /** The snapshot saved before the app last stopped, until a new read replaces it. */
-    fun restore(saved: RemoteSnapshot?) {
-        if (snapshotFlow.value == null && saved != null) snapshotFlow.value = saved
+    fun restore(saved: RemoteSnapshot?, generation: Int = this.generation) = synchronized(lock) {
+        if (generation == this.generation && snapshotFlow.value == null && saved != null) snapshotFlow.value = saved
+    }
+
+    /** Applies [change] to the snapshot of [generation], and to the result of a read that is still
+     * running: that read may have asked claude.ai before the change. Null when signed out since. */
+    private fun change(generation: Int, change: (RemoteSnapshot) -> RemoteSnapshot): RemoteSnapshot? = synchronized(lock) {
+        val current = snapshotFlow.value?.takeIf { generation == this.generation } ?: return null
+        changedMeanwhile?.add(change)
+        change(current).also { snapshotFlow.value = it }
     }
 
     /**
      * Refreshes the snapshot unless one ran less than [MIN_GAP_MS] ago, and returns the new one
      * (null when skipped or claude.ai didn't answer). [onOrganization] is called when a different
      * organization than [savedOrganization] answered, so it can be kept. [onSignInRefused] is
-     * called when claude.ai no longer accepts the sign-in ([SignInCheck]).
+     * called when claude.ai no longer accepts the sign-in ([SignInCheck]). Null too when the person
+     * signed out or in since [generation]: the result belongs to a sign-in that is gone.
      */
     suspend fun refresh(
         calls: ClaudeAiCalls,
@@ -74,35 +99,47 @@ object ClaudeAiSync {
         onOrganization: suspend (String) -> Unit = {},
         minGapMillis: Long = MIN_GAP_MS,
         onSignInRefused: suspend () -> Unit = {},
-    ): RemoteSnapshot? {
-        if (running.isLocked) return null
-        return running.withLock {
-            if (nowMillis - lastStartMillis < minGapMillis) return@withLock null
+        generation: Int = this.generation,
+    ): RemoteSnapshot? = running.withLock {
+        val previous = synchronized(lock) {
+            if (generation != this.generation || nowMillis - lastStartMillis in 0 until minGapMillis) return@withLock null
             lastStartMillis = nowMillis
-            val result = read(calls, savedOrganization, nowMillis, snapshotFlow.value, onSignInRefused)
+            changedMeanwhile = mutableListOf()
+            snapshotFlow.value
+        }
+        val result = read(calls, savedOrganization, nowMillis, previous, onSignInRefused)
+        val shown = synchronized(lock) {
+            if (generation != this.generation) return@withLock null
+            val changes = changedMeanwhile.orEmpty()
+            changedMeanwhile = null
             if (result == null) {
                 failedReads++
                 return@withLock null
             }
             failedReads = 0
-            if (result.organization != savedOrganization) onOrganization(result.organization)
-            snapshotFlow.value = result
-            result
+            changes.fold(result) { snapshot, change -> change(snapshot) }.also { snapshotFlow.value = it }
         }
+        if (shown.organization != savedOrganization) onOrganization(shown.organization)
+        shown
     }
 
     /**
      * Resolves the thread behind the row [key] on claude.ai, the same way the Claude app's Resolve
      * does. Returns the snapshot with that thread resolved (to save and show), or null when claude.ai
-     * doesn't list the thread or refused.
+     * doesn't list the thread, refused or couldn't be reached.
      */
-    suspend fun resolve(calls: ClaudeAiCalls, organization: String?, key: String): RemoteSnapshot? {
+    suspend fun resolve(calls: ClaudeAiCalls, organization: String?, key: String, generation: Int = this.generation): RemoteSnapshot? {
         val current = snapshotFlow.value ?: return null
         calls.organization = organization ?: current.organization
         val sessionId = RemoteThreads.sessionIdOf(key)
         val thread = RemoteThreads.threadFor(current, key)
         val target = thread?.let { it.project.id to it.id }
-            ?: sessionId?.let { id -> calls.get(ClaudeAi.Paths.session(id)).takeIf { it.ok }?.let { RemoteThreads.bindingOf(it.body) } }
+            ?: sessionId?.let { id ->
+                val session = calls.get(ClaudeAi.Paths.session(id))
+                // Without an answer it could be a project thread: say it failed instead of guessing.
+                if (session.unanswered) return null
+                if (session.ok) RemoteThreads.bindingOf(session.body) else null
+            }
         if (target != null) {
             val answer = calls.patch(ClaudeAi.Paths.thread(target.first, target.second), RemoteThreads.RESOLVE_BODY)
             if (!answer.ok) return null
@@ -111,11 +148,11 @@ object ClaudeAiSync {
         } else {
             // A plain session has no thread: archive it on claude.ai, as the Claude app's Archive
             // does. If claude.ai refuses, it is still set aside on this phone (below).
-            calls.post(ClaudeAi.Paths.archiveSession(sessionId), "{}")
+            if (calls.post(ClaudeAi.Paths.archiveSession(sessionId), "{}").unanswered) return null
         }
         val sessions = thread?.sessionIds.orEmpty() + listOfNotNull(sessionId)
-        return snapshotFlow.updateAndGet { now ->
-            now?.let { s -> RemoteThreads.dismiss(target?.let { RemoteThreads.resolved(s, it.second) } ?: s, sessions) }
+        return change(generation) { s ->
+            RemoteThreads.dismiss(target?.let { RemoteThreads.resolved(s, it.second) } ?: s, sessions)
         }
     }
 
@@ -124,7 +161,7 @@ object ClaudeAiSync {
      * does when it is opened (see [ReadMarks]). Returns the snapshot with it read (to save and show),
      * or null when claude.ai doesn't list it or refused.
      */
-    suspend fun markRead(calls: ClaudeAiCalls, organization: String?, key: String): RemoteSnapshot? {
+    suspend fun markRead(calls: ClaudeAiCalls, organization: String?, key: String, generation: Int = this.generation): RemoteSnapshot? {
         val current = snapshotFlow.value ?: return null
         calls.organization = organization ?: current.organization
         val sessionId = RemoteThreads.sessionIdOf(key)
@@ -139,7 +176,7 @@ object ClaudeAiSync {
             val event = events.takeIf { it.ok }?.let { ReadMarks.latestEventId(it.body) } ?: return null
             if (!calls.post(ClaudeAi.Paths.markSessionRead(sessionId), ReadMarks.sessionBody(event)).ok) return null
         }
-        return snapshotFlow.updateAndGet { now -> now?.let { RemoteThreads.read(it, thread?.id, sessionId) } }
+        return change(generation) { RemoteThreads.read(it, thread?.id, sessionId) }
     }
 
     /**
@@ -173,7 +210,7 @@ object ClaudeAiSync {
                 return@flatMap kept.map { it.copy(project = project) }
             }
             val answer = calls.get(ClaudeAi.Paths.threadRoots(project.id))
-            if (!answer.ok) return@flatMap kept.map { it.copy(project = project) }
+            if (!answer.readable) return@flatMap kept.map { it.copy(project = project) }
             threadReads[mark] = nowMillis
             RemoteThreads.threads(answer.body, project)
         }
@@ -197,7 +234,7 @@ object ClaudeAiSync {
      */
     private suspend fun sessions(calls: ClaudeAiCalls, previous: RemoteSnapshot?, nowMillis: Long): List<RemoteSession> {
         val answer = calls.get(ClaudeAi.Paths.sessions())
-        if (!answer.ok) return previous?.sessions.orEmpty()
+        if (!answer.readable) return previous?.sessions.orEmpty()
         val before = previous?.sessions.orEmpty().associateBy { it.id }
         var reads = 0
         return RemoteSessions.sessions(answer.body).map { listed ->
@@ -207,7 +244,7 @@ object ClaudeAiSync {
             if (!active || session.progressMark == session.lastEventAt || reads >= MAX_EVENT_READS) return@map session
             reads++
             val events = calls.get(ClaudeAi.Paths.sessionEvents(session.id, limit = EVENTS_LIMIT))
-            if (!events.ok) return@map session
+            if (!events.readable) return@map session
             session.withProgress(RemoteSessions.progress(events.body))
         }
     }
@@ -219,23 +256,30 @@ object ClaudeAiSync {
     }
 
     /**
-     * The kept organization first; if it doesn't answer, each one in the account's list. When that
-     * list is refused with 401 or 403, the sign-in itself is no longer accepted: [onSignInRefused].
-     * (A refused projects call alone can be an organization the account left.)
+     * The kept organization first; only when claude.ai says that one no longer works (a refusal, as
+     * for an organization the account left), each one in the account's list. A passing failure of
+     * the kept one (no network, claude.ai busy) is a failed read, never a reason to switch: the
+     * other organization's threads would replace this one's. When the list is refused with 401 or
+     * 403, the sign-in itself is no longer accepted: [onSignInRefused].
      */
     private suspend fun projectList(calls: ClaudeAiCalls, saved: String?, onSignInRefused: suspend () -> Unit): Pair<String, String>? {
-        suspend fun tryOrg(org: String): Pair<String, String>? {
+        suspend fun ask(org: String): CallResult {
             calls.organization = org
-            val answer = calls.get(ClaudeAi.Paths.channels())
-            return if (answer.ok) org to answer.body else null
+            return calls.get(ClaudeAi.Paths.channels())
         }
-        saved?.let { org -> tryOrg(org)?.let { return it } }
+        if (saved != null) {
+            val answer = ask(saved)
+            if (answer.readable) return saved to answer.body
+            if (answer.ok || answer.unanswered) return null
+        }
         val orgs = calls.get(ClaudeAi.Paths.ORGANIZATIONS)
         if (!orgs.ok) {
             if (SignInCheck.refused(orgs)) onSignInRefused()
             return null
         }
-        return ClaudeAi.organizations(orgs.body).filter { it != saved }.firstNotNullOfOrNull { tryOrg(it) }
+        return ClaudeAi.organizations(orgs.body).filter { it != saved }.firstNotNullOfOrNull { org ->
+            ask(org).takeIf { it.readable }?.let { org to it.body }
+        }
     }
 
     const val MIN_GAP_MS = 60_000L

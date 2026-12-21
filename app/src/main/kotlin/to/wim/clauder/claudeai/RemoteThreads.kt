@@ -88,7 +88,7 @@ data class RemoteThread(
     }
 }
 
-/** Reads claude.ai's project and thread lists, and turns them into rows for the Tasks screen. */
+/** Reads claude.ai's project and thread lists, and turns them into rows for the Sessions screen. */
 object RemoteThreads {
     /** The start of every row key that comes from claude.ai. */
     const val KEY_PREFIX = TaskList.CLAUDE_AI_KEY_PREFIX
@@ -114,6 +114,8 @@ object RemoteThreads {
                 )
             }
             .filter { p -> p.lastActivityAt?.let(::millis)?.let { nowMillis - it <= maxAgeMillis } ?: true }
+            // claude.ai's own order isn't promised, and only the first ones are read.
+            .sortedByDescending { p -> p.lastActivityAt?.let(::millis) ?: 0L }
     } catch (e: JSONException) {
         emptyList()
     }
@@ -322,7 +324,7 @@ object RemoteThreads {
         nowMillis: Long,
         kept: List<RemoteThread> = emptyList(),
         maxAgeMillis: Long = ClaudeAiSync.FULL_READ_MS,
-    ): Boolean = before != null && readAt != null && nowMillis - readAt < maxAgeMillis &&
+    ): Boolean = before != null && readAt != null && nowMillis - readAt in 0 until maxAgeMillis &&
         project.threadsMark != null && before.threadsMark == project.threadsMark &&
         before.hasUnread == project.hasUnread && kept.none { it.hasUnread }
 

@@ -55,6 +55,7 @@ import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.SessionsLayout
 import to.wim.clauder.ui.theme.EmptyState
+import to.wim.clauder.ui.theme.IconTooltip
 import to.wim.clauder.ui.theme.RoundIconButton
 import to.wim.clauder.ui.theme.SheetScaffold
 import to.wim.clauder.ui.theme.TileDefaults
@@ -228,21 +229,23 @@ internal fun ReadFailedState(onRetry: () -> Unit) {
 /** Reads claude.ai now. While a read runs, a small spinner takes the icon's place. */
 @Composable
 internal fun RefreshButton(refreshing: Boolean, onRefresh: () -> Unit) {
-    FilledIconButton(
-        onClick = onRefresh,
-        enabled = !refreshing,
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ),
-        modifier = Modifier.padding(horizontal = 4.dp),
-    ) {
-        if (refreshing) {
-            val loading = stringResource(R.string.loading)
-            CircularProgressIndicator(Modifier.size(20.dp).semantics { contentDescription = loading }, strokeWidth = 2.dp)
-        } else {
-            Icon(painterResource(R.drawable.ic_refresh), contentDescription = stringResource(R.string.action_refresh))
+    IconTooltip(stringResource(R.string.action_refresh), Modifier.padding(horizontal = 4.dp)) {
+        FilledIconButton(
+            onClick = onRefresh,
+            enabled = !refreshing,
+            shapes = IconButtonDefaults.shapes(),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            ),
+        ) {
+            if (refreshing) {
+                val loading = stringResource(R.string.loading)
+                CircularProgressIndicator(Modifier.size(20.dp).semantics { contentDescription = loading }, strokeWidth = 2.dp)
+            } else {
+                Icon(painterResource(R.drawable.ic_refresh), contentDescription = stringResource(R.string.action_refresh))
+            }
         }
     }
 }

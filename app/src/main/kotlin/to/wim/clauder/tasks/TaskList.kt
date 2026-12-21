@@ -34,7 +34,7 @@ data class DecisionOption(val label: String, val consequence: String?)
  * GitHub webhooks). */
 data class WorkflowRun(val name: String, val url: String, val state: CiState)
 
-/** One Claude session, as the Worker sends it. A project thread has steps (its progress
+/** One Claude session, as read from claude.ai. A project thread has steps (its progress
  * checklist, the plan the user follows); Claude Code also keeps tasks (its own work list). */
 data class TaskList(
     val key: String,
@@ -51,7 +51,7 @@ data class TaskList(
     val repo: String? = null,
     /** While waiting: what Claude asks, such as a decision's question or the permission it needs. */
     val need: String? = null,
-    /** A one-line summary of Claude's last turn (read by a model on the Worker), until the next prompt. */
+    /** A one-line summary of Claude's last turn, until the next prompt. */
     val summary: String? = null,
     val pr: PullRequest? = null,
     val run: WorkflowRun? = null,

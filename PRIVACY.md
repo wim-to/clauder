@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-02_
+_Last updated: 2026-12-21_
 
 Clauder shows the task lists of your own Claude Code sessions. It talks only to claude.ai, and
 only after you sign in to claude.ai in Settings. It has no server of its own.
@@ -22,10 +22,10 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   threads and sessions it shows (working or waiting) it also reads what each thread delivered (its
   outputs: links, titles, files), the project's pull request list and claude.ai's GitHub lookup of
   each pull request they link to; it keeps the links that open on the phone (https), each pull
-  request's number, link, state, CI result and review result. It does that when the Tasks screen opens or
+  request's number, link, state, CI result and review result. It does that when the Sessions screen opens or
   refreshes and about every 15 minutes in the background (every minute while a
   project chat waits for Claude's answer), at most once a minute. The thread list is shown on the
-  Tasks screen, in the widget and in notifications, and the start of Claude's reply in a project
+  Sessions screen, in the widget and in notifications, and the start of Claude's reply in a project
   chat in an alert. The last thread list (titles, status, session ids) and, per project, the time
   and id of the latest messages it saw are saved on this phone, next to the sign-in, never backed
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
@@ -80,7 +80,9 @@ claude.ai stay there until you delete them.
 
 ## Deleting your data
 
-In Settings, under claude.ai, tap Sign out and confirm: the app deletes the claude.ai sign-in. To end that sign-in on claude.ai's side too, sign out of
+In Settings, under claude.ai, tap Sign out and confirm: the app deletes the claude.ai
+sign-in, everything it read with it, its notifications and the list of sessions you muted, and takes the project
+names off the app icon's shortcuts. To end that sign-in on claude.ai's side too, sign out of
 claude.ai in a browser or the Claude app. Uninstalling the app removes
 everything it stored on the phone.
 

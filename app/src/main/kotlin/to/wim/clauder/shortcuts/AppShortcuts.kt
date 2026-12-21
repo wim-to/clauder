@@ -53,35 +53,51 @@ object AppShortcuts {
         return key(before) != key(after)
     }
 
-    /** Sets the shortcuts for the projects in [snapshot], and greys out those of older versions. */
+    /**
+     * Sets the shortcuts for the projects in [snapshot], and greys out those of older versions.
+     * Without one (signed out) pinned project shortcuts lose their project's name and are greyed
+     * out, until a read lists the project again.
+     */
     fun update(context: Context, snapshot: RemoteSnapshot?) {
         val projects = ProjectOverview.projects(snapshot)
         val picked = picked(projects)
         val looks = projects.associate { it.id to it.look }
         // Rank 0 sits next to the icon: Sessions, then the projects.
+        fun project(id: String, projectId: String, name: String): ShortcutInfoCompat.Builder {
+            val look = looks[projectId] ?: ProjectLook.of(null, null)
+            val pair = lightTint(look.tint)
+            return shortcut(
+                context, id, name, glyphIcon(look.glyph),
+                pair?.container?.toArgb() ?: APP_CONTAINER, pair?.content?.toArgb() ?: APP_CONTENT,
+            ).setIntent(intent(context, AppLaunch.ACTION_PROJECT, projectId))
+        }
         val shortcuts = buildList {
             add(
                 shortcut(context, ShortcutPlan.SESSIONS, context.getString(R.string.nav_sessions), R.drawable.ic_sessions, APP_CONTAINER, APP_CONTENT)
                     .setIntent(intent(context, AppLaunch.ACTION_SESSIONS)).setRank(0).build(),
             )
             picked.forEachIndexed { i, p ->
-                val look = looks[p.projectId] ?: ProjectLook.of(null, null)
-                val pair = lightTint(look.tint)
-                add(
-                    shortcut(
-                        context,
-                        p.id,
-                        p.name,
-                        glyphIcon(look.glyph),
-                        pair?.container?.toArgb() ?: APP_CONTAINER,
-                        pair?.content?.toArgb() ?: APP_CONTENT,
-                    ).setIntent(intent(context, AppLaunch.ACTION_PROJECT, p.projectId)).setRank(1 + i).build(),
-                )
+                add(project(p.id, p.projectId, p.name).setRank(1 + i).build())
             }
         }
         try {
-            ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
             val pinned = ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED).map { it.id }
+            val names = projects.associate { it.id to it.name }
+            val (known, unknown) = ShortcutPlan.pinnedProjects(pinned).entries.partition { it.value in names }
+            // Before the dynamic ones: Android refuses to publish a shortcut that is still disabled.
+            if (known.isNotEmpty()) {
+                val back = known.map { project(it.key, it.value, names.getValue(it.value)).build() }
+                ShortcutManagerCompat.enableShortcuts(context, back)
+                ShortcutManagerCompat.updateShortcuts(context, back)
+            }
+            // Signed out, or another account: only the person can take a pinned shortcut off the
+            // home screen, but it no longer names the project.
+            if (snapshot == null && unknown.isNotEmpty()) {
+                val name = context.getString(R.string.app_name)
+                ShortcutManagerCompat.updateShortcuts(context, unknown.map { project(it.key, it.value, name).build() })
+                ShortcutManagerCompat.disableShortcuts(context, unknown.map { it.key }, context.getString(R.string.shortcuts_signed_out))
+            }
+            ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
             val retired = ShortcutPlan.retired(pinned)
             if (retired.isNotEmpty()) ShortcutManagerCompat.disableShortcuts(context, retired, context.getString(R.string.shortcuts_removed))
         } catch (e: IllegalStateException) {

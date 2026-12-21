@@ -89,6 +89,8 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
                 }
             } catch (e: IOException) {
                 // Dropped or silent too long: the caller opens it again.
+            } catch (e: IllegalArgumentException) {
+                // A sign-in that can't be sent as a header (damaged): nothing to listen to.
             }
         }
         try {
@@ -114,6 +116,9 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
             connection.disconnect()
         }
     } catch (e: IOException) {
+        CallResult(error = e.javaClass.simpleName)
+    } catch (e: IllegalArgumentException) {
+        // A sign-in or id that can't be sent as a header (damaged): a failed call, not a crash.
         CallResult(error = e.javaClass.simpleName)
     }
 

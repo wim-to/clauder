@@ -13,6 +13,10 @@ import to.wim.clauder.tasks.SessionState
 object ClaudeAiExtras {
     /** How often a pull request (or a project's list of them) is read again while its row shows. */
     const val PR_REFRESH_MS = 60_000L
+
+    /** How long to leave a thread's outputs alone after claude.ai didn't answer for them. */
+    const val OUTPUT_RETRY_MS = 60_000L
+    private const val OUTPUTS_MARK = "outputs:"
     const val MAX_OUTPUT_READS = 6
     const val MAX_LIST_READS = 4
     const val MAX_PR_READS = 6
@@ -40,8 +44,14 @@ object ClaudeAiExtras {
         var outputReads = 0
         var threads = snapshot.threads.map { t ->
             if (t.id !in shown || t.outputsMark == (t.updatedAt ?: "") || outputReads >= MAX_OUTPUT_READS) return@map t
+            if (nowMillis - (readAt[OUTPUTS_MARK + t.id] ?: 0) in 0 until OUTPUT_RETRY_MS) return@map t
             outputReads++
             val answer = calls.get(ClaudeAi.Paths.threadOutputs(t.project.id, t.id))
+            if (answer.unanswered) {
+                readAt[OUTPUTS_MARK + t.id] = nowMillis
+                return@map t
+            }
+            readAt.remove(OUTPUTS_MARK + t.id)
             if (!answer.ok) return@map t.copy(outputsMark = t.updatedAt ?: "")
             t.copy(
                 outputs = ThreadOutputs.links(answer.body),
@@ -55,7 +65,7 @@ object ClaudeAiExtras {
         var listReads = 0
         projects.forEach { projectId ->
             val mark = "list:$projectId"
-            if (nowMillis - (readAt[mark] ?: 0) < PR_REFRESH_MS || listReads >= MAX_LIST_READS) return@forEach
+            if (nowMillis - (readAt[mark] ?: 0) in 0 until PR_REFRESH_MS || listReads >= MAX_LIST_READS) return@forEach
             listReads++
             readAt[mark] = nowMillis
             val answer = calls.get(ClaudeAi.Paths.projectPullRequests(projectId))
@@ -86,7 +96,7 @@ object ClaudeAiExtras {
         wanted.forEach { key ->
             val known = prs[key]
             if (known != null && known.state != PrState.Open) return@forEach
-            if (nowMillis - (readAt["pr:$key"] ?: 0) < PR_REFRESH_MS || prReads >= MAX_PR_READS) return@forEach
+            if (nowMillis - (readAt["pr:$key"] ?: 0) in 0 until PR_REFRESH_MS || prReads >= MAX_PR_READS) return@forEach
             val ref = PrRef.fromKey(key) ?: return@forEach
             prReads++
             readAt["pr:$key"] = nowMillis
@@ -98,7 +108,8 @@ object ClaudeAiExtras {
         val linked = (threads.mapNotNull { it.prKey } + snapshot.sessions.mapNotNull { it.prRef }).toSet()
         val keptPrs: Map<String, PullRequest> = prs.filterKeys { it in linked }
         val keptMarks = readAt.filterKeys { k ->
-            (k.startsWith("pr:") && k.removePrefix("pr:") in linked) || (k.startsWith("list:") && k.removePrefix("list:") in projects)
+            (k.startsWith("pr:") && k.removePrefix("pr:") in linked) || (k.startsWith("list:") && k.removePrefix("list:") in projects) ||
+                (k.startsWith(OUTPUTS_MARK) && k.removePrefix(OUTPUTS_MARK) in shown)
         }
         return snapshot.copy(threads = threads, pullRequests = keptPrs, readAt = keptMarks)
     }

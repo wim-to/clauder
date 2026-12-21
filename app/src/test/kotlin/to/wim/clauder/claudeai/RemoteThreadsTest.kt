@@ -40,6 +40,16 @@ class RemoteThreadsTest {
     }
 
     @Test
+    fun `projects come newest first, whatever order claude_ai lists them in`() {
+        val body = """{"data":[
+            {"id":"chan_none","name":"No date"},
+            {"id":"chan_old","name":"Old","last_activity_at":"${java.time.Instant.ofEpochMilli(now - 3_600_000)}"},
+            {"id":"chan_new","name":"New","last_activity_at":"${java.time.Instant.ofEpochMilli(now - 60_000)}"}
+        ]}"""
+        assertEquals(listOf("chan_new", "chan_old", "chan_none"), RemoteThreads.projects(body, now).map { it.id })
+    }
+
+    @Test
     fun `thread roots from every section, with their sessions and state`() {
         val list = RemoteThreads.threads(threads, project)
         assertEquals(listOf("t1", "t2", "t3", "t4"), list.map { it.id })

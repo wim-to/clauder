@@ -118,7 +118,7 @@ internal fun Modifier.rowGestures(
     val isSelected = list.key in selection.selected
     return this
         .combinedClickable(
-            onClickLabel = stringResource(if (selection.active) R.string.action_select else R.string.session_open),
+            onClickLabel = stringResource(if (selection.active) R.string.action_select else R.string.thread_open),
             onLongClickLabel = stringResource(R.string.action_select),
             role = Role.Button,
             onLongClick = { selection.toggle(list.key) },
@@ -184,14 +184,17 @@ internal fun SelectionTopBar(
             }
             listOf(RowAction.Resolve).forEach { action ->
                 val targets = RowActions.targets(lists, selection.selected, action)
-                IconButton(
-                    onClick = {
-                        selection.clear()
-                        onBulk(targets, action)
-                    },
-                    enabled = targets.isNotEmpty(),
-                ) {
-                    Icon(painterResource(rowActionIcon(action)), contentDescription = stringResource(rowActionLabel(action)))
+                IconTooltip(stringResource(rowActionLabel(action))) {
+                    IconButton(
+                        onClick = {
+                            selection.clear()
+                            onBulk(targets, action)
+                        },
+                        enabled = targets.isNotEmpty(),
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(painterResource(rowActionIcon(action)), contentDescription = stringResource(rowActionLabel(action)))
+                    }
                 }
             }
         },

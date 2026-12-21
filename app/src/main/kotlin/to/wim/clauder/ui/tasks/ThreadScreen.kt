@@ -34,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -49,7 +48,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
@@ -58,7 +56,6 @@ import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.RemoteThreads
 import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.Decision
-import to.wim.clauder.tasks.MuteList
 import to.wim.clauder.tasks.ProjectLook
 import to.wim.clauder.tasks.ReadState
 import to.wim.clauder.tasks.RowAction
@@ -84,12 +81,7 @@ import to.wim.clauder.ui.theme.readableWidth
 fun ThreadScreen(app: ClauderApp, key: String, firstReadDone: Boolean, onBack: () -> Unit, onResolve: (String) -> Unit) {
     val context = LocalContext.current
     val remote by ClaudeAiSync.snapshot.collectAsState()
-    val now by produceState(System.currentTimeMillis()) {
-        while (true) {
-            delay(60_000)
-            value = System.currentTimeMillis()
-        }
-    }
+    val now = rememberNow()
     val sessions = remember(remote) { RemoteThreads.rows(remote, includeInactive = true) }
     val list = sessions.firstOrNull { it.key == key }
     val muted by app.store.muted.collectAsState(emptySet())
@@ -157,13 +149,7 @@ fun ThreadScreen(app: ClauderApp, key: String, firstReadDone: Boolean, onBack: (
                 Footer(
                     list,
                     muted = list.key in muted,
-                    onUnmute = {
-                        scope.launch {
-                            val after = MuteList.unmute(muted, list.key)
-                            app.store.setMuted(after)
-                            TaskNotifier.apply(app, list, sessions, after, app.store.current().notify, alert = false)
-                        }
-                    },
+                    onMute = { mute -> scope.launch { app.setMuted(list.key, mute) } },
                 )
             }
         }
@@ -351,9 +337,9 @@ private fun Delivered(list: TaskList) {
     }
 }
 
-/** Model and usage, and the muted note with Unmute. */
+/** Model and usage, and Mute, or the muted note with Unmute. Only a thread that can notify offers Mute. */
 @Composable
-private fun Footer(list: TaskList, muted: Boolean, onUnmute: () -> Unit) {
+private fun Footer(list: TaskList, muted: Boolean, onMute: (Boolean) -> Unit) {
     val context = LocalContext.current
     val line = listOfNotNull(TaskNotifier.modelText(context, list), usageLabel(list))
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -375,7 +361,17 @@ private fun Footer(list: TaskList, muted: Boolean, onUnmute: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onUnmute, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_unmute)) }
+                TextButton(onClick = { onMute(false) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_unmute)) }
+            }
+        } else if (list.state == SessionState.Waiting || list.state == SessionState.Running) {
+            TextButton(
+                onClick = { onMute(true) },
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+            ) {
+                Icon(painterResource(R.drawable.ic_notifications_off), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.action_mute))
             }
         }
     }

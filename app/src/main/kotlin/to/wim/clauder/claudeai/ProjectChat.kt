@@ -3,6 +3,7 @@ package to.wim.clauder.claudeai
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import to.wim.clauder.tasks.clip
 
 /** One top-level message in a project chat, newest first in [ProjectChat.messages]. */
 data class ChatMessage(val id: String, val author: ChatMessage.Author, val createdAtMillis: Long, val text: String?) {
@@ -84,7 +85,7 @@ object ProjectChat {
             .replace(Regex("""[*_`~]+"""), "")
         val line = plain.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
         if (line.isEmpty()) return null
-        return if (line.length <= MAX_TEXT) line else line.take(MAX_TEXT - 1).trimEnd() + "…"
+        return if (line.length <= MAX_TEXT) line else line.clip(MAX_TEXT - 1).trimEnd() + "…"
     }
 
     /**
@@ -149,7 +150,7 @@ object ProjectChat {
             val changed = previous == null || project.chatMark == null || previous.mark != project.chatMark
             val messages = if (changed) {
                 val answer = calls.get(ClaudeAi.Paths.timeline(project.id, limit = TIMELINE_LIMIT))
-                if (answer.ok) messages(answer.body) else return@forEach
+                if (answer.readable) messages(answer.body) else return@forEach
             } else {
                 null
             }

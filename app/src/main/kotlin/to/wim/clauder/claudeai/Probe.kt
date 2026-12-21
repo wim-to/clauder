@@ -8,6 +8,22 @@ import to.wim.clauder.tasks.ModelName
 /** What one call to claude.ai returned: an HTTP code and body, or the error that stopped it. */
 data class CallResult(val code: Int? = null, val body: String = "", val error: String? = null) {
     val ok: Boolean get() = code in 200..299
+
+    /**
+     * Answered with a JSON object, as every claude.ai list does. A 200 can also be a public
+     * network's sign-in page or an answer cut off halfway: that says nothing, so what was read
+     * before stays.
+     */
+    val readable: Boolean get() = ok && try {
+        org.json.JSONObject(body)
+        true
+    } catch (e: org.json.JSONException) {
+        false
+    }
+
+    /** claude.ai itself didn't answer: no network, too busy or broken, or Cloudflare's check in front of it. */
+    val unanswered: Boolean
+        get() = code == null || code >= 500 || code == 408 || code == 429 || (!ok && body.trimStart().startsWith("<"))
 }
 
 /** The calls the probe makes. ClaudeAiClient does them over the network; tests use a fake. */
