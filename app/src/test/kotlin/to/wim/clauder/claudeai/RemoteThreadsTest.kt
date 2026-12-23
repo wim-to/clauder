@@ -34,6 +34,18 @@ class RemoteThreadsTest {
     ],"items":[],"rows_by_id":{},"truncated":false}"""
 
     @Test
+    fun `a thread claude_ai lists twice gives one row`() {
+        val twice = """{"sections":[
+            {"status":"needs_input","count":1,"data":[${root("t1", "needs_input", "session_A")}]},
+            {"status":"working","count":1,"data":[${root("t1", "needs_input", "session_A")}]}
+        ]}"""
+        val keys = RemoteThreads.rows(RemoteThreads.threads(twice, project), now).map { it.key }
+        assertEquals(listOf("claudeai:t1"), keys)
+        val flat = """{"data":[${root("t1", "needs_input", "session_A")},${root("t1", "needs_input", "session_A")}]}"""
+        assertEquals(listOf("claudeai:t1"), RemoteThreads.rows(RemoteThreads.threads(flat, project), now).map { it.key })
+    }
+
+    @Test
     fun `recent projects that aren't archived are read`() {
         assertEquals(listOf("chan_1"), RemoteThreads.projects(projects, now).map { it.id })
         assertEquals(emptyList<RemoteProject>(), RemoteThreads.projects("not json", now))

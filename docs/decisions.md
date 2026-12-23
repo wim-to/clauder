@@ -2,6 +2,36 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-23: Third audit: Resolved needs an unlocked phone, links name their site, a tunnel doesn't end live following
+
+From the third full audit (`docs/audit/report.md`).
+- The **Resolved** button on a notification asks to unlock a locked phone first
+  (`setAuthenticationRequired`): it changes the thread on claude.ai, or archives a plain session.
+  Mute stays as it was, it only changes this phone.
+- A page Claude attached that is **not on claude.ai** shows its site: under the title on the thread
+  and Library pages, and on the notification's button ("Open example.com" instead of the title).
+  The title is text Claude or a project member wrote, so it could name one site and lead to another.
+- **Following live** used to stop after 5 failed reads, which without a stream is about a minute
+  (a tunnel, a lift), and Android doesn't let the 15-minute read start it again. It now also needs
+  the last answer to be more than 10 minutes old. Rejected: no limit at all (the earlier audit's
+  problem: reading every 15 seconds for hours on a board that can't be checked).
+- A session's checklist, question, reply and pull request **stay** when its newest 100 events no
+  longer hold them (a long run of tool calls). Rejected: reading more events (larger downloads on
+  every change).
+- A **fork's pull request always runs tests and lint**, also from a branch named `claude/…`: only
+  this repository's own Claude branches skip them (`scripts/tests/test_workflows.py`).
+- An answer from claude.ai larger than 8 million characters counts as a failed call instead of
+  being held in memory. A session's events that are too large are not asked for again until the
+  session has a newer event.
+- Options of a decision card are shown only under the question they were read with, so an older
+  card's options never stand under a newer question.
+- A link whose address Java can't take apart still shows what stands in the site's place: only an
+  address that is exactly claude.ai shows no site.
+- Changing a notification setting brings back alerts that were swiped away only when the change
+  makes them due (waiting alerts turned on, summary turned off).
+- A read that changes nothing still redraws the sessions widget once a minute at most, so its
+  "x min. ago" doesn't stand still.
+
 ## 2026-12-21: Signing in or out stops a running read; a passing failure never replaces data
 
 From the full audit (`docs/audit/report.md`). Sign-out used to wait for a running read, and work

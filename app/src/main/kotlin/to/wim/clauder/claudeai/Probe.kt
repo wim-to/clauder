@@ -24,6 +24,11 @@ data class CallResult(val code: Int? = null, val body: String = "", val error: S
     /** claude.ai itself didn't answer: no network, too busy or broken, or Cloudflare's check in front of it. */
     val unanswered: Boolean
         get() = code == null || code >= 500 || code == 408 || code == 429 || (!ok && body.trimStart().startsWith("<"))
+
+    companion object {
+        /** The [error] of an answer too large to read. */
+        const val TOO_LARGE = "TooLarge"
+    }
 }
 
 /** The calls the probe makes. ClaudeAiClient does them over the network; tests use a fake. */

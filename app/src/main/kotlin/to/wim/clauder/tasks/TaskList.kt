@@ -21,7 +21,34 @@ enum class Review { Approved, ChangesRequested }
 data class PullRequest(val number: Int, val url: String, val state: PrState, val ci: CiState?, val review: Review? = null)
 
 /** A page or file link a thread delivered (claude.ai's thread outputs) that the phone can open. */
-data class OutputLink(val url: String, val title: String?)
+data class OutputLink(val url: String, val title: String?) {
+    /** See [externalHost]. */
+    val externalHost: String? get() = externalHost(url)
+}
+
+/**
+ * The site behind [url] when it is not claude.ai itself, to show beside a link's title: the title
+ * is text Claude or someone in the project wrote, so it can name one site and lead to another.
+ * Null only for claude.ai's own pages and for what is not a web address.
+ */
+fun externalHost(url: String?): String? {
+    val text = url?.trim() ?: return null
+    val parsed = try {
+        java.net.URI(text).host
+    } catch (e: java.net.URISyntaxException) {
+        null
+    }
+    // An address Java can't take apart (an underscore, a look-alike letter, a backslash) still
+    // opens in a browser, so it shows what stands where the site's name belongs, never nothing.
+    val host = parsed ?: Regex("^https?://([^/?#]*)", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)?.let {
+        try {
+            java.net.IDN.toASCII(it)
+        } catch (e: IllegalArgumentException) {
+            it
+        }
+    }
+    return host?.lowercase()?.removePrefix("www.")?.takeIf { it.isNotBlank() && it != "claude.ai" }
+}
 
 /** A decision card Claude posted: its [question], its [options] and the one Claude recommends
  * ([recommended], an index into [options]). */

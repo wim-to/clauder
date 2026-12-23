@@ -3,6 +3,7 @@ package to.wim.clauder
 import android.app.Application
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,10 +64,13 @@ class ClauderApp : Application() {
         scope.launch { updateShortcuts() }
         // Switching to or from the summary, or turning the waiting alerts on or off, redraws them all.
         scope.launch {
+            var before: to.wim.clauder.tasks.NotifyPrefs? = null
             store.settings.map { it.notify }
                 .distinctUntilChanged()
-                .drop(1)
-                .collect { redrawNotifications() }
+                .collect { now ->
+                    before?.let { redrawNotifications(restore = to.wim.clauder.tasks.NotificationPlan.restores(it, now)) }
+                    before = now
+                }
         }
     }
 
@@ -90,7 +94,12 @@ class ClauderApp : Application() {
         ClaudeAiSync.resolve(ClaudeAiClient(signIn.sessionKey), signIn.organization, key, generation) ?: return false
         return account.withLock {
             if (!claudeAiLogin.saveSnapshot(signIn)) return@withLock false
+            // Resolved: when it waits again, that is a new wait and alerts.
+            val marks = claudeAiLogin.alertMarks()
+            if (key in marks) claudeAiLogin.saveAlertMarks(signIn, marks - key)
             TaskNotifier.cancel(this, key)
+            // The one notification for all sessions counted it too.
+            TaskNotifier.summary(this, board(), store.muted.first(), store.current().notify)
             Widgets.updateTasks(this)
             ClauderTileService.refresh(this)
             true
@@ -117,17 +126,27 @@ class ClauderApp : Application() {
         val prefs = store.current().notify
         val board = board()
         val list = board.firstOrNull { it.key == key }
-        when {
-            prefs.summary -> TaskNotifier.applyAll(this, board, all, prefs)
-            muted || list == null -> TaskNotifier.cancel(this, key)
-            else -> TaskNotifier.apply(this, list, board, all, prefs, alert = false)
+        if (muted || list == null) {
+            TaskNotifier.cancel(this, key)
+            TaskNotifier.summary(this, board, all, prefs)
+        } else {
+            // Also when it was a plain alert, which the mute took away.
+            TaskNotifier.apply(this, list, board, all, prefs, alert = false, restore = true)
         }
         ClauderTileService.refresh(this)
     }
 
-    /** Posts every notification again as it should be now, without a sound. */
-    suspend fun redrawNotifications() = account.withLock {
-        TaskNotifier.applyAll(this, board(), store.muted.first(), store.current().notify)
+    /** Puts the notification of the session behind [key] back without a sound, after the app took it away itself. */
+    suspend fun restoreNotification(key: String) = account.withLock {
+        val board = board()
+        val list = board.firstOrNull { it.key == key } ?: return@withLock
+        TaskNotifier.apply(this, list, board, store.muted.first(), store.current().notify, alert = false, restore = true)
+    }
+
+    /** Posts every notification again as it should be now, without a sound: after a notification
+     * setting changed, or once notifications are allowed. */
+    suspend fun redrawNotifications(restore: Boolean = true) = account.withLock {
+        TaskNotifier.applyAll(this, board(), store.muted.first(), store.current().notify, restore)
     }
 
     /**
@@ -203,6 +222,11 @@ class ClauderApp : Application() {
                 reading = currentCoroutineContext().job
                 try {
                     readClaudeAi(minGapMillis)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Storage that is full, a launcher or widget host that refuses: this read is
+                    // lost, the next one tries again. Uncaught it would stop the app, every 15 minutes.
                 } finally {
                     reading = null
                 }
@@ -289,15 +313,24 @@ class ClauderApp : Application() {
             }
         }
         val changes = RemoteThreads.changes(earlier, board)
-        if (changes.shown.isEmpty() && changes.gone.isEmpty()) return
+        if (changes.shown.isEmpty() && changes.gone.isEmpty()) {
+            // The widget counts the minutes a session waits, so it is drawn again now and then.
+            val now = System.currentTimeMillis()
+            if (board.isNotEmpty() && now - widgetDrawnMillis !in 0 until WIDGET_AGE_MS) {
+                widgetDrawnMillis = now
+                Widgets.updateTasks(this)
+            }
+            return
+        }
         val muted = store.muted.first()
         val prefs = store.current().notify
         val now = System.currentTimeMillis()
         // Which threads made a sound when, so one that keeps going back and forth makes one.
         val marks = claudeAiLogin.alertMarks().toMutableMap()
+        val states = RemoteThreads.rows(after, includeInactive = true).associate { it.key to it.state }
         changes.gone.forEach {
             TaskNotifier.cancel(this, it)
-            marks[it]?.let { m -> marks[it] = m.copy(workingSince = null) }
+            AlertLedger.left(marks[it], states[it])?.let { m -> marks[it] = m }
         }
         changes.shown.forEach { (previous, list) ->
             val (sound, mark) = AlertLedger.decide(previous, list, marks[list.key], now)
@@ -307,9 +340,14 @@ class ClauderApp : Application() {
             TaskNotifier.apply(this, list, board, muted, prefs, alert = before != null && (sound || reply))
         }
         claudeAiLogin.saveAlertMarks(signIn, AlertLedger.prune(marks, now))
+        widgetDrawnMillis = now
         Widgets.updateTasks(this)
         ClauderTileService.refresh(this)
     }
+
+    /** When the sessions widget was last drawn after a read. */
+    @Volatile
+    private var widgetDrawnMillis = 0L
 
     /** The app icon's long-press shortcuts follow the latest projects. Shortcuts pinned by an
      * earlier version are greyed out with a note, since only the launcher can remove them. */
@@ -318,4 +356,8 @@ class ClauderApp : Application() {
         account.withLock { AppShortcuts.update(this, claudeAiLogin.snapshot.first()) }
     }
 
+    private companion object {
+        /** How often a read that changed nothing still redraws the sessions widget. */
+        const val WIDGET_AGE_MS = 60_000L
+    }
 }

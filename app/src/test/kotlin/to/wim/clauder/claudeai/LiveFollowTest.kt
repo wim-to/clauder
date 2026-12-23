@@ -42,7 +42,13 @@ class LiveFollowTest {
         assertTrue(LiveFollow.trusted(fetchedAtMillis = now - minute, failedReads = 0, nowMillis = now))
         // A few failed reads in a row still pass (a tunnel, a lift).
         assertTrue(LiveFollow.trusted(now - minute, LiveFollow.MAX_FAILED_READS - 1, now))
-        assertFalse(LiveFollow.trusted(now - minute, LiveFollow.MAX_FAILED_READS, now))
+        // More of them too while claude.ai answered a short while ago: a minute or two without
+        // network must not end the following for the rest of the session.
+        assertTrue(LiveFollow.trusted(now - minute, LiveFollow.MAX_FAILED_READS, now))
+        assertTrue(LiveFollow.trusted(now - LiveFollow.OFFLINE_GRACE_MS, 40, now))
+        assertFalse(LiveFollow.trusted(now - LiveFollow.OFFLINE_GRACE_MS - 1, LiveFollow.MAX_FAILED_READS, now))
+        // A read that fails now and then, with answers in between, never ends it.
+        assertTrue(LiveFollow.trusted(now - LiveFollow.OFFLINE_GRACE_MS - 1, LiveFollow.MAX_FAILED_READS - 1, now))
         // What was last read more than an hour ago says nothing about now.
         assertTrue(LiveFollow.trusted(now - LiveFollow.STALE_MS, 0, now))
         assertFalse(LiveFollow.trusted(now - LiveFollow.STALE_MS - 1, 0, now))

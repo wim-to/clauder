@@ -7,6 +7,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExtrasTest {
+    @Test
+    fun `a plain alert that was swiped away only comes back for news or when the app took it away`() {
+        // A silent redraw leaves a swiped plain alert alone.
+        assertFalse(NotificationPlan.posts(alert = false, plain = true, showing = false, restore = false))
+        assertTrue(NotificationPlan.posts(alert = true, plain = true, showing = false, restore = false))
+        assertTrue(NotificationPlan.posts(alert = false, plain = true, showing = true, restore = false))
+        // A Resolved that failed, a mute that was lifted, alerts switched back on.
+        assertTrue(NotificationPlan.posts(alert = false, plain = true, showing = false, restore = true))
+        // A Live Update is always kept up to date.
+        assertTrue(NotificationPlan.posts(alert = false, plain = false, showing = false, restore = false))
+    }
+
+    @Test
+    fun `resolving from a notification needs an unlocked phone`() {
+        assertTrue(NotificationPlan.RESOLVE_NEEDS_UNLOCK)
+    }
+
     private val now = java.time.Instant.parse("2026-11-22T14:00:00Z").toEpochMilli()
 
     private fun session(
@@ -200,5 +217,15 @@ class ExtrasTest {
         // CI on its pull request comes first; a finished run is nothing to wait on.
         assertEquals(LiveUpdate.Holding.Ci, LiveUpdate.from(running.copy(pr = pr), now)!!.holding)
         assertNull(LiveUpdate.from(running.copy(run = release.copy(state = CiState.Passed)), now)!!.holding)
+    }
+
+
+    @Test
+    fun `swiped alerts only come back when a setting change makes them due`() {
+        val perSession = NotifyPrefs(summary = false, waitingAlerts = true)
+        assertTrue(NotificationPlan.restores(perSession.copy(waitingAlerts = false), perSession))
+        assertTrue(NotificationPlan.restores(perSession.copy(summary = true), perSession))
+        assertFalse(NotificationPlan.restores(perSession, perSession.copy(waitingAlerts = false)))
+        assertFalse(NotificationPlan.restores(perSession, perSession.copy(summary = true)))
     }
 }

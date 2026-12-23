@@ -85,6 +85,33 @@ class RemoteSessionsTest {
         assertEquals(RemoteSessions.Progress(null, emptyList(), emptyList()), RemoteSessions.progress("{}"))
     }
 
+    @Test
+    fun `steps, question, reply and pull request stay when newer events no longer hold them`() {
+        val first = RemoteSessions.progress(
+            events(
+                1 to checklistCall(checklist),
+                2 to decisionCall("Merge it?"),
+                3 to replyCall("Done, see the pull request https://github.com/wim-to/clauder/pull/7", """[{"kind":"link","ref":"https://example.com/page","title":"Page"}]"""),
+            ),
+        )
+        val session = RemoteSession("session_1", "T", "active", "working", "running", "connected", null, "2026-12-02T09:50:00Z").withProgress(first)
+        // A hundred tool calls later the window that is read holds none of them.
+        val later = RemoteSessions.progress(events(200 to """{"type":"tool_use","name":"Bash","input":{"command":"ls"}}"""))
+        val after = session.copy(lastEventAt = "2026-12-02T09:58:00Z").withProgress(later)
+        assertEquals(3, after.steps.size)
+        assertEquals("Fix it", after.stepsTitle)
+        assertEquals("Merge it?", after.question)
+        assertEquals(session.reply, after.reply)
+        assertEquals("https://example.com/page", after.link)
+        assertEquals(session.prRef, after.prRef)
+        assertEquals("2026-12-02T09:58:00Z", after.progressMark)
+        // A newer reply without a page replaces the reply and its page.
+        val replied = after.withProgress(RemoteSessions.progress(events(300 to replyCall("All merged"))))
+        assertEquals("All merged", replied.reply)
+        assertNull(replied.link)
+        assertEquals(3, replied.steps.size)
+    }
+
     private val project = """{"data":[{"id":"chan_1","name":"Clauder","last_activity_at":"2026-12-02T09:00:00Z","archived_at":null,
         "channel_session_id":"session_chat"}]}"""
     private val threads = """{"sections":[{"status":"working","count":1,"data":[{"id":"t1","thread_status":"working",
@@ -266,5 +293,42 @@ class RemoteSessionsTest {
         // A recommendation outside the options is dropped.
         assertNull(RemoteSessions.progress(body.replace("\"recommended\":1", "\"recommended\":5")).decisionRecommended)
         assertEquals(emptyList<to.wim.clauder.tasks.DecisionOption>(), RemoteSessions.decisionOptions(null))
+    }
+
+
+    @Test
+    fun `an emptied to-do list is taken over, a read without one keeps the earlier list`() {
+        val session = RemoteSession("session_1", "T", "active", "working", "running", "connected", null, "2026-12-02T09:50:00Z")
+            .copy(todos = listOf(TaskItem("1", "Old", TaskStatus.Pending)))
+        assertEquals(session.todos, session.withProgress(RemoteSessions.Progress(null, emptyList(), emptyList())).todos)
+        assertEquals(emptyList<TaskItem>(), session.withProgress(RemoteSessions.Progress(null, emptyList(), emptyList(), todosSeen = true)).todos)
+    }
+
+    @Test
+    fun `an answer too large to read is not asked for again until a new event`() = runBlocking {
+        val asked = mutableListOf<String>()
+        val large = object : ClaudeAiCalls {
+            override var organization: String? = "org"
+            val inner = calls()
+            override suspend fun get(path: String): CallResult {
+                asked += path
+                return if (path.contains("/events")) CallResult(error = CallResult.TOO_LARGE) else inner.get(path)
+            }
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        }
+        val first = ClaudeAiSync.read(large, "org", now)!!
+        assertTrue(asked.any { it.contains("/events") })
+        asked.clear()
+        ClaudeAiSync.read(large, "org", now + 1000, first)
+        assertTrue(asked.none { it.contains("/events") })
+    }
+
+    @Test
+    fun `options of an older card never go under a newer question`() {
+        assertTrue(RemoteSessions.sameQuestion("Which colour?", "Which colour?"))
+        assertTrue(RemoteSessions.sameQuestion("Which colour do you want for the new launcher icon, the blue or the…", "Which colour do you want for the new launcher icon, the blue or the green one?"))
+        assertTrue(RemoteSessions.sameQuestion(null, "Which colour?"))
+        assertTrue(RemoteSessions.sameQuestion("Which colour?", null))
+        assertTrue(!RemoteSessions.sameQuestion("Merge the pull request?", "Which colour?"))
     }
 }

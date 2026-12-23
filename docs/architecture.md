@@ -106,8 +106,10 @@ push service.
   `channel_message_updated`, `thread_resolved`, `session_activity` and `channel_message` (for the
   project chat alerts) start a read; on a session stream only `session_update`. Reads come at most
   every 4 seconds. A stream that drops is opened again after 2, 4, 8 … up to 60 seconds, and the
-  events it sends on connecting start a fresh read. While a stream is open, claude.ai is read
-  anyway every 3 minutes in case an event was missed; with none open, every 15 seconds. It stops by itself once nothing works or waits, on sign-out, once claude.ai couldn't be read (5 reads in a row without an answer, or a last answer more than an hour old: `LiveFollow.trusted`, so a "Working" row the phone can no longer check doesn't keep it reading; the 15-minute reads go on and the first one that answers starts it again), once claude.ai no longer accepts the sign-in, or when Android's daily
+  events it sends on connecting start a fresh read. A stream
+  that closes as soon as it opens keeps its growing pause (it starts anew only after the stream
+  stayed open for 30 seconds, or 5 seconds when it brought an event). A stream line longer than 200,000 characters (a tool's result) is cut, not read whole. While every followed row has an open stream, claude.ai is read
+  anyway every 3 minutes in case an event was missed; while one is missing (refused, dropped, or more than 4 wanted), every 15 seconds. It stops by itself once nothing works or waits, on sign-out, once claude.ai couldn't be read (5 reads in a row without an answer and a last answer more than 10 minutes old, or a last answer more than an hour old: `LiveFollow.trusted`, so a "Working" row the phone can no longer check doesn't keep it reading; the 15-minute reads go on and the first one that answers starts it again), once claude.ai no longer accepts the sign-in, or when Android's daily
   limit for this service type ends it (`onTimeout`). While it runs it shows a quiet,
   minimum-importance notification ("Following Claude live", channel `live`) with the number of
   sessions it follows. Android refuses to start it from the background unless the app's battery use

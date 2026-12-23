@@ -22,7 +22,7 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
     override suspend fun get(path: String): CallResult = withContext(Dispatchers.IO) {
         request(path, accept = "application/json", readTimeout = 15_000) { connection ->
             val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
-            CallResult(connection.responseCode, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
+            answer(connection.responseCode, stream)
         }
     }
 
@@ -38,7 +38,7 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
             connection.setRequestProperty("Content-Type", "application/json")
             connection.outputStream.use { it.write(json.toByteArray()) }
             val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
-            CallResult(connection.responseCode, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
+            answer(connection.responseCode, stream)
         }
     }
 
@@ -46,7 +46,7 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
         request(path, accept = "text/event-stream", readTimeout = millis.toInt()) { connection ->
             val code = connection.responseCode
             if (code !in 200..299) {
-                return@request CallResult(code, connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty())
+                return@request answer(code, connection.errorStream)
             }
             val deadline = System.currentTimeMillis() + millis
             val lines = StringBuilder()
@@ -81,7 +81,8 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
                     onOpen()
                     val lines = connection.inputStream.bufferedReader()
                     while (true) {
-                        val line = lines.readLine() ?: break
+                        // Only an event's name is read, so a long line (a tool's result) is cut short.
+                        val line = BoundedText.line(lines, MAX_STREAM_CHARS) ?: break
                         LiveStreams.eventName(line)?.let(onEvent)
                     }
                 } finally {
@@ -122,7 +123,15 @@ class ClaudeAiClient(private val sessionKey: String) : ClaudeAiCalls {
         CallResult(error = e.javaClass.simpleName)
     }
 
+    private fun answer(code: Int, stream: java.io.InputStream?): CallResult {
+        val body = stream?.bufferedReader()?.use { BoundedText.read(it, MAX_BODY_CHARS) ?: return CallResult(error = CallResult.TOO_LARGE) }
+        return CallResult(code, body.orEmpty())
+    }
+
     private companion object {
+        /** No list Clauder reads comes near this; more is not held in memory but counts as a failed call. */
+        const val MAX_BODY_CHARS = 8_000_000
+
         const val MAX_STREAM_CHARS = 200_000
 
         /** A stream with nothing at all for this long counts as dropped. */

@@ -63,6 +63,7 @@ import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.TaskNotifier
+import to.wim.clauder.tasks.externalHost
 import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.SheetScaffold
@@ -301,9 +302,10 @@ private fun Delivered(list: TaskList) {
             add(Triple(prLabel(pr), review, pr.url))
         }
         list.run?.let { add(Triple(it.name, TaskNotifier.runText(context, it), it.url)) }
-        list.link?.let { add(Triple(list.linkTitle ?: stringResource(R.string.action_open_link), null, it)) }
+        // A page outside claude.ai says where it leads: its title alone could name another site.
+        list.link?.let { add(Triple(list.linkTitle ?: stringResource(R.string.action_open_link), externalHost(it), it)) }
         list.outputs.filter { it.url != list.link }.forEach {
-            add(Triple(it.title ?: stringResource(R.string.action_open_link), null, it.url))
+            add(Triple(it.title ?: stringResource(R.string.action_open_link), it.externalHost, it.url))
         }
     }
     if (rows.isEmpty()) return

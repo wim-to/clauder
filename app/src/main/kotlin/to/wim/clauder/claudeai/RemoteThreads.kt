@@ -188,7 +188,9 @@ object RemoteThreads {
     ): TaskList {
         val decisionOpen = (thread?.openDecisions ?: 0) > 0
         val need = if (decisionOpen) thread?.decisionQuestion ?: session?.question ?: session?.reply else session?.reply
-        val options = if (decisionOpen) session?.decisionOptions.orEmpty() else emptyList()
+        // The session's options belong to the question it read; an older card's never go under a newer question.
+        val sameCard = RemoteSessions.sameQuestion(thread?.decisionQuestion, session?.question)
+        val options = if (decisionOpen && sameCard) session?.decisionOptions.orEmpty() else emptyList()
         return copy(
             need = need,
             decision = need?.takeIf { options.isNotEmpty() }?.let { Decision(it, options, session?.decisionRecommended) },
@@ -262,7 +264,8 @@ object RemoteThreads {
                     steps = s.steps,
                 ).withDetails(s, null, fetchedAtMillis, pullRequests)
             }
-        return (added + plain).sortedByDescending { millis(it.updatedAt) ?: 0 }
+        // claude.ai listing a thread twice must not give two rows with one key: lists crash on that.
+        return (added + plain).distinctBy { it.key }.sortedByDescending { millis(it.updatedAt) ?: 0 }
     }
 
     /** The status a project thread's row shows: the thread's own ([RemoteThread.apiStatus]). */

@@ -13,7 +13,7 @@ are the safety net. Follow them every time.
    ```
    CI builds the debug and release APKs on every push, so don't build them here unless a step below asks for it.
    If you touched `scripts/` or the workflows, also run `python3 -m unittest discover -s scripts/tests`.
-   Then push and make sure CI on the pull request is green. On a `claude/` branch CI
+   Then push and make sure CI on the pull request is green. On a `claude/` branch of this repository (never a fork's) CI
    only builds (no tests or lint), so **the run above is the only test and lint run before the merge**; they run
    again on `main` afterwards. A newer merge cancels the older run on `main`, so merges
    don't need to wait for each other.

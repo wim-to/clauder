@@ -17,3 +17,6 @@
 
 ## Second audit, 2026-12-21
 Same scope, plus Gradle unit tests and lint, gitleaks on the full history and osv-scanner on the release dependencies. claude.ai was not contacted. No emulator or device.
+
+## Third audit, 2026-12-23 (head 61995e2)
+Same scope. Gradle unit tests and lint ran locally (Android SDK installed in the session). The screens were drawn to pictures with Robolectric and Roborazzi in a copy of the repository outside it (nothing of that was added here); `docs/audit/screens/` holds twelve of the 104 pictures. claude.ai was not contacted. No emulator or device.

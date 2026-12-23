@@ -148,6 +148,10 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
         openProject != null -> "project"
         else -> "tab"
     }
+    // The page that slides out on Back still draws for a moment: it keeps the thread or project it showed.
+    val leaving = remember { LeavingPage() }
+    openThread?.let { leaving.thread = it }
+    openProject?.let { leaving.project = it }
     val reduced = rememberReducedMotion()
     val shift = with(LocalDensity.current) { 30.dp.roundToPx() }
     AnimatedContent(
@@ -175,7 +179,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
             )
             "project" -> ProjectScreen(
                 app,
-                openProject.orEmpty(),
+                openProject ?: leaving.project,
                 onBack = { openProject = null },
                 onOpenThread = { openThread = it },
                 onSignIn = { showClaudeAiLogin = true },
@@ -185,7 +189,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
             )
             "thread" -> ThreadScreen(
                 app,
-                openThread.orEmpty(),
+                openThread ?: leaving.thread,
                 firstReadDone = firstReadDone,
                 onBack = { openThread = null },
                 // Resolve goes back to the page the thread was opened from, which offers Undo.
@@ -283,4 +287,10 @@ internal fun TabBar(tab: Tab, waiting: Int, onTab: (Tab) -> Unit) {
             )
         }
     }
+}
+
+/** What the page that is sliding out showed, once the state that opened it is already cleared. */
+private class LeavingPage {
+    var thread = ""
+    var project = ""
 }

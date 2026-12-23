@@ -1,3 +1,56 @@
+Full audit of Clauder, 2026-12-23 (the third; earlier ones on 2026-12-04 and 2026-12-21). Areas: functional bugs, sync and account separation, screens and notifications, architecture, security, performance. One round, with fresh reviewers who read the code before the earlier findings.
+
+# Counts
+
+| Severity | Found | Fixed | Open |
+| --- | --- | --- | --- |
+| Critical | 0 | 0 | 0 |
+| High | 0 | 0 | 0 |
+| Medium | 14 | 11 | 3 (proposals) |
+| Low | 26 | 11 | 15 |
+
+The findings are CL-29 to CL-68 in `docs/audit/findings.md`, each with its status.
+
+# Compared with the earlier audits
+
+The fixes of the second audit held: a refused sign-in is noticed, accounts stay apart, a read that fails loses nothing. This round found nothing in those areas. What it found is mostly at the edges of notifications and live following: an alert that should sound again and didn't, a summary that kept an old count, steps that vanished in long sessions. One earlier rule was loosened on purpose: live following used to stop after 5 reads without an answer (about a minute); it now also needs the last answer to be 10 minutes old, so a tunnel or a lift no longer ends it.
+
+# Proposals (not done, the owner decides)
+
+- **CL-52 (was CL-04): reads after a phone restart.** Needs one more Android permission (run at startup). Until then Clauder has to be opened once after a restart or an update.
+- **CL-48: pin the actions in the workflows to a commit** instead of a version tag, the release job first, and take the write permission from the emulator workflow if it isn't needed. Dependabot can keep the pins up to date.
+- **CL-53: one way of counting "waiting".** The badge, the tile, the widgets and the Projects tab each count a little differently, and muted threads count in some. A choice of what "waiting" means, used everywhere.
+- **CL-63: remove unused code.** It has tests, and removing tests needs a yes.
+
+# Verified sound
+
+- The sign-in: sealed with a Keystore key, in a file outside the backup, removed on sign-out; the sign-in page has no JavaScript bridge and its cookies and cache are cleared.
+- Account separation: a read that ends after a sign-out or sign-in is dropped; notifications, shortcuts, widget and tile are cleared.
+- Network: claude.ai only, HTTPS, redirects not followed, no other host.
+- Components: receivers and services are not exported; launch intents carry ids that are looked up, not content.
+- Text: every string exists in en, nl, fr, de, es and it; nothing hard-coded.
+- Workflows: no `pull_request_target`; secrets only in the release job.
+- Screens: 104 pictures (phone light and dark, font scale 2, Dutch, tablet) of Sessions, Projects, a project's page, a thread's page and Settings. Empty, loading, failed, signed-out and sign-in-again states, the decision card, the checklist, dark colours and contrast looked right.
+
+# Residual risks
+
+- Nothing was tried on a phone: the lock screen behaviour of the Resolved button, a restart, rotation, Android 16's Live Updates.
+- claude.ai itself was not contacted, so what its private endpoints really send (stream replays, offsets in times, several organizations) is read from the code and the tests' samples.
+- The widgets, dialogs and sheets were not drawn.
+- Semgrep, gitleaks and osv-scanner did not run this round (blocked or not installed); zizmor did. The second audit's gitleaks and osv-scanner runs were clean.
+
+# Gate
+
+| Gate | Before | After |
+| --- | --- | --- |
+| Unit tests | 305, 0 failed | 321, 0 failed |
+| Lint (debug) | 0 errors, 14 warnings | 0 errors, 14 warnings |
+| Python script tests | 36, 0 failed | 38, 0 failed |
+
+---
+
+# Second audit, 2026-12-21
+
 Full audit of Clauder, 2026-12-21 (the second; the first was on 2026-12-04). Areas: functional bugs, sync and account separation, visual and usability, architecture, security, performance.
 
 # Counts

@@ -20,6 +20,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,6 +98,8 @@ internal fun rememberRowSelection(shown: List<String>): RowSelection {
     var raw by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val selected = Selection.prune(raw.toSet(), shown)
     val selection = RowSelection(selected) { raw = it.toList() }
+    // A row that left the list is forgotten, so it isn't selected again when it comes back.
+    LaunchedEffect(selected) { if (selected.size != raw.size) raw = selected.toList() }
     BackHandler(enabled = selection.active) { selection.clear() }
     return selection
 }

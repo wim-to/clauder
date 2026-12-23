@@ -102,3 +102,54 @@ Real behaviour of claude.ai (cookie lifetime, rotation, overwrite semantics of f
 | CL-26 | Accessibility | Screen readers hear "Open in Claude" on a row that opens the thread in Clauder | Low | CONFIRMED | ui/tasks/RowActionsUi.kt |
 | CL-27 | Functional | A thread can be unmuted on its page but not muted | Low | CONFIRMED | ui/tasks/ThreadScreen.kt |
 | CL-28 | Security | The sign-in page's cookies stay behind when Back is pressed at the moment sign-in finishes | Low | CONFIRMED (code path) | ui/claudeai/ClaudeAiLoginScreen.kt |
+
+# Third audit, 2026-12-23 (head 61995e2)
+
+| id | area | title | sev | evidence | file | status |
+|---|---|---|---|---|---|---|
+| CL-29 | Notifications | A thread that waits again after it was resolved or left the list makes no sound | Medium | CONFIRMED (test) | tasks/AlertLedger.kt, ClauderApp.kt | FIXED |
+| CL-30 | Sync | Checklist, question, reply and pull request disappear once a session has 100 newer events | Medium | CONFIRMED (test) | claudeai/RemoteSessions.kt | FIXED |
+| CL-31 | Sync | Live following ends after about a minute without network and does not come back by itself for up to 15 minutes | Medium | CONFIRMED (test) | claudeai/LiveFollow.kt | FIXED |
+| CL-32 | Sync | With only some streams connected, changes on the others are seen after up to 3 minutes | Low | CONFIRMED (test) | claudeai/LiveStreams.kt, LiveSyncService.kt | FIXED |
+| CL-33 | Stability | An unexpected error inside a read stops the app | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt, ClauderApp.kt | FIXED |
+| CL-34 | Performance | A stream that closes right after opening causes a full read every 4 seconds | Low | SUSPECTED (test on the pause) | claudeai/LiveStreams.kt | FIXED |
+| CL-35 | Notifications | The summary notification keeps counting a thread after Resolved | Medium | CONFIRMED (code path) | ClauderApp.kt, tasks/TaskNotifier.kt | FIXED |
+| CL-36 | Notifications | A swiped alert never comes back after a failed Resolved, an unmute or turning alerts on | Medium | CONFIRMED (test) | tasks/Summary.kt, tasks/TaskNotifier.kt, tasks/ResolveReceiver.kt | FIXED |
+| CL-37 | Widget | The widget's "x min ago" stands still while nothing changes | Low | CONFIRMED (code path) | ClauderApp.kt | FIXED |
+| CL-38 | Stability | A thread listed twice by claude.ai would stop the list screen | Medium | SUSPECTED (test) | claudeai/RemoteThreads.kt | FIXED |
+| CL-39 | Screens | A selection stays when switching tab on a project page | Low | CONFIRMED (code path) | ui/projects/ProjectsScreen.kt | FIXED |
+| CL-40 | Screens | Going back shows "no longer there" for a moment | Low | CONFIRMED (code path) | ui/ClauderRoot.kt | FIXED |
+| CL-41 | Notifications | Allowing notifications shows nothing until the next change | Low | CONFIRMED (code path) | MainActivity.kt, ui/settings/SettingsScreen.kt | FIXED |
+| CL-42 | Notifications | The summary says "0/0 steps" | Low | CONFIRMED (code path) | tasks/TaskNotifier.kt | FIXED |
+| CL-43 | Screens | A row that returns to the list is selected again | Low | CONFIRMED (code path) | ui/tasks/RowActionsUi.kt | FIXED |
+| CL-44 | Visual | Large font: title over two lines, pull request tag and review state cut. Dutch: "Systeem" broken in two | Medium | CONFIRMED (pictures) | ui/tasks/TasksScreen.kt, ThreadRows.kt, ui/projects/ProjectsScreen.kt, ui/theme/ConnectedChoice.kt | FIXED |
+| CL-45 | Security | Resolved on a notification works on a locked phone | Medium | CONFIRMED (code path) | tasks/TaskNotifier.kt | FIXED |
+| CL-46 | Security | A link's title can name one site and lead to another | Medium | CONFIRMED (test) | tasks/TaskList.kt and the screens that show links | FIXED |
+| CL-47 | CI | A pull request from a fork skips tests and lint when its branch is named claude/… | Medium | CONFIRMED (test) | .github/workflows/ci.yml | FIXED |
+| CL-48 | CI | Actions are pinned to a tag, not a commit, also in the release job; the emulator workflow may write to the repository | Medium | CONFIRMED (zizmor) | .github/workflows/*.yml | OPEN, proposal |
+| CL-49 | Security | No limit on the size of an answer or a stream line from claude.ai | Low | CONFIRMED (test) | claudeai/ClaudeAiClient.kt, BoundedText.kt | FIXED |
+| CL-50 | Docs | PRIVACY.md said the Test report holds notifications; it holds tool and connector names | Low | CONFIRMED | PRIVACY.md | FIXED |
+| CL-51 | Docs | PRIVACY.md did not say the sign-in page loads what claude.ai embeds | Low | CONFIRMED | PRIVACY.md | FIXED |
+| CL-52 | Sync | No reads or notifications after the phone restarts or the app updates, until Clauder is opened (CL-04 again) | Medium | CONFIRMED (code path) | claudeai/ClaudeAiJob.kt | OPEN, proposal |
+| CL-53 | Screens | "Waiting" is counted in three ways (badge, tile, widgets, Projects tab), muted threads in some and not in others | Medium | CONFIRMED (code path) | tasks/Summary.kt, widget/, tile/ | OPEN, proposal |
+| CL-54 | Performance | The 15-minute job reads every project again each time (the 10-minute rule is shorter than the job's period) | Low | CONFIRMED (code path) | claudeai/ClaudeAiSync.kt | OPEN |
+| CL-55 | Performance | A refused stream is replaced by a read every 15 seconds without a growing pause | Low | CONFIRMED (code path) | claudeai/LiveSyncService.kt | OPEN |
+| CL-56 | Sync | A pull request outside claude.ai's list may keep an old state | Low | SUSPECTED | claudeai/PullRequests.kt | OPEN |
+| CL-57 | Sync | With several organizations, the one followed can differ from the one last used | Low | SUSPECTED | claudeai/ClaudeAiSync.kt | OPEN |
+| CL-58 | Sync | Times with an offset instead of Z may not be read on Android 12 and 13 | Low | SUSPECTED | claudeai/*.kt (Instant.parse) | OPEN |
+| CL-59 | Widget | Widgets and tile have no "sign in again" state; a failed refresh is silent when rows exist; the tile's refresh does nothing | Low | CONFIRMED (code path) | widget/, tile/ | OPEN |
+| CL-60 | Supply chain | Gradle does not verify dependency checksums | Low | CONFIRMED | gradle/ | OPEN |
+| CL-61 | Screens | Turning the phone reloads the sign-in page and loses the Test report | Low | CONFIRMED (code path) | ui/claudeai/ClaudeAiLoginScreen.kt | OPEN |
+| CL-62 | Accessibility | A stop with an error is shown by colour only | Low | CONFIRMED (code path) | ui/tasks/ThreadRows.kt | OPEN |
+| CL-63 | Architecture | Unused code with its tests (SegmentBar, parts of SessionBoard, LiveFollow.shouldFollow) | Low | CONFIRMED | ui/, tasks/, claudeai/ | OPEN (removing tests needs the owner) |
+| CL-64 | Architecture | CallResult and ClaudeAiCalls live in Probe.kt; rows are sorted on the main thread; the snapshot is rewritten on every read | Low | CONFIRMED | claudeai/Probe.kt, RemoteThreads.kt | OPEN |
+| CL-65 | Functional | Resolving several threads stops halfway when the screen is closed | Low | CONFIRMED (code path) | ui/tasks/RowActionsUi.kt | OPEN |
+| CL-66 | Docs | Three code comments call a choice "for all Android apps", against CLAUDE.md's "Decisions stay in this repository" | Low | CONFIRMED | ui/theme/RefreshBox.kt:14, Theme.kt:36, ConnectedChoice.kt:34 | OPEN |
+| CL-67 | Functional | Underscores in names are removed with the markdown | Low | CONFIRMED (code path) | claudeai/ProjectChat.kt | OPEN |
+| CL-68 | Visual | Projects list: the counts line is cut; idle rows start 8dp further left; "open in Claude" is a plain icon beside a round button; wide tablets leave title and tabs unanchored | Low | CONFIRMED (pictures) | ui/projects/ProjectsScreen.kt, ui/tasks/ThreadRows.kt | OPEN |
+
+Count: 0 Critical, 0 High, 14 Medium (11 fixed, 3 proposals), 26 Low (11 fixed, 15 open).
+
+Found by the review of the fixes themselves and fixed in the same change: an emptied to-do list stayed on the row; an older decision card's options could stand under a newer question; a session with events too large to read was downloaded again on every read; a long stream line closed the stream; an address Java can't take apart showed no site; turning the waiting alerts off brought swiped alerts back.
+
+Not drawn: the two widgets, dialogs and sheets, and anything under the system bars (the renderer has none). Not checked on a phone: lock screen, restart, rotation, Android's Live Updates.

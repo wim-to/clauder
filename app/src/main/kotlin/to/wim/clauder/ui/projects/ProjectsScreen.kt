@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -116,7 +117,7 @@ fun ProjectsScreen(
     val now = rememberNow()
 
     SheetScaffold(
-        title = { Text(stringResource(R.string.nav_projects)) },
+        title = { Text(stringResource(R.string.nav_projects), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = modifier,
         contentWindowInsets = contentWindowInsets,
         actions = {
@@ -337,7 +338,11 @@ fun ProjectScreen(
                 ProjectTab.entries.forEach { t ->
                     Tab(
                         selected = tab == t.ordinal,
-                        onClick = { tab = t.ordinal },
+                        onClick = {
+                            tab = t.ordinal
+                            // The selection bar acts on threads; it doesn't stay over another tab's list.
+                            selection.clear()
+                        },
                         text = {
                             Text(
                                 when (t) {
@@ -385,7 +390,11 @@ fun ProjectScreen(
                         )
                     } else {
                         LinkList(
-                            outputs.map { LinkRow(it.link.title ?: stringResource(R.string.action_open_link), it.thread.title, it.link.url, it.thread.key) },
+                            outputs.map {
+                                // A page outside claude.ai says where it leads, before the thread's name.
+                                val under = it.link.externalHost?.let { host -> stringResource(R.string.summary_line, host, it.thread.title) } ?: it.thread.title
+                                LinkRow(it.link.title ?: stringResource(R.string.action_open_link), under, it.link.url, it.thread.key)
+                            },
                             padding,
                             onOpenThread,
                         )
@@ -471,14 +480,18 @@ private fun PrList(prs: List<ProjectLibrary.Pr>, padding: PaddingValues, onOpenT
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The review state drops under the tag when large text leaves no room beside it.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
                         InfoTag(prTag(item.pr))
                         item.pr.review?.let {
                             Text(
                                 reviewLabel(it),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 8.dp),
                             )
                         }
                     }

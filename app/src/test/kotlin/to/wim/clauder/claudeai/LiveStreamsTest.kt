@@ -124,4 +124,48 @@ class LiveStreamsTest {
         listener.close()
         scope.cancel()
     }
+
+    @Test
+    fun `one open stream of two is not enough to read less often`() = runBlocking {
+        val a = "v1/code/channels/a/messages/stream?from=tail"
+        val b = "v1/code/channels/b/messages/stream?from=tail"
+        val scope = CoroutineScope(Dispatchers.Default)
+        val listener = LiveListener(calls(mapOf(a to emptyList(), b to emptyList()), opens = setOf(a)), scope)
+        listener.follow(listOf(a, b))
+        assertFalse(listener.awaitChange(300))
+        assertFalse(listener.connected)
+        listener.close()
+        scope.cancel()
+    }
+
+    @Test
+    fun `rows beyond the streams that fit are read every 15 seconds`() {
+        fun row(project: String) = TaskList(key = "claudeai:t$project", title = "t", url = null, state = SessionState.Running, seq = 0, updatedAt = "", tasks = emptyList(), projectId = project)
+        assertTrue(LiveStreams.covers((1..LiveStreams.MAX_STREAMS).map { row("p$it") }))
+        assertFalse(LiveStreams.covers((1..LiveStreams.MAX_STREAMS + 1).map { row("p$it") }))
+    }
+
+    @Test
+    fun `a stream that closes as soon as it opens is opened again ever more slowly`() = runBlocking {
+        val path = "v1/code/channels/a/messages/stream?from=tail"
+        val opened = java.util.concurrent.atomic.AtomicInteger()
+        val closing = object : ClaudeAiCalls {
+            override var organization: String? = null
+            override suspend fun get(path: String) = CallResult(404, "")
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+            override suspend fun listen(path: String, onOpen: () -> Unit, onEvent: (String) -> Unit) {
+                opened.incrementAndGet()
+                onOpen()
+            }
+        }
+        val scope = CoroutineScope(Dispatchers.Default)
+        // Pauses a thousand times shorter than real, so the test takes a moment.
+        val listener = LiveListener(closing, scope, pause = { delay(it / 1000) })
+        listener.follow(listOf(path))
+        delay(100)
+        listener.close()
+        scope.cancel()
+        // 2 + 4 + 8 + 16 + 32 + 60 "seconds" pass in about 120 ms; without a growing pause it would be about 50 opens.
+        assertTrue("opened ${opened.get()} times", opened.get() <= 8)
+    }
 }

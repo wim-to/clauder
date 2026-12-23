@@ -1,5 +1,6 @@
 package to.wim.clauder.claudeai
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -107,7 +108,15 @@ object ClaudeAiSync {
             changedMeanwhile = mutableListOf()
             snapshotFlow.value
         }
-        val result = read(calls, savedOrganization, nowMillis, previous, onSignInRefused)
+        val result = try {
+            read(calls, savedOrganization, nowMillis, previous, onSignInRefused)
+        } catch (e: CancellationException) {
+            synchronized(lock) { if (generation == this.generation) changedMeanwhile = null }
+            throw e
+        } catch (e: Exception) {
+            // An answer this code can't handle is a failed read, not a crash every 15 minutes.
+            null
+        }
         val shown = synchronized(lock) {
             if (generation != this.generation) return@withLock null
             val changes = changedMeanwhile.orEmpty()
@@ -244,6 +253,8 @@ object ClaudeAiSync {
             if (!active || session.progressMark == session.lastEventAt || reads >= MAX_EVENT_READS) return@map session
             reads++
             val events = calls.get(ClaudeAi.Paths.sessionEvents(session.id, limit = EVENTS_LIMIT))
+            // Too large to read: not asked again until the session has a newer event.
+            if (events.error == CallResult.TOO_LARGE) return@map session.copy(progressMark = session.lastEventAt)
             if (!events.readable) return@map session
             session.withProgress(RemoteSessions.progress(events.body))
         }

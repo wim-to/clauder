@@ -1,6 +1,7 @@
 package to.wim.clauder.tasks
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ProjectLibraryTest {
@@ -13,6 +14,23 @@ class ProjectLibraryTest {
     ) = TaskList(key, key, null, SessionState.Done, 1, updatedAt, emptyList(), pr = pr, link = link, linkTitle = link?.let { "Title $it" }, outputs = outputs)
 
     private fun pr(n: Int) = PullRequest(n, "https://github.com/x/y/pull/$n", PrState.Open, CiState.Passed)
+
+    @Test
+    fun `a link outside claude_ai shows its site, whatever its title says`() {
+        assertEquals("evil.example", OutputLink("https://evil.example/login", "Sign in again to claude.ai").externalHost)
+        assertEquals("claude.ai.evil.example", externalHost("https://claude.ai.evil.example/x"))
+        assertEquals("docs.google.com", externalHost("https://Docs.Google.com/document/d/1"))
+        assertEquals("github.com", externalHost("https://www.github.com/wim-to/clauder"))
+        assertNull(externalHost("https://claude.ai/artifact/1"))
+        // Addresses Java can't take apart still open in a browser: they show what stands in the site's place.
+        assertEquals("evil_site.example", externalHost("https://evil_site.example/login"))
+        assertEquals("xn--clude-5ve.ai", externalHost("https://cl\u0430ude.ai/x"))
+        assertEquals("evil.example\\@claude.ai", externalHost("https://evil.example\\@claude.ai/"))
+        assertEquals("evil.example", externalHost("https://evil.example/a b"))
+        assertNull(externalHost("https://CLAUDE.ai/a b"))
+        assertNull(externalHost("not a link"))
+        assertNull(externalHost(null))
+    }
 
     @Test
     fun `a thread delivers its reply's link and its outputs, once each, without its pull request`() {
