@@ -97,7 +97,11 @@ push service.
   forgotten on sign-out), so the widget and the notifications have it after a restart.
 - **Background reads** (`claudeai/ClaudeAiJob`): a JobScheduler job reads about every 15 minutes
   (the shortest period Android allows), and again about a minute later while a project chat waits for
-  Claude's reply. No new library and no new permission.
+  Claude's reply. No new library. Android drops the job when the phone restarts: with the setting
+  "Start with the phone" on (`start_with_phone`, off by default), `claudeai/PhoneStartReceiver` is
+  enabled and Android wakes the app after a restart or an update (`BOOT_COMPLETED`,
+  `MY_PACKAGE_REPLACED`), which plans the job again and asks for a read in about a minute. Without
+  it, the reads start again when Clauder is opened.
 - **Following live** (`claudeai/LiveSyncService`, `claudeai/LiveFollow`): after a read that shows a
   session working, or waiting for under 2 hours, `ClauderApp.syncClaudeAi` starts a foreground
   service of the data sync type. It keeps claude.ai's own event streams open (`claudeai/LiveStreams`,
@@ -362,7 +366,7 @@ push service.
   `SettingsStore.forgetWorker()` deletes what they left: `worker_url`, `token`,
   `registered_fcm_token` and `sessions_cache`.
 - **Stored data:** theme, Dynamic color, the two notification settings, the start screen
-  (`start_tab`) and the New issue button (`new_issue_button`) in `backed_up_settings`;
+  (`start_tab`) , the New issue button (`new_issue_button`) and starting with the phone (`start_with_phone`) in `backed_up_settings`;
   muted sessions in `device_state` (not backed up); the encrypted claude.ai sign-in, the last read,
   the organization and the project chat marks in `claude_ai_login` (not backed up). See
   `settings/SettingsStore.kt` and `claudeai/ClaudeAiLogin.kt`.

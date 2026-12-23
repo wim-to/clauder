@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
@@ -39,6 +40,7 @@ import to.wim.clauder.ui.theme.SettingItem
 import to.wim.clauder.ui.theme.SettingsBlock
 import to.wim.clauder.ui.theme.SettingsHelp
 import to.wim.clauder.ui.theme.SettingsSection
+import to.wim.clauder.ui.theme.SwitchSetting
 import to.wim.clauder.ui.theme.TileItem
 
 /** Sign in to claude.ai, let Clauder run in the background, test the connection, and sign out. */
@@ -48,6 +50,7 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
     // Null until the saved sign-in has been read, so the Sign in button doesn't flash by.
     val connected by app.claudeAiLogin.isConnected.collectAsState<Boolean, Boolean?>(initial = null)
     val needsSignIn by app.claudeAiLogin.needsSignIn.collectAsState(initial = false)
+    val startWithPhone by remember { app.store.settings.map { it.startWithPhone } }.collectAsState(initial = false)
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
 
     SettingsSection(stringResource(R.string.section_claude_ai)) {
@@ -81,6 +84,12 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
                 },
             )
             BatteryRow(resumes)
+            SwitchSetting(
+                title = stringResource(R.string.start_with_phone),
+                summary = stringResource(R.string.start_with_phone_summary),
+                checked = startWithPhone,
+                onCheckedChange = { on -> scope.launch { app.store.setStartWithPhone(on) } },
+            )
             DiagnosticsSetting(app)
             SettingItem(
                 title = stringResource(R.string.action_sign_out),

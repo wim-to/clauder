@@ -1119,3 +1119,15 @@ it read on claude.ai with the same `mark_read` calls the Claude app sends when a
 so nothing stays unread there either. `has_unread` is still read: it decides whether that call is
 needed, keeps the thread list fresh when a thread is read in the Claude app, and still lets a
 project chat alert go away once the chat is read.
+
+## 2026-12-23: Starting with the phone is an option
+
+After a phone restart (or an app update) Android drops Clauder's background reads, so nothing was
+read or notified until the app was opened once (audit findings CL-04 and CL-52). Fixing that needs
+the RECEIVE_BOOT_COMPLETED permission. Asked whether Clauder should start with the phone, Wim said:
+make it an option. So Settings has a switch "Start with the phone" under claude.ai, off until turned
+on. The permission is in the manifest either way (Android has no way to ask for it later); the
+receiver that uses it is disabled in the manifest and only enabled while the switch is on. The
+setting is backed up, so `ClauderApp` applies it to the receiver at every start. Starting the live
+following straight from the restart is not attempted: Android 15 and later forbid starting a data
+sync foreground service from there, so the first read comes from the normal background job.

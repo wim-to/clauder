@@ -62,6 +62,9 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   quiet "Following Claude live" notification. It stops by itself once nothing works or waits, or
   when claude.ai can't be read for a while. It
   sends nothing new: the same reads as above, only more often.
+- **Run at startup:** only used when you turn on "Start with the phone" in Settings (off until you
+  do). Android then wakes Clauder after the phone restarts or the app updates, so it checks
+  claude.ai again without being opened. Nothing new is sent: the same reads as above.
 - **Ask to ignore battery optimisations:** only so Settings can show Android's own popup to let
   Clauder run in the background, which the live following above needs. Nothing is sent.
 

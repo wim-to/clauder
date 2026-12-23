@@ -161,6 +161,8 @@
     <string name="project_threads_empty">No threads to show</string>
     <string name="diagnostics_title">Connection test</string>
     <string name="battery_row_summary">Lets Clauder follow sessions live while the app is closed</string>
+    <string name="start_with_phone">Start with the phone</string>
+    <string name="start_with_phone_summary">Notifications keep coming after a restart or an update, without opening Clauder</string>
     <plurals name="project_open_threads">
         <item quantity="one">%d open thread</item>
         <item quantity="other">%d open threads</item>

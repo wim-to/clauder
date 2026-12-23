@@ -163,6 +163,8 @@
     <string name="project_threads_empty">No hay hilos que mostrar</string>
     <string name="diagnostics_title">Prueba de conexión</string>
     <string name="battery_row_summary">Permite que Clauder siga las sesiones en directo con la app cerrada</string>
+    <string name="start_with_phone">Iniciar con el teléfono</string>
+    <string name="start_with_phone_summary">Las notificaciones siguen llegando tras un reinicio o una actualización, sin abrir Clauder</string>
     <plurals name="project_open_threads">
         <item quantity="one">%d hilo abierto</item>
         <item quantity="other">%d hilos abiertos</item>

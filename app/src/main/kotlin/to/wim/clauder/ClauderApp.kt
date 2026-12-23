@@ -62,6 +62,12 @@ class ClauderApp : Application() {
                 .collect { Widgets.updateTasks(this@ClauderApp) }
         }
         scope.launch { updateShortcuts() }
+        // The setting is backed up, Android's switch for the receiver is not: keep them the same.
+        scope.launch {
+            store.settings.map { it.startWithPhone }
+                .distinctUntilChanged()
+                .collect { to.wim.clauder.claudeai.PhoneStartReceiver.apply(this@ClauderApp, it) }
+        }
         // Switching to or from the summary, or turning the waiting alerts on or off, redraws them all.
         scope.launch {
             var before: to.wim.clauder.tasks.NotifyPrefs? = null

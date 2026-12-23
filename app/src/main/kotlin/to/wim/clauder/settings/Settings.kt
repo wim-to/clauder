@@ -15,7 +15,7 @@ enum class StartTab {
     }
 }
 
-/** The app's settings: theme, notification style, the start screen and the New issue button. Android backs them up. */
+/** The app's settings: theme, notification style, the start screen, the New issue button and starting with the phone. Android backs them up. */
 data class Settings(
     val themeMode: ThemeMode = ThemeMode.System,
     val dynamicColor: Boolean = false,
@@ -28,6 +28,8 @@ data class Settings(
     val startTab: StartTab = StartTab.Projects,
     /** A New issue button on each Projects row, for the repository of the project's newest pull request. */
     val newIssueButton: Boolean = true,
+    /** "Start with the phone": reads start again after a restart or an update, without opening the app. */
+    val startWithPhone: Boolean = false,
 ) {
     val notify: to.wim.clauder.tasks.NotifyPrefs get() = to.wim.clauder.tasks.NotifyPrefs(summaryNotification, waitingAlerts)
 }

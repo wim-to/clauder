@@ -39,6 +39,7 @@ class SettingsStore(context: Context) {
         val waitingAlerts = booleanPreferencesKey("waiting_alerts")
         val startTab = stringPreferencesKey("start_tab")
         val newIssueButton = booleanPreferencesKey("new_issue_button")
+        val startWithPhone = booleanPreferencesKey("start_with_phone")
         // Earlier versions kept these; they are only removed now.
         val pinned = stringPreferencesKey("pinned_shortcuts")
         val workerUrl = stringPreferencesKey("worker_url")
@@ -58,6 +59,7 @@ class SettingsStore(context: Context) {
             waitingAlerts = b[Keys.waitingAlerts] ?: true,
             startTab = StartTab.parse(b[Keys.startTab]),
             newIssueButton = b[Keys.newIssueButton] ?: true,
+            startWithPhone = b[Keys.startWithPhone] ?: false,
         )
     }
 
@@ -69,6 +71,7 @@ class SettingsStore(context: Context) {
     suspend fun setWaitingAlerts(on: Boolean) = backedUp.edit { it[Keys.waitingAlerts] = on }
     suspend fun setStartTab(tab: StartTab) = backedUp.edit { it[Keys.startTab] = tab.name }
     suspend fun setNewIssueButton(on: Boolean) = backedUp.edit { it[Keys.newIssueButton] = on }
+    suspend fun setStartWithPhone(on: Boolean) = backedUp.edit { it[Keys.startWithPhone] = on }
 
     /** Removes what the Clauder Worker needed (its address, token, this phone's push token) and
      * the sessions it sent, which earlier versions kept. */

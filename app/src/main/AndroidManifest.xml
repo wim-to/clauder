@@ -14,6 +14,9 @@
     <!-- Wim's choice (2026-12-02, docs/decisions.md): lets the battery hint in Settings show
          Android's own "always run in background?" popup instead of the app's settings page. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Wim's choice (2026-12-23, docs/decisions.md): the "Start with the phone" setting, off until
+         turned on, so background reads start again after a restart without opening the app. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Lets Clauder hand links to the Claude app. Android 11 and later hide other apps unless
          they are named here. -->
@@ -62,6 +65,17 @@
             android:name=".claudeai.LiveSyncService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- "Start with the phone": off here, the setting turns it on. Only Android can send these. -->
+        <receiver
+            android:name=".claudeai.PhoneStartReceiver"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The Mute button on a session's notification. -->
         <receiver

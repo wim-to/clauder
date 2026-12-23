@@ -163,6 +163,8 @@
     <string name="project_threads_empty">Aucun fil à afficher</string>
     <string name="diagnostics_title">Test de connexion</string>
     <string name="battery_row_summary">Permet à Clauder de suivre les sessions en direct, application fermée</string>
+    <string name="start_with_phone">Démarrer avec le téléphone</string>
+    <string name="start_with_phone_summary">Les notifications continuent après un redémarrage ou une mise à jour, sans ouvrir Clauder</string>
     <plurals name="project_open_threads">
         <item quantity="one">%d fil ouvert</item>
         <item quantity="other">%d fils ouverts</item>
