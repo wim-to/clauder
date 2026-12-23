@@ -43,8 +43,11 @@ class ProjectOverviewTest {
     @Test
     fun `counts use the bound session's state, and leave resolved threads out of open`() {
         val busyRow = ProjectOverview.project(snapshot, "chan_b")!!
-        assertEquals(1, busyRow.waiting)
+        // Ready for review is counted on its own, as on the Sessions screen, not as waiting on you.
+        assertEquals(0, busyRow.waiting)
+        assertEquals(1, busyRow.review)
         assertEquals(1, busyRow.working)
+        assertEquals(1, ProjectOverview.project(snapshot, "chan_a")!!.waiting)
         assertEquals(2, busyRow.open)
         val quietRow = ProjectOverview.project(snapshot, "chan_q")!!
         assertEquals(0, quietRow.waiting)

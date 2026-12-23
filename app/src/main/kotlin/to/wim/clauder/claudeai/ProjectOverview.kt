@@ -14,8 +14,11 @@ object ProjectOverview {
     data class Project(
         val id: String,
         val name: String,
+        /** Threads in the Waiting on you section, as the Sessions screen, its badge and the widgets count them. */
         val waiting: Int,
         val working: Int,
+        /** Threads in the Ready for review section. */
+        val review: Int = 0,
         /** Threads that are not resolved, archived or failed. */
         val open: Int,
         /** claude.ai's `has_unread` for the project, or for one of its threads. */
@@ -28,15 +31,17 @@ object ProjectOverview {
         val lastActivityMillis: Long? get() = millis(lastActivityAt)
     }
 
-    /** Projects with a thread waiting for you first, then ones with work running, then by latest activity. */
+    /** Projects with a thread waiting for you or ready for review first, then ones with work running, then by latest activity. */
     fun projects(snapshot: RemoteSnapshot?): List<Project> {
         snapshot ?: return emptyList()
         return snapshot.projects.map { p ->
-            val states = snapshot.threads.filter { it.project.id == p.id }.map { statusOf(it).state }
+            val statuses = snapshot.threads.filter { it.project.id == p.id }.map { statusOf(it) }
+            val states = statuses.map { it.state }
             Project(
                 id = p.id,
                 name = p.name,
-                waiting = states.count { it == SessionState.Waiting },
+                waiting = statuses.count { it.section == ThreadStatus.Section.WaitingOnYou },
+                review = statuses.count { it.section == ThreadStatus.Section.ReadyForReview },
                 working = states.count { it == SessionState.Running },
                 open = states.count { it != SessionState.Done && it != SessionState.Ended },
                 unread = p.hasUnread || snapshot.threads.any { it.project.id == p.id && it.hasUnread },
@@ -44,7 +49,7 @@ object ProjectOverview {
                 look = ProjectLook.of(p.icon, p.color),
             )
         }.sortedWith(
-            compareByDescending<Project> { it.waiting > 0 }
+            compareByDescending<Project> { it.waiting + it.review > 0 }
                 .thenByDescending { it.working > 0 }
                 .thenByDescending { millis(it.lastActivityAt) ?: 0L },
         )

@@ -131,7 +131,7 @@ Real behaviour of claude.ai (cookie lifetime, rotation, overwrite semantics of f
 | CL-50 | Docs | PRIVACY.md said the Test report holds notifications; it holds tool and connector names | Low | CONFIRMED | PRIVACY.md | FIXED |
 | CL-51 | Docs | PRIVACY.md did not say the sign-in page loads what claude.ai embeds | Low | CONFIRMED | PRIVACY.md | FIXED |
 | CL-52 | Sync | No reads or notifications after the phone restarts or the app updates, until Clauder is opened (CL-04 again) | Medium | CONFIRMED (code path) | claudeai/ClaudeAiJob.kt | OPEN, proposal |
-| CL-53 | Screens | "Waiting" is counted in three ways (badge, tile, widgets, Projects tab), muted threads in some and not in others | Medium | CONFIRMED (code path) | tasks/Summary.kt, widget/, tile/ | OPEN, proposal |
+| CL-53 | Screens | "Waiting" is counted in three ways (badge, tile, widgets, Projects tab), muted threads in some and not in others | Medium | CONFIRMED (code path) | tasks/Summary.kt, widget/, tile/ | FIXED (follow-up pull request) |
 | CL-54 | Performance | The 15-minute job reads every project again each time (the 10-minute rule is shorter than the job's period) | Low | CONFIRMED (code path) | claudeai/ClaudeAiSync.kt | OPEN |
 | CL-55 | Performance | A refused stream is replaced by a read every 15 seconds without a growing pause | Low | CONFIRMED (code path) | claudeai/LiveSyncService.kt | OPEN |
 | CL-56 | Sync | A pull request outside claude.ai's list may keep an old state | Low | SUSPECTED | claudeai/PullRequests.kt | OPEN |
@@ -148,7 +148,7 @@ Real behaviour of claude.ai (cookie lifetime, rotation, overwrite semantics of f
 | CL-67 | Functional | Underscores in names are removed with the markdown | Low | CONFIRMED (code path) | claudeai/ProjectChat.kt | OPEN |
 | CL-68 | Visual | Projects list: the counts line is cut; idle rows start 8dp further left; "open in Claude" is a plain icon beside a round button; wide tablets leave title and tabs unanchored | Low | CONFIRMED (pictures) | ui/projects/ProjectsScreen.kt, ui/tasks/ThreadRows.kt | OPEN |
 
-Count: 0 Critical, 0 High, 14 Medium (11 fixed, 3 proposals), 26 Low (11 fixed, 15 open).
+Count: 0 Critical, 0 High, 14 Medium (12 fixed, 2 proposals), 26 Low (11 fixed, 15 open).
 
 Found by the review of the fixes themselves and fixed in the same change: an emptied to-do list stayed on the row; an older decision card's options could stand under a newer question; a session with events too large to read was downloaded again on every read; a long stream line closed the stream; an address Java can't take apart showed no site; turning the waiting alerts off brought swiped alerts back.
 

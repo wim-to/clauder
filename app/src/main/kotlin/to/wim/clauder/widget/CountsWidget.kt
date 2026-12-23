@@ -59,10 +59,13 @@ class CountsWidget : GlanceAppWidget() {
         val app = context.applicationContext as ClauderApp
         val firstRemote = app.claudeAiLogin.snapshot.first()
         val firstConnected = app.claudeAiLogin.isConnected.first()
+        val firstMuted = app.store.muted.first()
         provideContent {
             val remote by app.claudeAiLogin.snapshot.collectAsState(firstRemote)
             val connected by app.claudeAiLogin.isConnected.collectAsState(firstConnected)
-            val layout = SessionsLayout.layout(RemoteThreads.rows(remote))
+            val muted by app.store.muted.collectAsState(firstMuted)
+            // Counts leave muted sessions out, as the badge, the tile and the summary notification do.
+            val layout = SessionsLayout.layout(RemoteThreads.rows(remote).filter { it.key !in muted })
             GlanceTheme { Content(connected, layout) }
         }
     }
