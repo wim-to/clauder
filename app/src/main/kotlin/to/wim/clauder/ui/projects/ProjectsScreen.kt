@@ -166,6 +166,7 @@ fun ProjectsScreen(
 private fun ProjectRow(project: ProjectOverview.Project, repo: GitHubIssues.Repo?, now: Long, onClick: () -> Unit) {
     val waiting = project.waiting.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_waiting, it, it) }
     val rest = listOfNotNull(
+        project.review.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_review, it, it) },
         project.working.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.chip_working, it, it) },
         pluralStringResource(R.plurals.project_open_threads, project.open, project.open),
     ).joinToString(" · ")
@@ -205,7 +206,7 @@ private fun ProjectRow(project: ProjectOverview.Project, repo: GitHubIssues.Repo
                     line,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

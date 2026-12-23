@@ -300,7 +300,7 @@ push service.
   asks (or the step it is on and "Step x of y") and "project · time". `widget/CountsWidget` is a
   slim status widget (4×1, down to 2×1, `SizeMode.Responsive`): one group of tiles side by side,
   for Waiting on you (needs you, so on the accent's container), Working and Ready for review, each
-  with its ring, its number in the serif face and its words when there is room. `tasks/CountsBar` works out which counts fit the width and which get their words. A
+  with its ring, its number in the serif face and its words when there is room. Muted sessions are left out of its numbers. `tasks/CountsBar` works out which counts fit the width and which get their words. A
   tile opens Sessions. The colours come from the wallpaper (`widget/WidgetColors`,
   `res/values/colors.xml`), not from the app's theme or its Dynamic color setting. A status ring is
   one white picture per colour role (`tasks/RingTone`, `widget/RingBitmap.layer`) that the launcher

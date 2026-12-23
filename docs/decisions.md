@@ -2,6 +2,17 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-23: "Waiting on you" means the same everywhere
+
+Audit finding CL-53. "Waiting on you" is the Sessions screen's section (Needs you, Needs input),
+never Ready for review, which is counted on its own.
+- The Projects list counted Ready for review as waiting on you. It now shows "1 waiting on you ·
+  1 ready for review · …" and its counts line may take two lines.
+- Numbers that call for attention leave muted sessions out: the badge, the tile, the summary
+  notification and now also the counts widget. Lists (Sessions, a project's page, the sessions
+  widget, the Projects rows that lead to them) keep showing muted ones, with their mark.
+- Projects with something waiting or ready for review still come first.
+
 ## 2026-12-23: Third audit: Resolved needs an unlocked phone, links name their site, a tunnel doesn't end live following
 
 From the third full audit (`docs/audit/report.md`).
