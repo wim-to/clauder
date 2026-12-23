@@ -20,7 +20,7 @@ class ResolveReceiver : BroadcastReceiver() {
             // work goes on in the app's scope when it does.
             val work = launch {
                 // Unreachable: bring the notification back, so the button can be tried again.
-                if (!app.resolveThread(key)) app.redrawNotifications()
+                if (!app.resolveThread(key)) app.restoreNotification(key)
             }
             try {
                 withTimeoutOrNull(RECEIVER_LIMIT_MS) { work.join() }

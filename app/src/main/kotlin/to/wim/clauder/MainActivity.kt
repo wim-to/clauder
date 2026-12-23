@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.launch
 import to.wim.clauder.settings.Settings
 import to.wim.clauder.shortcuts.AppLaunch
 import to.wim.clauder.shortcuts.AppShortcuts
@@ -40,7 +41,10 @@ class MainActivity : ComponentActivity() {
             NotificationAsk.onStart(Build.VERSION.SDK_INT, TaskNotifier.canNotify(this), savedInstanceState == null)
         setContent {
             // Android's own notification popup; the answer shows up through the next resume.
-            val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+            val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+                // What waits right now shows at once, not only after its next change.
+                if (ok) app.scope.launch { app.redrawNotifications() }
+            }
             LaunchedEffect(Unit) {
                 if (askForNotifications) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
             }

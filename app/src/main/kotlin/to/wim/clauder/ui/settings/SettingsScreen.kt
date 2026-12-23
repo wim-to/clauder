@@ -93,7 +93,8 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
     val promoted = remember(resumes, checks) { canPromote(context) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         checks++
-        if (!ok) context.startActivity(appNotificationSettings(context))
+        // What waits right now shows at once, not only after its next change.
+        if (ok) scope.launch { app.redrawNotifications() } else context.startActivity(appNotificationSettings(context))
     }
 
     SettingsSection(stringResource(R.string.section_notifications)) {

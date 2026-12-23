@@ -59,7 +59,10 @@ fun <T> ConnectedChoice(
         // and Material's 24dp padding, so words broke mid-word ("Syst-em"). There the buttons get less
         // padding and the chosen one shows only its fill, no check.
         val gaps = ButtonGroupDefaults.ConnectedSpaceBetween * (options.size - 1)
-        val narrow = fill && (maxWidth - gaps) / options.size < NarrowButtonWidth * LocalDensity.current.fontScale
+        val each = (maxWidth - gaps) / options.size
+        val fontScale = LocalDensity.current.fontScale
+        val narrow = fill && each < NarrowButtonWidth * fontScale
+        val snug = fill && each < SnugButtonWidth * fontScale
         Row(
             Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -76,7 +79,12 @@ fun <T> ConnectedChoice(
                     enabled = enabled,
                     colors = connectedChoiceColors(),
                     shapes = connectedShapes(index, options.size),
-                    contentPadding = if (narrow) PaddingValues(horizontal = 8.dp) else ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+                    contentPadding =
+                        when {
+                            narrow -> PaddingValues(horizontal = 8.dp)
+                            snug -> PaddingValues(horizontal = 12.dp)
+                            else -> ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
+                        },
                 ) {
                     val painter = icon?.invoke(option) ?: if (chosen && !iconOnly && !narrow) painterResource(R.drawable.ic_check) else null
                     if (painter != null) {
@@ -95,6 +103,9 @@ fun <T> ConnectedChoice(
 
 /** Below this width per button (at normal text size) the check and full padding no longer fit beside a word. */
 private val NarrowButtonWidth = 112.dp
+
+/** Below this width per button a longer word ("Systeem") only fits beside the check with 12dp side padding. */
+private val SnugButtonWidth = 132.dp
 
 /** The outer ends round, the inner ends small, as the connected group's shapes do. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

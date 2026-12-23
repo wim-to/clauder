@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
@@ -112,7 +113,7 @@ fun TasksScreen(
     val refreshing by ClaudeAiRefresh.running.collectAsState()
 
     SheetScaffold(
-        title = { Text(stringResource(R.string.tasks_title)) },
+        title = { Text(stringResource(R.string.tasks_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = modifier,
         contentWindowInsets = contentWindowInsets,
         snackbarHost = { SnackbarHost(snackbar) },

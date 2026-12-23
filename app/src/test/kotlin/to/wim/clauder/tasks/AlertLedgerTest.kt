@@ -105,6 +105,19 @@ class AlertLedgerTest {
     }
 
     @Test
+    fun `a thread resolved on the phone alerts again when it waits again soon after`() {
+        // The board only holds working and waiting rows, so a resolved one is never passed to decide:
+        // its row just leaves.
+        val (_, alerted) = AlertLedger.decide(null, review, null, 0)
+        val resolved = AlertLedger.left(alerted, SessionState.Done)
+        assertTrue(AlertLedger.decide(null, review, resolved, 10 * minute).first)
+        // Gone from claude.ai's list altogether counts the same; one that only went idle does not.
+        assertTrue(AlertLedger.decide(null, review, AlertLedger.left(alerted, null), 10 * minute).first)
+        assertFalse(AlertLedger.decide(null, review, AlertLedger.left(alerted, SessionState.Idle), 10 * minute).first)
+        assertNull(AlertLedger.left(null, SessionState.Done))
+    }
+
+    @Test
     fun `a thread that waits again hours later alerts again`() {
         val result = sounds(review to 0, working to AlertLedger.RENOTIFY_MS, review to AlertLedger.RENOTIFY_MS + minute)
         assertEquals(listOf(true, false, true), result)

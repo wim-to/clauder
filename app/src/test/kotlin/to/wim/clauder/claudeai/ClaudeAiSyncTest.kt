@@ -33,6 +33,19 @@ class ClaudeAiSyncTest {
     fun reset() = ClaudeAiSync.clear()
 
     @Test
+    fun `a read that breaks counts as failed and leaves the next one unharmed`() = runBlocking {
+        val broken = object : ClaudeAiCalls {
+            override var organization: String? = null
+            override suspend fun get(path: String): CallResult = throw IllegalStateException("boom")
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+        }
+        assertNull(ClaudeAiSync.refresh(broken, org, now, minGapMillis = 0))
+        assertEquals(1, ClaudeAiSync.failedReads)
+        assertNotNull(ClaudeAiSync.refresh(working, org, now + 1, minGapMillis = 0))
+        assertEquals(0, ClaudeAiSync.failedReads)
+    }
+
+    @Test
     fun `a sign-in claude_ai refuses is reported`() = runBlocking {
         var refused = 0
         assertNull(ClaudeAiSync.read(signedOut, org, now, onSignInRefused = { refused++ }))

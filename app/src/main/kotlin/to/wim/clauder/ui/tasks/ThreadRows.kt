@@ -435,7 +435,7 @@ internal fun InfoTag(tag: Tag, modifier: Modifier = Modifier) {
             Icon(painterResource(it), contentDescription = null, tint = tag.content, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(4.dp))
         }
-        Text(tag.text, style = MaterialTheme.typography.labelMedium, color = tag.content, maxLines = 1)
+        Text(tag.text, style = MaterialTheme.typography.labelMedium, color = tag.content, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 

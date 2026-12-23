@@ -55,13 +55,32 @@ data class RemoteSession(
             decisionOptions = other.decisionOptions, decisionRecommended = other.decisionRecommended,
         )
 
-    /** This session with what [progress] read from its events, marked as read at [lastEventAt]. */
-    fun withProgress(progress: RemoteSessions.Progress): RemoteSession = copy(
-        steps = progress.steps, stepsTitle = progress.title, todos = progress.todos, progressMark = lastEventAt,
-        question = progress.question, reply = progress.reply, link = progress.link, linkTitle = progress.linkTitle,
-        model = progress.model, rateLimitUntil = progress.rateLimitUntil, prRef = progress.prRef,
-        decisionOptions = progress.decisionOptions, decisionRecommended = progress.decisionRecommended,
-    )
+    /**
+     * This session with what [progress] read from its events, marked as read at [lastEventAt].
+     * Only the newest events are read ([ClaudeAiSync.EVENTS_LIMIT]), so what they no longer hold
+     * (a checklist from before a long run of tool calls, the question, the reply with its page, the
+     * pull request) stays as it was read earlier. The rate limit is the latest event's verdict.
+     */
+    fun withProgress(progress: RemoteSessions.Progress): RemoteSession {
+        val checklist = progress.title != null || progress.steps.isNotEmpty()
+        val replied = progress.reply != null || progress.link != null
+        val asked = progress.question != null
+        return copy(
+            steps = if (checklist) progress.steps else steps,
+            stepsTitle = if (checklist) progress.title else stepsTitle,
+            todos = if (progress.todosSeen || progress.todos.isNotEmpty()) progress.todos else todos,
+            progressMark = lastEventAt,
+            question = if (asked) progress.question else question,
+            reply = if (replied) progress.reply else reply,
+            link = if (replied) progress.link else link,
+            linkTitle = if (replied) progress.linkTitle else linkTitle,
+            model = progress.model ?: model,
+            rateLimitUntil = progress.rateLimitUntil,
+            prRef = progress.prRef ?: prRef,
+            decisionOptions = if (asked) progress.decisionOptions else decisionOptions,
+            decisionRecommended = if (asked) progress.decisionRecommended else decisionRecommended,
+        )
+    }
 
     /** True while the latest rate limit event still holds the session at [nowMillis]. */
     fun rateLimited(nowMillis: Long): Boolean = (rateLimitUntil ?: 0) > nowMillis
@@ -149,6 +168,8 @@ object RemoteSessions {
         val prRef: String? = null,
         val decisionOptions: List<DecisionOption> = emptyList(),
         val decisionRecommended: Int? = null,
+        /** True when the events held a to-do list, also an emptied one. */
+        val todosSeen: Boolean = false,
     )
 
     /**
@@ -201,9 +222,18 @@ object RemoteSessions {
         return Progress(
             parsed?.first, parsed?.second.orEmpty(), todos?.let(::parseTodos).orEmpty(),
             question, reply, link?.first, link?.second, model, rateLimitUntil, (watched ?: linked)?.key,
-            options, recommended,
+            options, recommended, todosSeen = todos != null,
         )
     }
+
+    /** True unless both questions are known and differ. They are cut to different lengths, so their starts are compared. */
+    fun sameQuestion(threads: String?, sessions: String?): Boolean {
+        val a = threads?.trim()?.trimEnd('…')?.take(SAME_QUESTION_CHARS)?.trim() ?: return true
+        val b = sessions?.trim()?.trimEnd('…')?.take(SAME_QUESTION_CHARS)?.trim() ?: return true
+        return a.startsWith(b, ignoreCase = true) || b.startsWith(a, ignoreCase = true)
+    }
+
+    private const val SAME_QUESTION_CHARS = 40
 
     /** A decision card's options: each one's `label` and `consequence`. Options without a label
      * are left out. */

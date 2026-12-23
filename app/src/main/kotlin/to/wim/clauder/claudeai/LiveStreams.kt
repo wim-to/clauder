@@ -48,14 +48,19 @@ object LiveStreams {
     val SESSION_EVENTS = setOf("session_update")
 
     /** The streams worth listening on for the [followed] rows, at most [MAX_STREAMS]. */
-    fun paths(followed: List<TaskList>): List<String> = followed.mapNotNull { row ->
+    fun paths(followed: List<TaskList>): List<String> = wanted(followed).take(MAX_STREAMS)
+
+    /** True when [paths] holds a stream for every [followed] row; false when some rows have to be read instead. */
+    fun covers(followed: List<TaskList>): Boolean = wanted(followed).size <= MAX_STREAMS
+
+    private fun wanted(followed: List<TaskList>): List<String> = followed.mapNotNull { row ->
         val session = RemoteThreads.sessionIdOf(row.key)
         when {
             session != null -> ClaudeAi.Paths.sessionEventStream(session)
             row.projectId != null -> ClaudeAi.Paths.channelStream(row.projectId)
             else -> null
         }
-    }.distinct().take(MAX_STREAMS)
+    }.distinct()
 
     /** The events that start a read on the stream at [path]. */
     fun eventsFor(path: String): Set<String> = if (path.startsWith("v1/code/sessions/")) SESSION_EVENTS else PROJECT_EVENTS
@@ -82,48 +87,70 @@ object LiveStreams {
     fun backoff(failures: Int): Long =
         (FIRST_BACKOFF_MS shl (failures - 1).coerceIn(0, 10)).coerceAtMost(MAX_BACKOFF_MS)
 
-    /** How long to wait for an event before reading claude.ai anyway. */
+    /** A stream that stayed open this long counts as working: the next drop starts the pauses anew. */
+    const val STABLE_MS = 30_000L
+
+    /** One that brought an event counts as working sooner, but not one that sends an event and closes at once. */
+    const val STABLE_WITH_EVENT_MS = 5_000L
+
+    /** How long to wait for an event before reading claude.ai anyway. [connected]: every followed row has an open stream. */
     fun readEvery(connected: Boolean): Long = if (connected) RECONCILE_MS else LiveFollow.POLL_MS
 }
 
 /**
  * Keeps one stream open per path given to [follow], each opened again after [LiveStreams.backoff]
  * when it drops, and tells [awaitChange] when one of them brings an event in [LiveStreams.eventsFor].
+ * [pause] waits between two attempts (tests shorten it).
  */
-class LiveListener(private val calls: ClaudeAiCalls, private val scope: CoroutineScope) {
+class LiveListener(
+    private val calls: ClaudeAiCalls,
+    private val scope: CoroutineScope,
+    private val pause: suspend (Long) -> Unit = { delay(it) },
+) {
     private val changes = Channel<Unit>(Channel.CONFLATED)
     private val jobs = mutableMapOf<String, Job>()
     private val open = ConcurrentHashMap.newKeySet<String>()
 
-    /** True while at least one stream is open. */
-    val connected: Boolean get() = open.isNotEmpty()
+    /** True while every stream asked for is open. One that claude.ai refuses or that dropped leaves
+     * its rows without events, so they are read every [LiveFollow.POLL_MS] meanwhile. */
+    val connected: Boolean get() = jobs.isNotEmpty() && open.containsAll(jobs.keys)
 
     /** Listens on exactly [paths]: opens the new ones, closes those no longer given. */
     fun follow(paths: List<String>) {
-        (jobs.keys - paths.toSet()).forEach { path ->
-            jobs.remove(path)?.cancel()
-            open.remove(path)
-        }
+        (jobs.keys - paths.toSet()).forEach { path -> jobs.remove(path)?.cancel() }
         paths.filter { it !in jobs }.forEach { path -> jobs[path] = scope.launch { keep(path) } }
     }
 
     private suspend fun keep(path: String) {
         val wanted = LiveStreams.eventsFor(path)
         var failures = 0
-        while (currentCoroutineContext().isActive) {
-            calls.listen(
-                path,
-                onOpen = {
-                    open += path
-                    // Opened again after a drop: read now, something may have changed meanwhile.
-                    if (failures > 0) changes.trySend(Unit)
-                    failures = 0
-                },
-                onEvent = { name -> if (name in wanted) changes.trySend(Unit) },
-            )
+        try {
+            while (currentCoroutineContext().isActive) {
+                var openedAt = 0L
+                var events = false
+                calls.listen(
+                    path,
+                    onOpen = {
+                        open += path
+                        openedAt = System.nanoTime()
+                        // Opened again after a drop: read now, something may have changed meanwhile.
+                        if (failures > 0) changes.trySend(Unit)
+                    },
+                    onEvent = { name ->
+                        events = true
+                        if (name in wanted) changes.trySend(Unit)
+                    },
+                )
+                open -= path
+                // One that closes as soon as it opens keeps its growing pause: opening it again
+                // every two seconds would start a full read each time.
+                val openMillis = if (openedAt == 0L) 0 else (System.nanoTime() - openedAt) / 1_000_000
+                val stable = openMillis >= LiveStreams.STABLE_MS || (events && openMillis >= LiveStreams.STABLE_WITH_EVENT_MS)
+                failures = if (stable) 1 else failures + 1
+                pause(LiveStreams.backoff(failures))
+            }
+        } finally {
             open -= path
-            failures++
-            delay(LiveStreams.backoff(failures))
         }
     }
 

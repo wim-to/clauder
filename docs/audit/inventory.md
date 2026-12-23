@@ -34,3 +34,6 @@ All ids are `URLEncoder`-encoded before they enter a path.
 
 ## Env vars / secrets
 None read by the app. Build: `keystore.properties` (release signing, written by the release workflow), `-PappVersionName/-PappVersionCode`. CI: the four `ANDROID_KEY*` secrets.
+
+## Third audit, 2026-12-23
+Unchanged since the second audit except: `claudeai/BoundedText.kt` (new, caps what is read from claude.ai), `scripts/tests/test_workflows.py` (new, checks on the workflow files). Screens: Sessions, Projects, a project's page (Threads, Library, PRs), a thread's page, Settings, the claude.ai sign-in page (WebView). Other surfaces: two Glance widgets, a Quick Settings tile, notifications with Mute and Resolved buttons, pinned shortcuts. Outbound: claude.ai only (HTTPS, redirects off). Untrusted input: everything claude.ai answers (titles, replies, links, decision cards, event streams), the WebView's page, notification button intents (not exported), `clauder://` launch intents from shortcuts, pull requests to the workflows.

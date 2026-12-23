@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-23_
 
 Clauder shows the task lists of your own Claude Code sessions. It talks only to claude.ai, and
 only after you sign in to claude.ai in Settings. It has no server of its own.
@@ -40,11 +40,12 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   first asks claude.ai which thread that session belongs to; a Code session outside any project is
   archived on claude.ai (its id, nothing else), the same as Archive in the Claude app. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
   messages, a project's pull request list, one thread's outputs, your sessions, one session's
-  events, claude.ai's lookup of one public Clauder pull request, your notifications and their count
+  events, claude.ai's lookup of one public Clauder pull request
   and a few seconds of the live thread and session updates.
   The test report on screen holds only HTTP codes, field names, counts, status values, times,
-  model names, yes or no for what Clauder could read, organization capabilities and claude.ai's
-  own error text, no names or message text. The sign-in is a full login to your claude.ai account; it is sent
+  model names, the names of the tools a session called (which include the names of the connectors
+  you set up), yes or no for what Clauder could read, organization capabilities and claude.ai's
+  own error text, no titles or message text. The sign-in is a full login to your claude.ai account; it is sent
   only to claude.ai, never to anyone else. The organization id stays on this phone, next to the
   sign-in, and is not backed up. These are private claude.ai endpoints
   that Anthropic does not offer for other apps.
@@ -52,7 +53,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 
 ## Permissions
 
-- **Internet:** to reach claude.ai, after you sign in there.
+- **Internet:** to reach claude.ai, after you sign in there. The sign-in page is claude.ai's own
+  and loads what claude.ai puts on it (such as Google's sign-in).
 - **Notifications** and **Live Updates:** to show each session's progress.
 - **Foreground service (data sync):** while signed in to claude.ai and a session is working or
   waiting for you, Clauder listens on claude.ai's live update streams for those projects and

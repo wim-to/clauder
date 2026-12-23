@@ -101,20 +101,25 @@ object TaskNotifier {
      * Shows what [list] changed, and keeps the summary up to date in summary mode. [board] is every
      * session the phone knows, [list] included.
      */
-    fun apply(context: Context, list: TaskList, board: List<TaskList>, muted: Set<String>, prefs: NotifyPrefs, alert: Boolean = true) {
+    fun apply(context: Context, list: TaskList, board: List<TaskList>, muted: Set<String>, prefs: NotifyPrefs, alert: Boolean = true, restore: Boolean = false) {
         val now = System.currentTimeMillis()
-        if (NotificationPlan.individual(list, muted, prefs, now)) show(context, list, alert, prefs) else cancel(context, list.key)
+        if (NotificationPlan.individual(list, muted, prefs, now)) show(context, list, alert, prefs, restore) else cancel(context, list.key)
         showSummary(context, board, muted, prefs.summary, now)
     }
 
-    /** Redraws every notification after a notification setting changed, without alerting again. */
-    fun applyAll(context: Context, board: List<TaskList>, muted: Set<String>, prefs: NotifyPrefs) {
+    /** Redraws every notification after a notification setting changed, without alerting again.
+     * [restore]: alerts the person swiped away come back too (see [NotificationPlan.restores]). */
+    fun applyAll(context: Context, board: List<TaskList>, muted: Set<String>, prefs: NotifyPrefs, restore: Boolean) {
         val now = System.currentTimeMillis()
         board.forEach {
-            if (NotificationPlan.individual(it, muted, prefs, now)) show(context, it, alert = false, prefs = prefs) else cancel(context, it.key)
+            if (NotificationPlan.individual(it, muted, prefs, now)) show(context, it, alert = false, prefs = prefs, restore = restore) else cancel(context, it.key)
         }
         showSummary(context, board, muted, prefs.summary, now)
     }
+
+    /** Brings the one notification for all sessions up to date with [board], or takes it away. */
+    fun summary(context: Context, board: List<TaskList>, muted: Set<String>, prefs: NotifyPrefs) =
+        showSummary(context, board, muted, prefs.summary, System.currentTimeMillis())
 
     /** One ongoing notification for everything that is working or waiting. It never alerts: the
      * sessions that wait for you are posted on their own, on their status's channel. */
@@ -160,7 +165,8 @@ object TaskNotifier {
             // also what a watch shows when the Live Update is opened there.
             notification.setStyle(style)
                 .setContentText(if (summary.active.size == 1) lines.first() else summary.names.joinToString(" · "))
-                .setSubText(context.resources.getQuantityString(R.plurals.step_counts, summary.total, summary.done, summary.total))
+            // Sessions without steps have nothing to count.
+            if (summary.total > 0) notification.setSubText(context.resources.getQuantityString(R.plurals.step_counts, summary.total, summary.done, summary.total))
         }
         try {
             manager.notify(SUMMARY_ID, notification.build())
@@ -360,7 +366,7 @@ object TaskNotifier {
         NotificationManagerCompat.from(context).cancel(chatId(projectId))
     }
 
-    fun show(context: Context, list: TaskList, alert: Boolean = true, prefs: NotifyPrefs = NotifyPrefs()) {
+    fun show(context: Context, list: TaskList, alert: Boolean = true, prefs: NotifyPrefs = NotifyPrefs(), restore: Boolean = false) {
         val manager = NotificationManagerCompat.from(context)
         val update = LiveUpdate.from(list, summaryMode = prefs.summary)
         if (update == null) {
@@ -370,7 +376,7 @@ object TaskNotifier {
         }
         if (!canNotify(context)) return
         // A plain alert the person swiped away stays away until there is something new to say.
-        if (!alert && update.plain && !isShowing(context, idFor(list.key))) return
+        if (!NotificationPlan.posts(alert, update.plain, showing = !update.plain || isShowing(context, idFor(list.key)), restore = restore)) return
         try {
             manager.notify(idFor(list.key), build(context, update, list.key, alert, NotificationPlan.kind(update.status, update.threadStatus, prefs), StatusRing.of(list)))
             refreshBundles(context)
@@ -510,7 +516,12 @@ object TaskNotifier {
                 Intent(context, ResolveReceiver::class.java).putExtra(ResolveReceiver.EXTRA_KEY, key),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            builder.addAction(R.drawable.ic_check_circle, context.getString(R.string.action_resolve), resolve)
+            // It changes the thread on claude.ai, so a locked phone asks to unlock first.
+            builder.addAction(
+                NotificationCompat.Action.Builder(R.drawable.ic_check_circle, context.getString(R.string.action_resolve), resolve)
+                    .setAuthenticationRequired(NotificationPlan.RESOLVE_NEEDS_UNLOCK)
+                    .build(),
+            )
             buttons++
         }
         val mute = PendingIntent.getBroadcast(
@@ -527,7 +538,8 @@ object TaskNotifier {
         }
         // Then the page Claude attached and its pull request, while there is room.
         update.linkUrl?.takeIf { buttons < MAX_BUTTONS }?.let { url ->
-            val title = update.linkTitle?.let { context.getString(R.string.action_open_named, it) } ?: context.getString(R.string.action_open_link)
+            // Outside claude.ai the button names the site, not the title Claude gave the page.
+            val title = (externalHost(url) ?: update.linkTitle)?.let { context.getString(R.string.action_open_named, it) } ?: context.getString(R.string.action_open_link)
             builder.addAction(R.drawable.ic_open_in_new, title, linkIntent(context, id * 31 + 1, url))
             buttons++
         }

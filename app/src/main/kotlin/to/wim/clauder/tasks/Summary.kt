@@ -90,12 +90,27 @@ data class NotifyPrefs(val summary: Boolean = false, val waitingAlerts: Boolean 
 
 /** Which notifications to show: one per session, or one summary plus the sessions that need you. */
 object NotificationPlan {
+    /** True when a change of the notification settings makes alerts due that the person swiped
+     * away: the waiting alerts were turned on, or the summary was left. Any other change leaves
+     * a swiped alert away. */
+    fun restores(before: NotifyPrefs, after: NotifyPrefs): Boolean =
+        (!before.waitingAlerts && after.waitingAlerts) || (before.summary && !after.summary)
+
     /** True when [list] gets a notification of its own. In summary mode only a session waiting for
      * you does, so it can alert, and only while those alerts are on; the rest is in the summary. */
     fun individual(list: TaskList, muted: Set<String>, prefs: NotifyPrefs, nowMillis: Long): Boolean {
         if (list.key in muted) return false
         return !prefs.summary || (prefs.waitingAlerts && list.state == SessionState.Waiting)
     }
+
+    /**
+     * Whether a session's notification is posted now. A plain alert ([plain]) that is no longer
+     * [showing] was swiped away and stays away on a silent redraw, until there is something new to
+     * say ([alert]). [restore] puts it back anyway: the app took it away itself (a Resolved that
+     * failed, a mute that was lifted) or the person changed a notification setting.
+     */
+    fun posts(alert: Boolean, plain: Boolean, showing: Boolean, restore: Boolean): Boolean =
+        alert || restore || !plain || showing
 
     /**
      * The notification channel of each claude.ai status: every status that gets a notification has
@@ -112,6 +127,9 @@ object NotificationPlan {
         ThreadStatus.Working -> "working"
         else -> SUMMARY_CHANNEL
     }
+
+    /** Resolved on a notification changes the thread on claude.ai: never from a locked phone. */
+    const val RESOLVE_NEEDS_UNLOCK = true
 
     /** The statuses with a channel of their own, in the Sessions screen's order. */
     val CHANNEL_STATUSES = listOf(ThreadStatus.NeedsYou, ThreadStatus.NeedsInput, ThreadStatus.ReadyForReview, ThreadStatus.Working)

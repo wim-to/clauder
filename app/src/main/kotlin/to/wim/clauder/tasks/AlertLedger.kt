@@ -65,6 +65,16 @@ object AlertLedger {
     }
 
     /**
+     * What to remember of [mark] once its row left the board (the working and waiting sessions),
+     * with the [state] it has now, or null when claude.ai no longer lists it. Resolved, archived or
+     * gone: the next wait is a new one and alerts. Idle: it only stopped working.
+     */
+    fun left(mark: AlertMark?, state: SessionState?): AlertMark? = when (state) {
+        null, SessionState.Done, SessionState.Ended -> if (mark == null) null else AlertMark()
+        else -> mark?.copy(workingSince = null)
+    }
+
+    /**
      * True when [next] is a project thread with a result to review (Ready for review) that has a
      * reply [previous] didn't: claude.ai's `last_reply_at` moved. Such a reply goes on the quiet
      * "Updates" channel again, also when it was swiped away, while the "Waiting on you" sound keeps

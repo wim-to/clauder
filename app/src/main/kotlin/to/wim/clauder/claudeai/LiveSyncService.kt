@@ -75,7 +75,7 @@ class LiveSyncService : Service() {
                 this,
             ).also { listener = it }
             live.follow(LiveStreams.paths(followed))
-            val changed = live.awaitChange(LiveStreams.readEvery(live.connected))
+            val changed = live.awaitChange(LiveStreams.readEvery(live.connected && LiveStreams.covers(followed)))
             val floor = if (changed) LiveStreams.MIN_GAP_MS else 0L
             val elapsed = System.currentTimeMillis() - now
             if (elapsed < floor) delay(floor - elapsed)
