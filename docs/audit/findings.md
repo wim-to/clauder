@@ -141,14 +141,14 @@ Real behaviour of claude.ai (cookie lifetime, rotation, overwrite semantics of f
 | CL-60 | Supply chain | Gradle does not verify dependency checksums | Low | CONFIRMED | gradle/ | OPEN |
 | CL-61 | Screens | Turning the phone reloads the sign-in page and loses the Test report | Low | CONFIRMED (code path) | ui/claudeai/ClaudeAiLoginScreen.kt | OPEN |
 | CL-62 | Accessibility | A stop with an error is shown by colour only | Low | CONFIRMED (code path) | ui/tasks/ThreadRows.kt | OPEN |
-| CL-63 | Architecture | Unused code with its tests (SegmentBar, parts of SessionBoard, LiveFollow.shouldFollow) | Low | CONFIRMED | ui/, tasks/, claudeai/ | OPEN (removing tests needs the owner) |
+| CL-63 | Architecture | Unused code with its tests (SegmentBar, parts of SessionBoard, LiveFollow.shouldFollow) | Low | CONFIRMED | ui/, tasks/, claudeai/ | FIXED (follow-up pull request; `LiveFollow.shouldFollow` stays, its tests check what is followed) |
 | CL-64 | Architecture | CallResult and ClaudeAiCalls live in Probe.kt; rows are sorted on the main thread; the snapshot is rewritten on every read | Low | CONFIRMED | claudeai/Probe.kt, RemoteThreads.kt | OPEN |
 | CL-65 | Functional | Resolving several threads stops halfway when the screen is closed | Low | CONFIRMED (code path) | ui/tasks/RowActionsUi.kt | OPEN |
 | CL-66 | Docs | Three code comments call a choice "for all Android apps", against CLAUDE.md's "Decisions stay in this repository" | Low | CONFIRMED | ui/theme/RefreshBox.kt:14, Theme.kt:36, ConnectedChoice.kt:34 | OPEN |
 | CL-67 | Functional | Underscores in names are removed with the markdown | Low | CONFIRMED (code path) | claudeai/ProjectChat.kt | OPEN |
 | CL-68 | Visual | Projects list: the counts line is cut; idle rows start 8dp further left; "open in Claude" is a plain icon beside a round button; wide tablets leave title and tabs unanchored | Low | CONFIRMED (pictures) | ui/projects/ProjectsScreen.kt, ui/tasks/ThreadRows.kt | OPEN |
 
-Count: 0 Critical, 0 High, 14 Medium (12 fixed, 2 proposals), 26 Low (11 fixed, 15 open).
+Count: 0 Critical, 0 High, 14 Medium (12 fixed, 2 proposals), 26 Low (12 fixed, 14 open).
 
 Found by the review of the fixes themselves and fixed in the same change: an emptied to-do list stayed on the row; an older decision card's options could stand under a newer question; a session with events too large to read was downloaded again on every read; a long stream line closed the stream; an address Java can't take apart showed no site; turning the waiting alerts off brought swiped alerts back.
 
