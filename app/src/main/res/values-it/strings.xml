@@ -163,6 +163,8 @@
     <string name="project_threads_empty">Nessun thread da mostrare</string>
     <string name="diagnostics_title">Test di connessione</string>
     <string name="battery_row_summary">Permette a Clauder di seguire le sessioni dal vivo ad app chiusa</string>
+    <string name="start_with_phone">Avvia con il telefono</string>
+    <string name="start_with_phone_summary">Le notifiche continuano dopo un riavvio o un aggiornamento, senza aprire Clauder</string>
     <plurals name="project_open_threads">
         <item quantity="one">%d thread aperto</item>
         <item quantity="other">%d thread aperti</item>

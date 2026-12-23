@@ -154,6 +154,8 @@
     <string name="project_threads_empty">Geen threads om te tonen</string>
     <string name="diagnostics_title">Verbindingstest</string>
     <string name="battery_row_summary">Zo volgt Clauder sessies live, ook als de app dicht is</string>
+    <string name="start_with_phone">Starten met de telefoon</string>
+    <string name="start_with_phone_summary">Meldingen blijven komen na een herstart of een update, zonder Clauder te openen</string>
     <plurals name="project_open_threads">
         <item quantity="one">%d open thread</item>
         <item quantity="other">%d open threads</item>

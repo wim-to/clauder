@@ -6,7 +6,7 @@ Full audit of Clauder, 2026-12-23 (the third; earlier ones on 2026-12-04 and 202
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
-| Medium | 14 | 12 | 2 (proposals) |
+| Medium | 14 | 13 | 1 (proposal) |
 | Low | 26 | 12 | 14 |
 
 The findings are CL-29 to CL-68 in `docs/audit/findings.md`, each with its status.
@@ -17,7 +17,7 @@ The fixes of the second audit held: a refused sign-in is noticed, accounts stay 
 
 # Proposals (not done, the owner decides)
 
-- **CL-52 (was CL-04): reads after a phone restart.** Needs one more Android permission (run at startup). Until then Clauder has to be opened once after a restart or an update.
+- **CL-52 (was CL-04): reads after a phone restart.** Done after the audit as an option: Settings → claude.ai → "Start with the phone" (off until turned on), with the Android permission it needs (run at startup).
 - **CL-48: pin the actions in the workflows to a commit** instead of a version tag, the release job first, and take the write permission from the emulator workflow if it isn't needed. Dependabot can keep the pins up to date.
 - **CL-53: one way of counting "waiting".** Done in a follow-up pull request (`docs/decisions.md`, 2026-12-23).
 - **CL-63: remove unused code.** Done in a follow-up pull request: the old Tasks screen layout and the segment bar, with the 13 tests that only tested them.

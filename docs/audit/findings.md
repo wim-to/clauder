@@ -130,7 +130,7 @@ Real behaviour of claude.ai (cookie lifetime, rotation, overwrite semantics of f
 | CL-49 | Security | No limit on the size of an answer or a stream line from claude.ai | Low | CONFIRMED (test) | claudeai/ClaudeAiClient.kt, BoundedText.kt | FIXED |
 | CL-50 | Docs | PRIVACY.md said the Test report holds notifications; it holds tool and connector names | Low | CONFIRMED | PRIVACY.md | FIXED |
 | CL-51 | Docs | PRIVACY.md did not say the sign-in page loads what claude.ai embeds | Low | CONFIRMED | PRIVACY.md | FIXED |
-| CL-52 | Sync | No reads or notifications after the phone restarts or the app updates, until Clauder is opened (CL-04 again) | Medium | CONFIRMED (code path) | claudeai/ClaudeAiJob.kt | OPEN, proposal |
+| CL-52 | Sync | No reads or notifications after the phone restarts or the app updates, until Clauder is opened (CL-04 again) | Medium | CONFIRMED (code path) | claudeai/ClaudeAiJob.kt | FIXED as an option (setting "Start with the phone", off by default; owner's choice 2026-12-23) |
 | CL-53 | Screens | "Waiting" is counted in three ways (badge, tile, widgets, Projects tab), muted threads in some and not in others | Medium | CONFIRMED (code path) | tasks/Summary.kt, widget/, tile/ | FIXED (follow-up pull request) |
 | CL-54 | Performance | The 15-minute job reads every project again each time (the 10-minute rule is shorter than the job's period) | Low | CONFIRMED (code path) | claudeai/ClaudeAiSync.kt | OPEN |
 | CL-55 | Performance | A refused stream is replaced by a read every 15 seconds without a growing pause | Low | CONFIRMED (code path) | claudeai/LiveSyncService.kt | OPEN |
