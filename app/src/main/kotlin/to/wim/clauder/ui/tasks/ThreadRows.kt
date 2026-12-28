@@ -133,6 +133,7 @@ internal fun ThreadList(
             Box(if (reduced) Modifier else Modifier.animateItem()) {
                 when (row) {
                     is OpenList.Row.AllDone -> AllDone(row.working)
+                    is OpenList.Row.Nothing -> NothingDelivered(row.view)
                     is OpenList.Row.Header -> PartHeader(
                         row,
                         selecting = ctx.selection.active,
@@ -194,16 +195,14 @@ private fun AllDone(working: Int) {
     }
 }
 
-/** A part's title and count: "Idle · 3" with Check off all, "Claude is working · 2", or one that a
- * tap folds and unfolds, such as "Pull requests · 5". */
+/** A part's title and count: "Idle · 3" with Check off all, "Claude is working · 2", or
+ * "Checked off · 5", which a tap folds and unfolds. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PartHeader(row: OpenList.Row.Header, selecting: Boolean, onToggle: () -> Unit, onCheckAll: () -> Unit) {
     val label = when (row.part) {
         OpenList.Part.Idle -> stringResource(R.string.status_idle)
         OpenList.Part.Working -> stringResource(R.string.part_working)
-        OpenList.Part.PullRequests -> stringResource(R.string.part_prs)
-        OpenList.Part.Library -> stringResource(R.string.part_library)
         OpenList.Part.Checked -> stringResource(R.string.part_checked)
         OpenList.Part.Open -> return
     }

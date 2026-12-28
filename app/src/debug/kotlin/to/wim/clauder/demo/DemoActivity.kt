@@ -17,6 +17,7 @@ import to.wim.clauder.claudeai.ProjectOverview
 import to.wim.clauder.tasks.CiState
 import to.wim.clauder.tasks.Decision
 import to.wim.clauder.tasks.DecisionOption
+import to.wim.clauder.tasks.OpenList
 import to.wim.clauder.tasks.OutputLink
 import to.wim.clauder.tasks.PrState
 import to.wim.clauder.tasks.ProjectLook
@@ -47,7 +48,9 @@ class DemoActivity : ComponentActivity() {
         setContent {
             AppTheme(darkTheme = isSystemInDarkTheme(), dynamicColor = false) {
                 var filter by rememberSaveable { mutableStateOf<String?>(null) }
+                var view by rememberSaveable { mutableStateOf(OpenList.View.Threads) }
                 BackHandler(enabled = filter != null) { filter = null }
+                BackHandler(enabled = view != OpenList.View.Threads) { view = OpenList.View.Threads }
                 TaskListContent(
                     lists = lists,
                     projects = Demo.projects,
@@ -56,6 +59,8 @@ class DemoActivity : ComponentActivity() {
                     newIssueButton = true,
                     filter = filter,
                     onFilter = { filter = it },
+                    view = view,
+                    onView = { view = it },
                     actions = ListActions(
                         outlives = scope,
                         resolve = { set(it, ThreadStatus.Resolved) },

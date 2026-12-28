@@ -207,8 +207,13 @@
     <string name="time_days">%d j</string>
     <string name="show_more">Afficher %d de plus</string>
     <string name="section_count">%1$s · %2$d</string>
-    <string name="part_library">Bibliothèque</string>
-    <string name="part_prs">Pull requests</string>
+    <string name="view_threads">Fils</string>
+    <string name="view_library">Bibliothèque</string>
+    <string name="view_prs_short">PRs</string>
+    <string name="library_empty">Rien de livré pour l’instant</string>
+    <string name="library_empty_body">Les fichiers, liens et artefacts des fils apparaissent ici.</string>
+    <string name="prs_empty">Aucune pull request pour l’instant</string>
+    <string name="view_prs">Pull requests</string>
     <string name="decision_recommended">Recommandé</string>
     <string name="action_answer_in_claude">Répondre dans Claude</string>
     <string name="widget_nothing">Rien ne vous attend</string>

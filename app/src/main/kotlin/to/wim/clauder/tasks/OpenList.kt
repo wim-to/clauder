@@ -4,8 +4,8 @@ import to.wim.clauder.claudeai.ProjectOverview
 
 /**
  * What the one screen shows: everything that is still open, most urgent first, then what Claude is
- * working on, the pull requests and the pages and files the threads delivered, and what was
- * checked off. Open is a thread that waits for the person, is ready for
+ * working on and what was checked off; or, picked in the toolbar, the pull requests or the pages
+ * and files the threads delivered. Open is a thread that waits for the person, is ready for
  * review, failed or went idle: the ones to check off or open. A working thread is not counted, as
  * there is nothing to do for it yet. Archived threads are left out.
  */
@@ -13,13 +13,11 @@ object OpenList {
     /** How many checked-off threads show before "Show N more". */
     const val CHECKED_PREVIEW = 5
 
-    /** How many pull requests, and how many pages and files, show before "Show N more". */
-    const val DELIVERED_PREVIEW = 3
+    /** What the toolbar at the bottom switches between, for all projects or the chosen one. */
+    enum class View { Threads, PullRequests, Library }
 
-    /** The parts of the list, top to bottom. The last three fold. */
-    enum class Part(val folds: Boolean = false) {
-        Open, Idle, Working, PullRequests(folds = true), Library(folds = true), Checked(folds = true),
-    }
+    /** The parts of the threads, top to bottom. The last one folds. */
+    enum class Part(val folds: Boolean = false) { Open, Idle, Working, Checked(folds = true) }
 
     /** Something to filter on: a claude.ai project, or the repository of plain Code sessions. */
     data class Group(
@@ -105,22 +103,27 @@ object OpenList {
         /** Thread [index] of the [count] that make one group of tiles. */
         data class Thread(val part: Part, val list: TaskList, val index: Int, val count: Int) : Row
 
-        /** Pull request [index] of the [count] that show. */
+        /** Nothing was delivered yet that [view] could show. */
+        data class Nothing(val view: View) : Row
+
+        /** Pull request [index] of [count]. */
         data class Pr(val item: ProjectLibrary.Pr, val index: Int, val count: Int) : Row
 
-        /** Page or file [index] of the [count] that show. */
+        /** Page or file [index] of [count]. */
         data class Output(val item: ProjectLibrary.Output, val index: Int, val count: Int) : Row
 
         /** "Show N more" under the first rows of [part]. */
         data class More(val part: Part, val hidden: Int) : Row
     }
 
-    /** Which parts are unfolded before anything is tapped: with a project chosen, what it delivered
-     * is part of what one came for; the whole list keeps to what is open. */
-    fun unfoldedAtFirst(filter: String?): Set<Part> =
-        if (filter == null) emptySet() else setOf(Part.PullRequests, Part.Library)
+    /** The rows of [view]. */
+    fun rows(view: View, content: Content, unfolded: Set<Part> = emptySet(), whole: Set<Part> = emptySet()): List<Row> = when (view) {
+        View.Threads -> rows(content, unfolded, whole)
+        View.PullRequests -> content.prs.mapIndexed { index, pr -> Row.Pr(pr, index, content.prs.size) }
+        View.Library -> content.outputs.mapIndexed { index, output -> Row.Output(output, index, content.outputs.size) }
+    }.ifEmpty { listOf(Row.Nothing(view)) }
 
-    /** The rows of [content]. A part that folds shows its rows only while it is in [unfolded], and
+    /** The threads of [content]. A part that folds shows its rows only while it is in [unfolded], and
      * only the first few of them unless it is in [whole]. */
     fun rows(content: Content, unfolded: Set<Part> = emptySet(), whole: Set<Part> = emptySet()): List<Row> = buildList {
         fun threads(part: Part, lists: List<TaskList>) =
@@ -135,21 +138,15 @@ object OpenList {
             add(Row.Header(Part.Working, content.working.size))
             threads(Part.Working, content.working)
         }
-        fun <T> folding(part: Part, all: List<T>, preview: Int, show: (List<T>) -> Unit) {
-            if (all.isEmpty()) return
-            add(Row.Header(part, all.size, part in unfolded))
-            if (part !in unfolded) return
-            val shown = if (part in whole) all else all.take(preview)
-            show(shown)
-            if (shown.size < all.size) add(Row.More(part, all.size - shown.size))
+        if (content.checked.isNotEmpty()) {
+            val open = Part.Checked in unfolded
+            add(Row.Header(Part.Checked, content.checked.size, open))
+            if (open) {
+                val shown = if (Part.Checked in whole) content.checked else content.checked.take(CHECKED_PREVIEW)
+                threads(Part.Checked, shown)
+                if (shown.size < content.checked.size) add(Row.More(Part.Checked, content.checked.size - shown.size))
+            }
         }
-        folding(Part.PullRequests, content.prs, DELIVERED_PREVIEW) { prs ->
-            prs.forEachIndexed { index, pr -> add(Row.Pr(pr, index, prs.size)) }
-        }
-        folding(Part.Library, content.outputs, DELIVERED_PREVIEW) { outputs ->
-            outputs.forEachIndexed { index, output -> add(Row.Output(output, index, outputs.size)) }
-        }
-        folding(Part.Checked, content.checked, CHECKED_PREVIEW) { threads(Part.Checked, it) }
     }
 
     /** The threads [rows] show, in order: what Select all picks. */
@@ -158,6 +155,7 @@ object OpenList {
     /** A stable key per row, for lazy lists. */
     fun key(row: Row): String = when (row) {
         is Row.AllDone -> "all-done"
+        is Row.Nothing -> "nothing:${row.view}"
         is Row.Header -> "header:${row.part}"
         is Row.Thread -> row.list.key
         is Row.Pr -> "pr:${row.item.pr.url}"

@@ -207,8 +207,13 @@
     <string name="time_days">%d g</string>
     <string name="show_more">Mostra altri %d</string>
     <string name="section_count">%1$s · %2$d</string>
-    <string name="part_library">Libreria</string>
-    <string name="part_prs">Pull request</string>
+    <string name="view_threads">Thread</string>
+    <string name="view_library">Libreria</string>
+    <string name="view_prs_short">PRs</string>
+    <string name="library_empty">Ancora nulla di consegnato</string>
+    <string name="library_empty_body">File, link e artefatti dei thread compaiono qui.</string>
+    <string name="prs_empty">Ancora nessuna pull request</string>
+    <string name="view_prs">Pull request</string>
     <string name="decision_recommended">Consigliato</string>
     <string name="action_answer_in_claude">Rispondi in Claude</string>
     <string name="widget_nothing">Niente ti aspetta</string>

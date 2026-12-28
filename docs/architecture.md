@@ -204,10 +204,8 @@ push service.
   while the list scrolls.
 - **The list** (`tasks/OpenList`, all of it plain Kotlin): what is still open comes first, without
   headers: Waiting on you, Ready for review, Failed, newest first in each. Then Idle with Check off
-  all, Claude is working, Pull requests and Library (what the threads delivered, see below), and
-  Checked off (Resolved and Completed). The last three are folded until they are tapped
-  (`OpenList.Part.folds`) and show their first few rows, then "Show N more"; with a project chosen,
-  Pull requests and Library start unfolded (`OpenList.unfoldedAtFirst`). Empty parts are left out. The title counts what is open
+  all, Claude is working, and Checked off (Resolved and Completed), which is folded until it is tapped
+  (`OpenList.Part.folds`) and shows its first few rows, then "Show N more". Empty parts are left out. The title counts what is open
   ("7 open", "Nothing open"): waiting, ready for review, failed and idle threads, not the working
   ones, as there is nothing to do for those yet. With nothing open the list says so.
   `TaskListContent` only shows what it is given and forwards the taps, so the debug build's
@@ -221,8 +219,10 @@ push service.
   sit under the chips: Project opens it on claude.ai (`ProjectChat.url`,
   `https://claude.ai/code/project/<id>`; the Claude app does not open project pages, so it lands in
   the browser), and Issue makes a GitHub issue (see "New issue").
-- **Pull requests and Library** (`tasks/ProjectLibrary`, `ui/tasks/DeliveredRows.kt`): parts of the
-  same list, for all projects or the chosen one. Library holds the pages, artifacts and files the
+- **Pull requests and Library** (`tasks/ProjectLibrary`, `ui/tasks/DeliveredRows.kt`): the floating
+  toolbar (`ui/tasks/ViewToolbar.kt`, `OpenList.View`) shows them in place of the threads, for all
+  projects or the chosen one. The choice sits in `ClauderRoot` next to the filter: Back goes to the
+  threads first and then clears the filter, and a shortcut always opens the threads. Library holds the pages, artifacts and files the
   threads delivered, newest thread first, each once; Pull requests has the open ones first, with checks
   and review. A tap opens the item; the button at its end opens the thread it came from in the Claude
   app. A thread that is still open also has them as labels on its own row: its pull request with its

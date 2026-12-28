@@ -36,17 +36,22 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   that it is done. It always sits beside the state in words. It matches the segmented Live Update
   notification.
 - **One screen** (2026-12-28): everything still open in one list, most urgent first, so there is no
-  navigation bar. The large serif title is the count itself and goes down while you check off ("7
+  navigation bar, only a small floating toolbar (below). The large serif title is the count itself and goes down while you check off ("7
   open", "Nothing open"). Projects are filter chips under it with their claude.ai icon, colour and
-  count; a chosen project gets tonal buttons (Project, Issue). Pull requests and Library are parts
-  of the same list, never a page of their own. Settings and sign-in are child pages. The look follows the Claude app: round icon buttons on
+  count; a chosen project gets tonal buttons (Project, Issue). Pull requests and Library take the
+  threads' place in the same screen, never a page of their own. Settings and sign-in are child pages. The look follows the Claude app: round icon buttons on
   `surfaceContainer`, the content on a `surface` sheet with 28dp top corners.
+- **Floating toolbar** (2026-12-28): Threads, PRs and Library in a pill at the bottom, on
+  `surfaceContainerHighest` with a shadow so it stands apart from the tiles under it. The chosen one is
+  filled like the chosen project chip. Icon and name side by side; where large text leaves no room only
+  the chosen one keeps its name. It stays while scrolling, snackbars come above it and it steps aside for a
+  selection. In PRs and Library the title names them and the chips carry no counts, as those count open threads.
 - **Labels on a row:** the project, the pull request and the pages a thread delivered are small
   filled labels under its text, 32dp to see and 48dp to tap. The project has its own claude.ai colour
   and icon (`ui/theme/ProjectColors.kt`); a repository is grey, and a project without a colour gets the
   app's secondary pair. A pull request's colour follows its checks, which are always in words too. These
   are the only place where more than the app's own colours show, so a project is recognised at a glance.
-  A label in the Pull requests part that is no button has no icon.
+  A label under PRs that is no button has no icon.
 - **Rows:** besides the labels, three places to tap, each at least 48dp: the ring at the start checks off, the row opens
   the thread in the Claude app, the arrow at the end unfolds the details in place. The open ring
   only marks "to do"; the state is always in words next to it. Idle and Checked off are quieter

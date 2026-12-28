@@ -49,7 +49,7 @@ import to.wim.clauder.ui.theme.tilePosition
 import to.wim.clauder.ui.theme.tintColors
 
 /* A thread's project, pull request, pages and files: as small labels to tap on its row, and as rows of
- * their own in the Pull requests and Library parts of the list. */
+ * their own under PRs and Library in the toolbar. */
 
 /** A repository has no look of its own on claude.ai. */
 private val repositoryLook = ProjectLook(ProjectLook.Glyph.Code, ProjectLook.Tint.Gray)
