@@ -31,25 +31,23 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   button. Subtext under a row shows its value or state, or a short consequence; longer
   explanations are footer text below the group (`SettingsHelp`), with the info icon above it (2026-12-05). An outlined button on a tile has its label in `onSurface`: terracotta is just short of
   WCAG AA there (4.49:1). The page ends with the app name and version, centred.
-- **Signature element:** the app icon's segmented ring as every thread's status glyph: filled
+- **Signature element:** the app icon's segmented ring as the status glyph of working threads, the widgets and the notifications: filled
   segments are steps done, the current one pulses, a centre dot means it waits for you and a check
   that it is done. It always sits beside the state in words. It matches the segmented Live Update
   notification.
-- **Navigation:** a bottom navigation bar with Projects and Sessions; the app opens on the
-  one picked under Settings > Appearance > Start screen (Projects at first). Sessions carries a
-  Material badge with the number of threads waiting on you (muted ones left out, "99+" above 99);
-  with none it has no badge. Settings, sign-in, a
-  thread's details and a project's page are child pages. Sessions, Projects and a project's page
-  follow the Claude app: a large serif title with round icon buttons on `surfaceContainer`, the
-  content on a `surface` sheet with 28dp top corners. Sessions are list rows (ring, serif title with
-  its short time at the end, a preview line, tags for the pull request and outputs, buttons at the
-  end) in sections named as in the Claude app, with sans headers "Label · count" and a chevron that
-  folds the section: Waiting on you (in the primary colour, rows on `primaryContainer`), Working
-  (one group of `surfaceContainer` cards, 20dp outer corners and 2dp gaps, each card with its own slow glow), Ready for review, Failed (in
-  the error colour), Idle and Resolved (newest five, then "Show N more"). A tap opens the details
-  page, where what the thread delivered (pull request, workflow run, pages) is one group of tiles. Projects show the icon and colour picked in claude.ai in a rounded
-  square; a project's page has Threads, Library and PRs tabs. A decision card on the
-  details page lists every option and marks the recommended one. The widgets follow the app's
+- **One screen** (2026-12-28): everything still open in one list, most urgent first, so there is no
+  navigation bar. The large serif title is the count itself and goes down while you check off ("7
+  open", "Nothing open"). Projects are filter chips under it with their claude.ai icon, colour and
+  count; a chosen project gets tonal buttons (Project, Issue, Results). Settings, sign-in and a
+  project's results are child pages. The look follows the Claude app: round icon buttons on
+  `surfaceContainer`, the content on a `surface` sheet with 28dp top corners.
+- **Rows:** three places to tap, each at least 48dp: the ring at the start checks off, the row opens
+  the thread in the Claude app, the arrow at the end unfolds the details in place. The open ring
+  only marks "to do"; the state is always in words next to it. Idle and Checked off are quieter
+  than what waits for you, Working rows keep their slow glow, and Checked off is folded at the end.
+  Checking off always has Undo, and a checked-off thread can be put back. A decision card in the
+  details lists every option and marks the recommended one.
+- **Widgets:** they follow the app's
   grouped look: Waiting on you, Working and Ready for review, each a label over a group of tiles
   (20dp outer corners, 4dp between tiles, 2dp gaps, 8dp from the widget's edge, which has the
   system's widget corners), with the ring, a bold serif title (a widget has no semi-bold) and the
@@ -59,11 +57,9 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   colours from the wallpaper, like the owner's other widgets: background `system_accent2_50`
   (dark `system_accent2_800`), tiles `system_accent2_100` (dark `_700`), text `system_neutral1_900`
   (dark `_100`), secondary text `system_neutral2_700` (dark `_200`), accent for the Waiting on you
-  label and the rings `system_accent1_600` (dark `_100`). A long press on the app icon offers Sessions
+  label and the rings `system_accent1_600` (dark `_100`). A long press on the app icon offers the whole list
   and the three latest projects.
-- **New issue:** every row on Projects ends in the open-in-Claude button and, for a project whose
-  threads opened a pull request, a New issue button for the repository of the newest one (the
-  GitHub app when installed). Without that button, or with it turned off under Settings >
-  Appearance, the open-in-Claude button sits at the row's end. The Issues tab was removed on
-  5 Dec 2026, Notes on 4 Dec 2026.
+- **New issue:** a chosen project whose threads opened a pull request has an Issue button for the
+  repository of the newest one (the GitHub app when installed), unless it is turned off under
+  Settings > Appearance. The Issues tab was removed on 5 Dec 2026, Notes on 4 Dec 2026.
 - Where connected buttons get less than 112dp each (scaled with the text size: a three-way choice with large text), they use 8dp side padding and the chosen one shows only its fill, without the check, so a word never breaks in the middle ("Syst-em" before 2026-12-05). Between 112dp and 132dp each (three choices on most phones) they keep the check and use 12dp side padding, so "Systeem" stays whole (2026-12-23).

@@ -14,7 +14,7 @@ them again: it checks that CI passed on the commit it releases.
 | Lint | `./gradlew lintDebug` | Android API misuse, missing translations, accessibility, hard-coded text, … (errors fail the build) |
 | Debug build | `./gradlew assembleDebug` | Compile errors; produces the APK to test on the phone |
 | Release build | `./gradlew assembleRelease` | Problems caused by R8 minification / resource shrinking |
-| Emulator tests (by hand only) | `scripts/emulator-flows.sh` (own workflow, see below) | The real app on an Android emulator: it opens, taps work, the start screen, settings, rotation, dark mode, largest text, Dutch, no crash |
+| Emulator tests (by hand only) | `scripts/emulator-flows.sh` (own workflow, see below) | The real app on an Android emulator: it opens, checking off, filters and details with made-up threads, settings, rotation, dark mode, largest text, Dutch, no crash |
 
 Reports (test results, lint HTML) are attached to every CI run as the `reports` artifact, also
 when the run fails.
@@ -27,7 +27,7 @@ python3 -m unittest discover -s scripts/tests
 
 ### Writing unit tests
 - Every logic change gets a test. Put logic in plain Kotlin classes (no Android types) and test
-  them with JUnit in `app/src/test/kotlin/`, mirroring the package. See `tasks/LiveUpdateTest`. The Projects tab's grouping and order are covered by `claudeai/ProjectOverviewTest`. Row buttons, selection and when opening a thread marks it read are covered by `tasks/RowActionsTest`, the mark-read calls and bodies by `claudeai/ReadMarksTest`. When thread lists are read again is covered by `claudeai/RemoteThreadsTest`. Which answers mean claude.ai no longer accepts the sign-in is covered by `claudeai/SignInCheckTest` and `claudeai/ClaudeAiSyncTest` (which also covers the count of failed reads), when following live stops for a board that can't be read by `claudeai/LiveFollowTest`. That a session keeps its steps when newer events no longer hold them is covered by `claudeai/RemoteSessionsTest`, the size limit on answers by `claudeai/BoundedTextTest`, when a swiped notification comes back and when a resolved thread alerts again by `tasks/ExtrasTest` and `tasks/AlertLedgerTest`, the site shown with a link by `tasks/ProjectLibraryTest`. That signing out leaves no thread list behind, and that the next sign-in's first read is not skipped, is covered there too. The Sessions screen's sections, folding and "Show N more" are covered by `tasks/SessionsLayoutTest`, short times by `tasks/ShortTimeTest`, placeholders versus "Couldn't reach claude.ai" versus empty by `tasks/ReadStateTest`, project icons and colours by `tasks/ProjectLookTest`, a project's Library and Pull requests tabs by `tasks/ProjectLibraryTest`, the status ring (segments, scaling, kinds, projects) by `tasks/StatusRingTest`. The GitHub repositories and New issue link of the Projects rows are covered by `tasks/GitHubIssuesTest`, the start screen and New issue settings by `settings/SettingsTest`, the app-icon shortcuts and what they open by `shortcuts/AppLaunchTest`. Which corners of a tile are rounded, by its place in a group, is covered by `ui/theme/TilePositionTest`.
+  them with JUnit in `app/src/test/kotlin/`, mirroring the package. See `tasks/LiveUpdateTest`. What the list shows, its count, order and filters are covered by `tasks/OpenListTest`, the projects it reads by `claudeai/ProjectOverviewTest`. Checking off, putting back, selection and when opening a thread marks it read are covered by `tasks/RowActionsTest`, the mark-read calls and bodies by `claudeai/ReadMarksTest`. When thread lists are read again is covered by `claudeai/RemoteThreadsTest`. Which answers mean claude.ai no longer accepts the sign-in is covered by `claudeai/SignInCheckTest` and `claudeai/ClaudeAiSyncTest` (which also covers the count of failed reads), when following live stops for a board that can't be read by `claudeai/LiveFollowTest`. That a session keeps its steps when newer events no longer hold them is covered by `claudeai/RemoteSessionsTest`, the size limit on answers by `claudeai/BoundedTextTest`, when a swiped notification comes back and when a resolved thread alerts again by `tasks/ExtrasTest` and `tasks/AlertLedgerTest`, the site shown with a link by `tasks/ProjectLibraryTest`. That signing out leaves no thread list behind, and that the next sign-in's first read is not skipped, is covered there too. The sections and their order are covered by `tasks/SessionsLayoutTest`, short times by `tasks/ShortTimeTest`, placeholders versus "Couldn't reach claude.ai" versus empty by `tasks/ReadStateTest`, project icons and colours by `tasks/ProjectLookTest`, a project's Library and Pull requests tabs by `tasks/ProjectLibraryTest`, the status ring (segments, scaling, kinds, projects) by `tasks/StatusRingTest`. The GitHub repositories and New issue link of a project are covered by `tasks/GitHubIssuesTest`, the New issue setting by `settings/SettingsTest`, the app-icon shortcuts and what they open by `shortcuts/AppLaunchTest`. Which corners of a tile are rounded, by its place in a group, is covered by `ui/theme/TilePositionTest`.
 - Test names describe behaviour in words: `` fun `tap stops at the maximum`() ``.
 - No instrumented/UI tests (AndroidX Test, Compose UI tests). What needs a device goes in the
   emulator tests below.
@@ -42,24 +42,29 @@ change needs a device (see `CLAUDE.md`). A run takes 10 to 15 minutes. It instal
 and runs `scripts/emulator-flows.sh`, which taps through the app with `adb` and checks what is on
 screen with `uiautomator` (`scripts/emulator_ui.py`, tested in `scripts/tests/`). It checks:
 
-- the app opens on Projects and asks to sign in, with the explanation and the warning;
-- the two tabs (Projects, Sessions), turning the phone on Sessions, and the sign-in page opening and closing;
-- the start screen: picking Sessions under Settings is stored and the app then opens on Sessions;
-  picking Projects again brings it back;
-- the app-icon shortcut Sessions, and that an old pinned New note shortcut still just opens the app;
+- the app opens and asks to sign in, with the explanation and the warning, also after the phone turned;
+- the list with made-up threads: checking off with and without Undo, the count in the title, the
+  details that unfold and stay open when the phone turns, Mute, a project filter and Back, Check off
+  all, putting back, a selection by long press, and the message when nothing is open;
+- the sign-in page opening and closing;
+- the app-icon shortcut to the list, and that an old pinned New note shortcut still just opens the app;
 - Settings: the sections, the "Alert when Claude waits" switch, the "Notification channels" row,
   and the theme choice being stored;
-- dark mode, the largest font size (tabs and Settings still reachable) and Dutch as the app's language;
+- dark mode and the largest font size (the list, a filter, details and Settings still work) and Dutch
+  as the app's language;
 - no crash or freeze in the log, and the app still runs at the end.
 
-**Not covered:** everything that needs a claude.ai account, because the emulator has none: the
-project and session lists, a project's page, a thread's details, row buttons (resolve, mute),
-marking a thread read when it opens, live updates and the New issue button (it comes from pull requests). Also not reachable from the app's screens: the
-Quick Settings tile, the home screen widgets and the notifications themselves. A possible later
-step is a debug-only demo mode with made-up projects and sessions (as Planner has), which would
-bring those screens into reach.
+**The list with made-up threads** is `demo/DemoActivity` in `app/src/debug/`: the app's real list
+composable with fake threads that only live in memory. It exists in the debug build only, has no
+icon and never reaches claude.ai. To look at it yourself:
+`adb shell am start -n <package>/to.wim.clauder.demo.DemoActivity`.
 
-Every step keeps a screenshot (and what uiautomator saw), and the start-screen flow a video. Results:
+**Not covered:** everything that needs a claude.ai account, because the emulator has none: reading
+the real threads, sending a check-off, a put-back or a read mark to claude.ai, opening a thread in
+the Claude app, a project's results and live updates. Also not reachable: the Quick Settings tile,
+the home screen widgets and the notifications themselves.
+
+Every step keeps a screenshot (and what uiautomator saw), and the list flow a video. Results:
 the job summary, the `emulator-results` artifact, and the branch `emulator-results/<branch>`
 (README.md with every check, `shots/`, `video/`, `logcat.txt`), which can be read on GitHub without
 downloading anything. These branches are overwritten on every run; delete old ones whenever you like.

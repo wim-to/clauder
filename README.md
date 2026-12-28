@@ -19,8 +19,8 @@ Tap it to open the session on claude.ai.
 2. **Settings → claude.ai:** tap **Connect to claude.ai** and sign in on claude.ai's own page.
 3. **Notifications:** tap **Allow**.
 
-Your project threads and Code sessions that are working or waiting for you then show up on the
-Sessions screen, in the widget and as notifications.
+Your project threads and Code sessions that are working or waiting for you then show up in
+Clauder's list, in the widget and as notifications.
 
 ---
 

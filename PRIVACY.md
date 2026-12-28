@@ -22,10 +22,10 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   threads and sessions it shows (working or waiting) it also reads what each thread delivered (its
   outputs: links, titles, files), the project's pull request list and claude.ai's GitHub lookup of
   each pull request they link to; it keeps the links that open on the phone (https), each pull
-  request's number, link, state, CI result and review result. It does that when the Sessions screen opens or
+  request's number, link, state, CI result and review result. It does that when the app opens or
   refreshes and about every 15 minutes in the background (every minute while a
-  project chat waits for Claude's answer), at most once a minute. The thread list is shown on the
-  Sessions screen, in the widget and in notifications, and the start of Claude's reply in a project
+  project chat waits for Claude's answer), at most once a minute. The thread list is shown in the
+  app, in the widget and in notifications, and the start of Claude's reply in a project
   chat in an alert. The last thread list (titles, status, session ids) and, per project, the time
   and id of the latest messages it saw are saved on this phone, next to the sign-in, never backed
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
@@ -70,7 +70,7 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 
 ## Stored on the phone
 
-Your theme, notification and start screen choices are included in Android's own backup (to your Google
+Your theme and notification choices are included in Android's own backup (to your Google
 account, if you turned that on) and in a transfer to a new phone. The sessions you muted stay on
 this phone only. So does the claude.ai sign-in, encrypted with a key that never leaves this
 phone's Android Keystore; the sign-in page's own cookies are cleared once it is copied. When
