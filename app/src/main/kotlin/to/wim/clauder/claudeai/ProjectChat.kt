@@ -25,7 +25,8 @@ data class ChatWatch(
     val waitingSince: Long? = null,
 )
 
-/** An alert that Claude replied in a project chat: the newest reply's start, and whether it sounds. */
+/** An alert that Claude replied in a project chat: the newest reply's start, and
+ * whether it is the first since the person wrote, on a phone where the person gave the quiet channel a sound. */
 data class ChatReply(val projectId: String, val projectName: String, val text: String, val sound: Boolean)
 
 /**

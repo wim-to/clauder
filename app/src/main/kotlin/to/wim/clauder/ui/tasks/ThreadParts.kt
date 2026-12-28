@@ -1,9 +1,7 @@
 package to.wim.clauder.ui.tasks
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,7 +27,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -77,8 +74,11 @@ internal fun reviewLabel(review: Review): String = stringResource(
     },
 )
 
+/** "PR #12 · CI passed", with the review while it is open. */
 @Composable
 internal fun prLabel(pr: PullRequest): String = when {
+    pr.state == PrState.Open && pr.review != null ->
+        stringResource(R.string.pr_with_review, prLabel(pr.copy(review = null)), reviewLabel(pr.review))
     pr.state == PrState.Merged -> stringResource(R.string.pr_merged, pr.number)
     pr.state == PrState.Closed -> stringResource(R.string.pr_closed, pr.number)
     pr.ci == CiState.Running -> stringResource(R.string.pr_ci_running, pr.number)

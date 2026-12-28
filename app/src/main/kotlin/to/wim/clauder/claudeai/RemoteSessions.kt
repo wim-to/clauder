@@ -31,12 +31,10 @@ data class RemoteSession(
     /** claude.ai's own flag: something in the session the person hasn't seen yet. */
     val unread: Boolean = false,
     /** Read from the events with the steps: the latest decision card's question, the start of
-     * Claude's latest reply, the page that reply attached, the model, and until when a rate limit
+     * Claude's latest reply, the model, and until when a rate limit
      * holds the session (epoch millis), if the latest rate limit event refused it. */
     val question: String? = null,
     val reply: String? = null,
-    val link: String? = null,
-    val linkTitle: String? = null,
     val model: String? = null,
     val rateLimitUntil: Long? = null,
     /** The pull request the session works on (see [PrRef.key]): the one it watches, else the
@@ -50,7 +48,7 @@ data class RemoteSession(
     fun withProgressOf(other: RemoteSession?): RemoteSession =
         if (other == null) this else copy(
             steps = other.steps, stepsTitle = other.stepsTitle, todos = other.todos, progressMark = other.progressMark,
-            question = other.question, reply = other.reply, link = other.link, linkTitle = other.linkTitle,
+            question = other.question, reply = other.reply,
             model = other.model, rateLimitUntil = other.rateLimitUntil, prRef = other.prRef,
             decisionOptions = other.decisionOptions, decisionRecommended = other.decisionRecommended,
         )
@@ -58,12 +56,11 @@ data class RemoteSession(
     /**
      * This session with what [progress] read from its events, marked as read at [lastEventAt].
      * Only the newest events are read ([ClaudeAiSync.EVENTS_LIMIT]), so what they no longer hold
-     * (a checklist from before a long run of tool calls, the question, the reply with its page, the
+     * (a checklist from before a long run of tool calls, the question, the reply, the
      * pull request) stays as it was read earlier. The rate limit is the latest event's verdict.
      */
     fun withProgress(progress: RemoteSessions.Progress): RemoteSession {
         val checklist = progress.title != null || progress.steps.isNotEmpty()
-        val replied = progress.reply != null || progress.link != null
         val asked = progress.question != null
         return copy(
             steps = if (checklist) progress.steps else steps,
@@ -71,9 +68,7 @@ data class RemoteSession(
             todos = if (progress.todosSeen || progress.todos.isNotEmpty()) progress.todos else todos,
             progressMark = lastEventAt,
             question = if (asked) progress.question else question,
-            reply = if (replied) progress.reply else reply,
-            link = if (replied) progress.link else link,
-            linkTitle = if (replied) progress.linkTitle else linkTitle,
+            reply = progress.reply ?: reply,
             model = progress.model ?: model,
             rateLimitUntil = progress.rateLimitUntil,
             prRef = progress.prRef ?: prRef,
@@ -151,7 +146,7 @@ object RemoteSessions {
 
     /**
      * What a session's events say: its latest checklist and to-dos, the question of its latest
-     * decision card, the start of Claude's latest reply and the page it attached, the model, and
+     * decision card, the start of Claude's latest reply, the model, and
      * until when a rate limit holds it (epoch millis; null when the latest rate limit event let
      * it through).
      */
@@ -161,8 +156,6 @@ object RemoteSessions {
         val todos: List<TaskItem>,
         val question: String? = null,
         val reply: String? = null,
-        val link: String? = null,
-        val linkTitle: String? = null,
         val model: String? = null,
         val rateLimitUntil: Long? = null,
         val prRef: String? = null,
@@ -189,7 +182,6 @@ object RemoteSessions {
         var options: List<DecisionOption> = emptyList()
         var recommended: Int? = null
         var reply: String? = null
-        var link: Pair<String, String?>? = null
         var model: String? = null
         var rateLimitUntil: Long? = null
         var watched: PrRef? = null
@@ -207,7 +199,6 @@ object RemoteSessions {
                     }
                     REPLY_TOOL -> {
                         reply = input.text("text")?.let { ProjectChat.text(it) }
-                        link = outputLink(input.optJSONArray("attached_outputs"))
                         PullRequests.inJson(input).lastOrNull()?.let { linked = it }
                     }
                     PullRequests.SUBSCRIBE_TOOL -> PullRequests.fromSubscribe(input)?.let { watched = it }
@@ -221,7 +212,7 @@ object RemoteSessions {
         val parsed = checklist?.let(::parseChecklist)
         return Progress(
             parsed?.first, parsed?.second.orEmpty(), todos?.let(::parseTodos).orEmpty(),
-            question, reply, link?.first, link?.second, model, rateLimitUntil, (watched ?: linked)?.key,
+            question, reply, model, rateLimitUntil, (watched ?: linked)?.key,
             options, recommended, todosSeen = todos != null,
         )
     }
@@ -241,19 +232,6 @@ object RemoteSessions {
         if (array == null) return emptyList()
         return (0 until array.length()).mapNotNull { array.optJSONObject(it) }.mapNotNull { o ->
             o.text("label")?.let { DecisionOption(clip(it), o.text("consequence")?.let { c -> clip(c, MAX_CONSEQUENCE) }) }
-        }
-    }
-
-    /**
-     * The first page in a reply's attached outputs that the phone can open: a link or a published
-     * page (https only), with its title. Files in the project's folder can't be opened from here.
-     */
-    fun outputLink(outputs: JSONArray?): Pair<String, String?>? {
-        if (outputs == null) return null
-        return (0 until outputs.length()).mapNotNull { outputs.optJSONObject(it) }.firstNotNullOfOrNull { o ->
-            val ref = o.text("ref")?.takeIf { it.startsWith("https://") } ?: return@firstNotNullOfOrNull null
-            if (o.optString("kind") !in setOf("link", "frame")) return@firstNotNullOfOrNull null
-            ref to o.text("title")?.let { clip(it, 60) }
         }
     }
 
@@ -378,8 +356,6 @@ object RemoteSessions {
         .put("unread", s.unread)
         .put("question", s.question ?: JSONObject.NULL)
         .put("reply", s.reply ?: JSONObject.NULL)
-        .put("link", s.link ?: JSONObject.NULL)
-        .put("linkTitle", s.linkTitle ?: JSONObject.NULL)
         .put("model", s.model ?: JSONObject.NULL)
         .put("rateLimitUntil", s.rateLimitUntil ?: JSONObject.NULL)
         .put("prRef", s.prRef ?: JSONObject.NULL)
@@ -407,8 +383,6 @@ object RemoteSessions {
             unread = o.optBoolean("unread"),
             question = o.text("question"),
             reply = o.text("reply"),
-            link = o.text("link")?.takeIf { it.startsWith("https://") },
-            linkTitle = o.text("linkTitle"),
             model = o.text("model"),
             rateLimitUntil = if (o.isNull("rateLimitUntil")) null else o.optLong("rateLimitUntil").takeIf { it > 0 },
             prRef = o.text("prRef"),

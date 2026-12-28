@@ -5,7 +5,6 @@ import org.json.JSONException
 import org.json.JSONObject
 import to.wim.clauder.tasks.Decision
 import to.wim.clauder.tasks.Doing
-import to.wim.clauder.tasks.OutputLink
 import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
@@ -49,8 +48,7 @@ data class RemoteThread(
      * and the first one's question when claude.ai includes it. */
     val openDecisions: Int? = null,
     val decisionQuestion: String? = null,
-    /** What the thread delivered (its outputs), read when [updatedAt] was [outputsMark]. */
-    val outputs: List<OutputLink> = emptyList(),
+    /** What [updatedAt] was when the thread's outputs were last read for its pull request. */
     val outputsMark: String? = null,
     /** The pull request the thread works on (see [PrRef.key]), from its outputs or the project's
      * pull request list. */
@@ -197,11 +195,8 @@ object RemoteThreads {
             projectIcon = thread?.project?.icon,
             projectColor = thread?.project?.color,
             summary = session?.statusLine ?: session?.reply,
-            link = session?.link,
-            linkTitle = session?.linkTitle,
             model = session?.model,
             pr = (thread?.prKey ?: session?.prRef)?.let { pullRequests[it] },
-            outputs = thread?.outputs.orEmpty().filter { it.url != session?.link },
             doing = session?.takeIf { it.rateLimited(nowMillis) }?.rateLimitUntil?.let { Doing.rateLimited(it) },
             unread = thread?.hasUnread ?: session?.unread ?: false,
         )
@@ -368,7 +363,6 @@ object RemoteThreads {
                         .put("unread", t.hasUnread)
                         .put("openDecisions", t.openDecisions ?: JSONObject.NULL)
                         .put("decisionQuestion", t.decisionQuestion ?: JSONObject.NULL)
-                        .put("outputs", JSONArray(t.outputs.map { JSONObject().put("url", it.url).put("title", it.title ?: JSONObject.NULL) }))
                         .put("outputsMark", t.outputsMark ?: JSONObject.NULL)
                         .put("prKey", t.prKey ?: JSONObject.NULL)
                         .put("buckets", JSONArray(t.buckets))
@@ -405,7 +399,6 @@ object RemoteThreads {
                 hasUnread = t.optBoolean("unread"),
                 openDecisions = if (t.isNull("openDecisions")) null else t.optInt("openDecisions"),
                 decisionQuestion = t.text("decisionQuestion"),
-                outputs = outputsFrom(t.optJSONArray("outputs")),
                 outputsMark = t.text("outputsMark"),
                 prKey = t.text("prKey"),
                 buckets = t.optJSONArray("buckets")?.let { b -> (0 until b.length()).map { b.optString(it) }.filter { it.isNotBlank() } }.orEmpty(),
@@ -422,13 +415,6 @@ object RemoteThreads {
         RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions, dismissed, prs, readAt)
     } catch (e: JSONException) {
         null
-    }
-
-    private fun outputsFrom(array: JSONArray?): List<OutputLink> {
-        if (array == null) return emptyList()
-        return (0 until array.length()).mapNotNull { array.optJSONObject(it) }.mapNotNull { o ->
-            o.text("url")?.takeIf { it.startsWith("https://") }?.let { OutputLink(it, o.text("title")) }
-        }
     }
 
     private fun projectJson(p: RemoteProject): JSONObject = JSONObject()

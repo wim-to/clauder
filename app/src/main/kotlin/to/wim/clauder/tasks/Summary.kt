@@ -122,6 +122,26 @@ object NotificationPlan {
         else -> SUMMARY_CHANNEL
     }
 
+    /** The channels that make a sound: only the ones where Claude can't go on without the person. The
+     * rest is news that can wait, so it shows without one. A pull request's CI that failed is news too:
+     * Claude works on it, and asks when it can't. */
+    fun sounds(channelId: String): Boolean = CHANNEL_STATUSES.any { urgent(it) && channelId(it) == channelId }
+
+    /** A notification's buttons. */
+    enum class Button { Answer, OpenPr, CheckOff, Mute }
+
+    /**
+     * The buttons of a thread's notification, in the order of the thread's own actions
+     * ([RowActions]): first what there is to open, then Check off and Mute, on every notification
+     * of a thread that is still [open]. A question ([asks]) is answered first; else its pull request,
+     * when it has one. Android shows three at most, which this never exceeds.
+     */
+    fun buttons(asks: Boolean, hasPr: Boolean, open: Boolean): List<Button> = listOfNotNull(
+        if (asks) Button.Answer else Button.OpenPr.takeIf { hasPr },
+        Button.CheckOff.takeIf { open },
+        Button.Mute.takeIf { open },
+    )
+
     /** Resolved on a notification changes the thread on claude.ai: never from a locked phone. */
     const val RESOLVE_NEEDS_UNLOCK = true
 

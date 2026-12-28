@@ -48,11 +48,17 @@ import kotlin.coroutines.cancellation.CancellationException
 @StringRes
 internal fun rowActionLabel(action: RowAction): Int = when (action) {
     RowAction.Resolve -> R.string.action_resolve
+    RowAction.Reopen -> R.string.action_put_back
+    RowAction.Mute -> R.string.action_mute
+    RowAction.Unmute -> R.string.action_unmute
 }
 
 @DrawableRes
 internal fun rowActionIcon(action: RowAction): Int = when (action) {
     RowAction.Resolve -> R.drawable.ic_task_alt
+    RowAction.Reopen -> R.drawable.ic_inbox
+    RowAction.Mute -> R.drawable.ic_notifications_off
+    RowAction.Unmute -> R.drawable.ic_notifications
 }
 
 /** The rows selected on a screen. While any is, a tap selects instead of opening. */
@@ -80,17 +86,17 @@ internal fun rememberRowSelection(shown: List<String>): RowSelection {
 
 /**
  * A tap opens the thread in the Claude app, or selects the row while a selection is going; a long
- * press starts one. Screen readers get "Check off" as a custom action too.
+ * press starts one. Screen readers get the thread's [actions] as custom actions too.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.rowGestures(
     list: TaskList,
     selection: RowSelection,
+    actions: List<RowAction>,
     onOpen: () -> Unit,
     onAction: (TaskList, RowAction) -> Unit,
 ): Modifier {
-    val actions = if (selection.active) emptyList() else RowActions.buttons(list)
     val labels = actions.map { stringResource(rowActionLabel(it)) }
     val isSelected = list.key in selection.selected
     return this
@@ -103,7 +109,7 @@ internal fun Modifier.rowGestures(
         )
         .semantics {
             if (selection.active) selected = isSelected
-            customActions = actions.zip(labels) { action, label ->
+            if (!selection.active) customActions = actions.zip(labels) { action, label ->
                 CustomAccessibilityAction(label) { onAction(list, action); true }
             }
         }
@@ -116,14 +122,15 @@ internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
 }
 
 /**
- * The top bar while rows are selected: how many, Select all, and Check off for the
- * selected rows it fits. [lists] are all rows on the screen.
+ * The top bar while rows are selected: how many, Select all, then Check off and
+ * Mute for the selected rows they fit. [lists] are all rows on the screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SelectionTopBar(
     lists: List<TaskList>,
     selection: RowSelection,
+    muted: Set<String>,
     onBulk: (List<TaskList>, RowAction) -> Unit,
 ) {
     TopAppBar(
@@ -145,8 +152,8 @@ internal fun SelectionTopBar(
                     Icon(painterResource(R.drawable.ic_select_all), contentDescription = stringResource(R.string.action_select_all))
                 }
             }
-            listOf(RowAction.Resolve).forEach { action ->
-                val targets = RowActions.targets(lists, selection.selected, action)
+            RowActions.bulk(lists, selection.selected, muted).forEach { action ->
+                val targets = RowActions.targets(lists, selection.selected, action, muted)
                 IconTooltip(stringResource(rowActionLabel(action))) {
                     IconButton(
                         onClick = {
@@ -165,11 +172,10 @@ internal fun SelectionTopBar(
 }
 
 /** The list's row actions: the keys of rows being checked off (they hide while their Undo shows),
- * what checking off does for one row ([onAction]) or for several ([onBulk]), and putting one back. */
+ * and what an action does for one row ([onAction]) or for several ([onBulk]). */
 internal class RowActionHandler(
     val closing: Set<String>,
     val onBulk: (List<TaskList>, RowAction) -> Unit,
-    val onReopen: (TaskList) -> Unit,
 ) {
     val onAction: (TaskList, RowAction) -> Unit = { list, action -> onBulk(listOf(list), action) }
 }
@@ -177,7 +183,8 @@ internal class RowActionHandler(
 /**
  * The row actions of the list, which shows its messages in [snackbar]. Checking off ([resolve] on
  * claude.ai) waits until its Undo times out, with one Undo for a whole selection; it goes on in
- * [outlives] when the screen closes first. [reopen] puts a thread back.
+ * [outlives] when the screen closes first. [reopen] puts a thread back, [mute] mutes one
+ * or lifts that.
  */
 @Composable
 internal fun rememberRowActions(
@@ -185,6 +192,7 @@ internal fun rememberRowActions(
     outlives: CoroutineScope,
     resolve: suspend (String) -> Boolean,
     reopen: suspend (String) -> Boolean,
+    mute: suspend (String, Boolean) -> Unit,
 ): RowActionHandler {
     var closing by remember { mutableStateOf(emptySet<String>()) }
     val scope = rememberCoroutineScope()
@@ -216,10 +224,13 @@ internal fun rememberRowActions(
                     closing = closing - keys.toSet()
                 }
             }
+            RowAction.Reopen -> scope.launch {
+                val failed = lists.filterNot { reopen(it.key) }
+                if (failed.isNotEmpty()) snackbar.showSnackbar(resources.getString(R.string.reopen_failed))
+            }
+            // Goes on when the screen closes, so a selection is never muted by half.
+            RowAction.Mute, RowAction.Unmute -> outlives.launch { lists.forEach { mute(it.key, action == RowAction.Mute) } }
         }
     }
-    val onReopen: (TaskList) -> Unit = { list ->
-        scope.launch { if (!reopen(list.key)) snackbar.showSnackbar(resources.getString(R.string.reopen_failed)) }
-    }
-    return RowActionHandler(closing, onBulk, onReopen)
+    return RowActionHandler(closing, onBulk)
 }

@@ -14,6 +14,9 @@ object LiveFollow {
     /** How often the live connection reads claude.ai. */
     const val POLL_MS = 15_000L
 
+    /** The same while the phone's screen is off: nobody is looking, and every read wakes the radio. */
+    const val POLL_SCREEN_OFF_MS = 60_000L
+
     /** How long a waiting session is still followed, so a quick answer from Claude shows at once. */
     const val WAITING_FOLLOW_MS = 2 * 60 * 60 * 1000L
 

@@ -36,11 +36,9 @@ data class LiveUpdate(
     /** When the reminder fires, for [Holding.Reminder]. */
     val wakeAtMillis: Long? = null,
     val helpers: Int = 0,
-    /** Buttons: the pull request, and the page the last reply attached. */
+    /** For the Open PR button. */
     val prUrl: String? = null,
     val prNumber: Int? = null,
-    val linkUrl: String? = null,
-    val linkTitle: String? = null,
     /** While waiting: the turn stopped on an API error or a usage limit, so [need] is the error. */
     val error: Boolean = false,
     /** Finished sessions never make a sound. */
@@ -137,8 +135,6 @@ data class LiveUpdate(
                 helpers = list.helpers,
                 prUrl = list.pr?.url,
                 prNumber = list.pr?.number,
-                linkUrl = list.link,
-                linkTitle = list.linkTitle,
                 silent = finished,
                 plain = plain,
                 doing = list.doing.takeIf { status == Status.Tasks },

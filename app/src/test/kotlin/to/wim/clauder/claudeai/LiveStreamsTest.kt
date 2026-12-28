@@ -67,8 +67,13 @@ class LiveStreamsTest {
 
     @Test
     fun `an open stream reads every few minutes, none every 15 seconds`() {
-        assertEquals(3 * 60_000L, LiveStreams.readEvery(connected = true))
-        assertEquals(15_000L, LiveStreams.readEvery(connected = false))
+        assertEquals(3 * 60_000L, LiveStreams.readEvery(connected = true, screenOn = true))
+        assertEquals(15_000L, LiveStreams.readEvery(connected = false, screenOn = true))
+        // With the screen off nobody is looking: fewer reads, but never slower than with streams.
+        assertEquals(3 * 60_000L, LiveStreams.readEvery(connected = true, screenOn = false))
+        assertEquals(60_000L, LiveStreams.readEvery(connected = false, screenOn = false))
+        assertEquals(4_000L, LiveStreams.minGap(screenOn = true))
+        assertEquals(30_000L, LiveStreams.minGap(screenOn = false))
     }
 
     /** Each path opens (or not) and sends [events] with a small pause, then stays open. */

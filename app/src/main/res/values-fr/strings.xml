@@ -10,8 +10,6 @@
     <string name="channel_prs_description">Quand la CI échoue sur une pull request de Claude, ou qu’elle est fusionnée</string>
     <string name="chat_reply_label">Discussion du projet</string>
     <string name="run_running">%1$s en cours</string>
-    <string name="run_passed">%1$s réussi</string>
-    <string name="run_failed">%1$s en échec</string>
     <string name="tasks_setup_title">Connectez-vous à claude.ai</string>
     <string name="tasks_setup_body">Clauder lit vos fils Claude, leurs étapes et ce qui vous attend sur claude.ai, uniquement sur ce téléphone.</string>
     <string name="action_open_settings">Ouvrir les paramètres</string>
@@ -66,8 +64,6 @@
     <string name="summary_line">%1$s : %2$s</string>
     <string name="holding_ci">Attend la CI de la PR #%d</string>
     <string name="holding_reminder">De retour à %s</string>
-    <string name="action_open_named">Ouvrir %s</string>
-    <string name="action_open_link">Ouvrir le lien</string>
     <string name="action_open_pr">Ouvrir la PR #%d</string>
     <string name="summary_setting">Une notification pour toutes les sessions</string>
     <string name="summary_setting_summary">Les sessions qui vous attendent ont toujours leur propre notification</string>
@@ -175,7 +171,7 @@
     <string name="status_working">En cours</string>
     <string name="status_idle">Inactif</string>
     <string name="status_failed">Échec</string>
-    <string name="status_resolved">Résolu</string>
+    <string name="status_resolved">Coché</string>
     <string name="status_completed">Terminé</string>
     <string name="status_archived">Archivé</string>
     <string name="section_waiting_on_you">Vous attend</string>
@@ -207,13 +203,6 @@
     <string name="time_days">%d j</string>
     <string name="show_more">Afficher %d de plus</string>
     <string name="section_count">%1$s · %2$d</string>
-    <string name="view_threads">Fils</string>
-    <string name="view_library">Bibliothèque</string>
-    <string name="view_prs_short">PRs</string>
-    <string name="library_empty">Rien de livré pour l’instant</string>
-    <string name="library_empty_body">Les fichiers, liens et artefacts des fils apparaissent ici.</string>
-    <string name="prs_empty">Aucune pull request pour l’instant</string>
-    <string name="view_prs">Pull requests</string>
     <string name="decision_recommended">Recommandé</string>
     <string name="action_answer_in_claude">Répondre dans Claude</string>
     <string name="widget_nothing">Rien ne vous attend</string>
@@ -243,13 +232,9 @@
     <string name="group_project">Projet</string>
     <string name="group_issue">Issue</string>
     <string name="filter_on">Afficher seulement ce projet</string>
-    <plurals name="delivered_count">
-        <item quantity="one">%d résultat</item>
-        <item quantity="many">%d résultats</item>
-        <item quantity="other">%d résultats</item>
-    </plurals>
     <string name="action_check_all">Tout cocher</string>
     <string name="check_off">Cocher %s</string>
+    <string name="action_put_back">Rouvrir</string>
     <string name="put_back">Rouvrir %s</string>
     <string name="details_of">Détails de %s</string>
     <string name="part_working">Claude travaille</string>

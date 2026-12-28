@@ -7,7 +7,6 @@ import org.junit.Test
 import to.wim.clauder.claudeai.ProjectOverview
 import to.wim.clauder.tasks.OpenList.Part
 import to.wim.clauder.tasks.OpenList.Row
-import to.wim.clauder.tasks.OpenList.View
 
 class OpenListTest {
     private fun list(
@@ -92,52 +91,6 @@ class OpenListTest {
         assertTrue(OpenList.rows(five, setOf(Part.Checked)).none { it is Row.More })
     }
 
-    private val prOpen = list("prOpen", ThreadStatus.Resolved, "2026-12-01T10:00:00Z").copy(pr = pr(1, PrState.Open))
-    private val prMerged = list("prMerged", ThreadStatus.Idle, "2026-12-02T10:00:00Z", projectId = "chan_b").copy(pr = pr(2, PrState.Merged))
-    private val page = list("page", ThreadStatus.Working).copy(outputs = listOf(OutputLink("https://claude.ai/artifact/1", "Page")))
-
-    private fun pr(number: Int, state: PrState) = PullRequest(number, "https://github.com/x/y/pull/$number", state, null)
-
-    @Test
-    fun `the threads don't list what they delivered, which has its own two views`() {
-        val content = OpenList.content(listOf(prOpen, prMerged, page))
-        val threads = OpenList.rows(View.Threads, content, setOf(Part.Checked))
-        assertEquals(OpenList.rows(content, setOf(Part.Checked)), threads)
-        assertTrue(threads.none { it is Row.Pr || it is Row.Output })
-        assertTrue(OpenList.rows(View.PullRequests, content).all { it is Row.Pr })
-        assertEquals(listOf(Row.Output(content.outputs.single(), 0, 1)), OpenList.rows(View.Library, content))
-    }
-
-    @Test
-    fun `an open pull request comes before a newer one that is merged`() {
-        val rows = OpenList.rows(View.PullRequests, OpenList.content(listOf(prOpen, prMerged)))
-        assertEquals(listOf(1, 2), rows.filterIsInstance<Row.Pr>().map { it.item.pr.number })
-        assertEquals(listOf(0 to 2, 1 to 2), rows.filterIsInstance<Row.Pr>().map { it.index to it.count })
-    }
-
-    @Test
-    fun `without anything delivered both views say so`() {
-        val content = OpenList.content(listOf(idle))
-        assertEquals(listOf(Row.Nothing(View.PullRequests)), OpenList.rows(View.PullRequests, content))
-        assertEquals(listOf(Row.Nothing(View.Library)), OpenList.rows(View.Library, content))
-        // Threads that are all checked off or gone say so in their own way.
-        assertEquals(listOf(Row.AllDone(0)), OpenList.rows(View.Threads, OpenList.content(emptyList())))
-    }
-
-    @Test
-    fun `a project's views hold only what its own threads delivered`() {
-        val content = OpenList.content(OpenList.of(listOf(prOpen, prMerged, page), "chan_b"))
-        assertEquals(listOf(2), OpenList.rows(View.PullRequests, content).filterIsInstance<Row.Pr>().map { it.item.pr.number })
-        assertEquals(listOf(Row.Nothing(View.Library)), OpenList.rows(View.Library, content))
-    }
-
-    @Test
-    fun `what a thread delivered stays while its Undo shows`() {
-        val content = OpenList.content(emptyList(), delivered = listOf(prMerged))
-        assertEquals(0, content.openCount)
-        assertEquals(listOf(2), content.prs.map { it.pr.number })
-    }
-
     @Test
     fun `select all leaves out folded threads`() {
         val content = OpenList.content(all)
@@ -148,9 +101,9 @@ class OpenListTest {
     @Test
     fun `row keys are unique`() {
         val lists = all + (1..7).map {
-            list("b$it", ThreadStatus.Resolved).copy(pr = pr(it, PrState.Merged), outputs = listOf(OutputLink("https://claude.ai/artifact/$it", null)))
+            list("b$it", ThreadStatus.Resolved).copy(pr = PullRequest(it, "https://github.com/x/y/pull/$it", PrState.Merged, null))
         }
-        val keys = View.entries.flatMap { OpenList.rows(it, OpenList.content(lists), Part.entries.toSet()) }.map(OpenList::key)
+        val keys = OpenList.rows(OpenList.content(lists), Part.entries.toSet()).map(OpenList::key)
         assertEquals(keys.size, keys.toSet().size)
     }
 

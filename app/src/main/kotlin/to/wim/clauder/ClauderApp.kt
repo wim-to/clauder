@@ -105,6 +105,7 @@ class ClauderApp : Application() {
             val marks = claudeAiLogin.alertMarks()
             if (key in marks) claudeAiLogin.saveAlertMarks(signIn, marks - key)
             TaskNotifier.cancel(this, key)
+            cancelPrAlert(key)
             // The one notification for all sessions counted it too.
             TaskNotifier.summary(this, board(), store.muted.first(), store.current().notify)
             Widgets.updateTasks(this)
@@ -144,12 +145,19 @@ class ClauderApp : Application() {
         val list = board.firstOrNull { it.key == key }
         if (muted || list == null) {
             TaskNotifier.cancel(this, key)
+            if (muted) cancelPrAlert(key)
             TaskNotifier.summary(this, board, all, prefs)
         } else {
             // Also when it was a plain alert, which the mute took away.
             TaskNotifier.apply(this, list, board, all, prefs, alert = false, restore = true)
         }
         ClauderTileService.refresh(this)
+    }
+
+    /** Takes away the alert about the pull request of the thread behind [key]. */
+    private fun cancelPrAlert(key: String) {
+        RemoteThreads.rows(ClaudeAiSync.snapshot.value, includeInactive = true)
+            .firstOrNull { it.key == key }?.pr?.let { TaskNotifier.cancelPrAlert(this, it.url) }
     }
 
     /** Puts the notification of the session behind [key] back without a sound, after the app took it away itself. */

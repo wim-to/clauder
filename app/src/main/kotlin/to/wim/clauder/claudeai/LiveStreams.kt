@@ -19,11 +19,23 @@ import java.util.concurrent.ConcurrentHashMap
  * stream for a plain Code session. Only the events that change a status start a read; a stream that
  * drops is opened again after a growing pause, and the events it sends on connecting start a fresh
  * read. While a stream is open, claude.ai is read again every [RECONCILE_MS] in case an event was
- * missed; without one, every [LiveFollow.POLL_MS].
+ * missed; without one, every [LiveFollow.POLL_MS]. With the screen off both kinds of read come less
+ * often ([minGap], [readEvery]).
  */
 object LiveStreams {
     /** The shortest time between two reads that events start. */
     const val MIN_GAP_MS = 4_000L
+
+    /**
+     * The same while the phone's screen is off. A working thread sends events all the time, and each
+     * read is several calls to claude.ai, so for hours of work this decides what Clauder costs in
+     * battery. The first event after a quiet spell still starts a read at once; a question that comes
+     * right after another change alerts up to this much later.
+     */
+    const val MIN_GAP_SCREEN_OFF_MS = 30_000L
+
+    /** The shortest time between two reads that events start, by whether the screen is on. */
+    fun minGap(screenOn: Boolean): Long = if (screenOn) MIN_GAP_MS else MIN_GAP_SCREEN_OFF_MS
 
     /** At most this many streams at once. */
     const val MAX_STREAMS = 4
@@ -94,7 +106,11 @@ object LiveStreams {
     const val STABLE_WITH_EVENT_MS = 5_000L
 
     /** How long to wait for an event before reading claude.ai anyway. [connected]: every followed row has an open stream. */
-    fun readEvery(connected: Boolean): Long = if (connected) RECONCILE_MS else LiveFollow.POLL_MS
+    fun readEvery(connected: Boolean, screenOn: Boolean): Long = when {
+        connected -> RECONCILE_MS
+        screenOn -> LiveFollow.POLL_MS
+        else -> LiveFollow.POLL_SCREEN_OFF_MS
+    }
 }
 
 /**
