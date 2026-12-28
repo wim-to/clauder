@@ -109,11 +109,12 @@ push service.
   session's `events/stream`). On a project stream only `thread_starting`, `thread_session_bound`,
   `channel_message_updated`, `thread_resolved`, `session_activity` and `channel_message` (for the
   project chat alerts) start a read; on a session stream only `session_update`. Reads come at most
-  every 4 seconds. A stream that drops is opened again after 2, 4, 8 … up to 60 seconds, and the
+  every 4 seconds, and with the phone's screen off at most every 30 seconds (`LiveStreams.minGap`), as a
+  working thread sends events all the time and each read is several calls. A stream that drops is opened again after 2, 4, 8 … up to 60 seconds, and the
   events it sends on connecting start a fresh read. A stream
   that closes as soon as it opens keeps its growing pause (it starts anew only after the stream
   stayed open for 30 seconds, or 5 seconds when it brought an event). A stream line longer than 200,000 characters (a tool's result) is cut, not read whole. While every followed row has an open stream, claude.ai is read
-  anyway every 3 minutes in case an event was missed; while one is missing (refused, dropped, or more than 4 wanted), every 15 seconds. It stops by itself once nothing works or waits, on sign-out, once claude.ai couldn't be read (5 reads in a row without an answer and a last answer more than 10 minutes old, or a last answer more than an hour old: `LiveFollow.trusted`, so a "Working" row the phone can no longer check doesn't keep it reading; the 15-minute reads go on and the first one that answers starts it again), once claude.ai no longer accepts the sign-in, or when Android's daily
+  anyway every 3 minutes in case an event was missed; while one is missing (refused, dropped, or more than 4 wanted), every 15 seconds, or every minute with the screen off. It stops by itself once nothing works or waits, on sign-out, once claude.ai couldn't be read (5 reads in a row without an answer and a last answer more than 10 minutes old, or a last answer more than an hour old: `LiveFollow.trusted`, so a "Working" row the phone can no longer check doesn't keep it reading; the 15-minute reads go on and the first one that answers starts it again), once claude.ai no longer accepts the sign-in, or when Android's daily
   limit for this service type ends it (`onTimeout`). While it runs it shows a quiet,
   minimum-importance notification ("Following Claude live", channel `live`) with the number of
   sessions it follows. Android refuses to start it from the background unless the app's battery use
@@ -240,7 +241,8 @@ push service.
   tap: the project with its icon on its colour, and its pull request with checks and review
   (`ui/tasks/RowLabels.kt`), also while it is unfolded or checked off.
   Working rows have a soft glow in the primary colour
-  drifting across them (`RunningGlow`, `GlowMotion`; still when animations are off). A tap opens the
+  drifting across them (`RunningGlow`, `GlowMotion`; still when animations are off, and not running at all while no
+  working row is in view). A tap opens the
   thread in the Claude app. The arrow at the end unfolds the details in place
   (`ui/tasks/ThreadDetails.kt`): while a decision card is open (claude.ai's `open_decisions`), the
   question with every option and what it would do, the recommended one marked, and "Answer in Claude"

@@ -32,8 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,6 +98,12 @@ internal class RowContext(
     fun groupOf(list: TaskList): OpenList.Group? = OpenList.groupId(list)?.let { groups[it] }
 }
 
+private const val WORKING_ROW = "working"
+
+/** Rows that look alike are reused for each other; a working one also says whether the glow is in view. */
+private fun contentTypeOf(row: OpenList.Row): String? =
+    if (row is OpenList.Row.Thread && row.part == OpenList.Part.Working) WORKING_ROW else row::class.simpleName
+
 /** The rows of [OpenList] in a lazy list. [top] shows above the first row, such as the buttons of
  * the chosen project. */
 @Composable
@@ -110,7 +118,11 @@ internal fun ThreadList(
     top: (@Composable () -> Unit)? = null,
 ) {
     val now = rememberNow()
-    val glow = if (rows.any { it is OpenList.Row.Thread && it.part == OpenList.Part.Working }) rememberGlowPhase() else null
+    // The glow draws a new frame all the time, so it only runs while a working row is in view.
+    val glowing by remember(state) {
+        derivedStateOf { state.layoutInfo.visibleItemsInfo.any { it.contentType == WORKING_ROW } }
+    }
+    val glow = if (glowing) rememberGlowPhase() else null
     val reduced = rememberReducedMotion()
     LazyColumn(
         state = state,
@@ -125,7 +137,7 @@ internal fun ThreadList(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (top != null) item(key = "top", contentType = "top") { top() }
-        items(rows, key = OpenList::key, contentType = { it::class.simpleName }) { row ->
+        items(rows, key = OpenList::key, contentType = ::contentTypeOf) { row ->
             // Rows below a checked-off one move up, so it is clear which one left.
             Box(if (reduced) Modifier else Modifier.animateItem()) {
                 when (row) {

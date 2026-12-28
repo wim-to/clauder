@@ -2,6 +2,19 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-28: Fewer reads while the screen is off
+
+Wim asked for a check on battery drain. Read from the code, not measured on a phone.
+- **The live following was the one real cost.** A working thread sends events all the time, and each one
+  could start a full read (several calls) after 4 seconds, for as long as Claude worked, also with the
+  phone in a pocket. With the screen off reads now come at most every 30 seconds, and every minute
+  instead of every 15 seconds when a live stream is missing. The price: a question right after another
+  change can alert up to about 30 seconds later, or longer when Android puts the phone to sleep.
+- **The glow on working rows** kept asking for new frames while no such row was in view. It stops then.
+- **Left as they are:** the 15-minute read, the minute reads while a project chat waits for a reply (30
+  minutes at most), and following a waiting thread for 2 hours: they already end by themselves.
+  Rejected: no live following with the screen off, as that is when an alert matters.
+
 ## 2026-12-28: No PRs or Library view, the same actions everywhere, sound only for a question
 
 Wim, after trying the toolbar (below): the GitHub and Claude apps already show these.

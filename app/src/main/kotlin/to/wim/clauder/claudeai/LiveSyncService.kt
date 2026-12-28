@@ -5,19 +5,25 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.MainActivity
 import to.wim.clauder.R
@@ -25,7 +31,7 @@ import to.wim.clauder.R
 /**
  * Follows claude.ai live while a session works or waits for you ([LiveFollow]): keeps its event
  * streams open and reads it as soon as a status changes ([LiveStreams]), else every few minutes
- * (every [LiveFollow.POLL_MS] while no stream is open), and stops by itself once nothing is going on,
+ * (every [LiveFollow.POLL_MS] while no stream is open; less often with the screen off), and stops by itself once nothing is going on,
  * or once claude.ai couldn't be read for a while or no longer accepts the sign-in ([ClauderApp.liveRows]).
  * Android only lets an app keep reading in the background from a foreground service, which shows a
  * quiet notification on its own channel while it runs. Wim chose this on 2 December 2026.
@@ -37,6 +43,22 @@ class LiveSyncService : Service() {
     /** The latest start, so a start that comes in while the loop ends isn't lost. */
     @Volatile
     private var latestStart = 0
+
+    /** Whether the phone is in use: with the screen off, claude.ai is read less often. */
+    private val screenOn = MutableStateFlow(true)
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            screenOn.value = intent.action == Intent.ACTION_SCREEN_ON
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Only Android sends these two. Registered first, so a change right after the look isn't missed.
+        val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
+        ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        screenOn.value = getSystemService(PowerManager::class.java).isInteractive
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -69,18 +91,27 @@ class LiveSyncService : Service() {
             if (signIn == null || followed.isEmpty()) break
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this@LiveSyncService, followed.size))
             // Keep claude.ai's event streams open and wait for a status change; read anyway
-            // after a few minutes, or after 15 seconds while no stream is open.
+            // after a few minutes, or sooner while no stream is open.
             val live = listener ?: LiveListener(
                 ClaudeAiClient(signIn.sessionKey).apply { organization = signIn.organization },
                 this,
             ).also { listener = it }
             live.follow(LiveStreams.paths(followed))
-            val changed = live.awaitChange(LiveStreams.readEvery(live.connected && LiveStreams.covers(followed)))
-            val floor = if (changed) LiveStreams.MIN_GAP_MS else 0L
-            val elapsed = System.currentTimeMillis() - now
-            if (elapsed < floor) delay(floor - elapsed)
+            val changed = live.awaitChange(LiveStreams.readEvery(live.connected && LiveStreams.covers(followed), screenOn.value))
+            if (changed) awaitGap(now)
         }
         listener?.close()
+    }
+
+    /** Waits until the shortest time between two reads has passed since [readAt], which gets shorter
+     * at once when the screen goes on. */
+    private suspend fun awaitGap(readAt: Long) {
+        while (true) {
+            val on = screenOn.value
+            val left = LiveStreams.minGap(on) - (System.currentTimeMillis() - readAt)
+            if (left <= 0) return
+            withTimeoutOrNull(left) { screenOn.first { it != on } }
+        }
     }
 
     /** Android 15 limits data sync services to about 6 hours a day; after that it stops here. */
@@ -89,6 +120,7 @@ class LiveSyncService : Service() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(screenReceiver)
         scope.cancel()
         super.onDestroy()
     }

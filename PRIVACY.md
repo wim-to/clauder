@@ -57,7 +57,7 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 - **Notifications** and **Live Updates:** to show each session's progress.
 - **Foreground service (data sync):** while signed in to claude.ai and a session is working or
   waiting for you, Clauder listens on claude.ai's live update streams for those projects and
-  sessions, reads claude.ai as soon as something changes (and at least every 15 seconds) and shows a
+  sessions, reads claude.ai as soon as something changes (and otherwise every 15 seconds to 3 minutes, less often while the screen is off) and shows a
   quiet "Following Claude live" notification. It stops by itself once nothing works or waits, or
   when claude.ai can't be read for a while. It
   sends nothing new: the same reads as above, only more often.
