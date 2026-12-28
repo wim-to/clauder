@@ -11,7 +11,8 @@
 #
 # The helpers at the top work for every app. The part under "App flows" is Clauder's own: add a
 # flow for every fix a person can see. Nothing here signs in to claude.ai (the emulator has no
-# account), so only what a signed-out Clauder shows is covered; see docs/testing.md.
+# account), so the app itself is checked signed out, and the list through the debug build's DemoActivity,
+# which shows it with made-up threads; see docs/testing.md.
 
 set -u
 APK=${1:-$(ls app/build/outputs/apk/debug/*.apk | head -1)}
@@ -158,7 +159,7 @@ adb logcat -c
 
 # ================================================================== App flows
 # Clauder's own checks. The emulator has no claude.ai account, so Clauder starts signed out:
-# Projects and Sessions show their sign-in prompt.
+# the list shows its sign-in prompt. DemoActivity (debug builds only) shows it with made-up threads.
 
 ACTION=to.wim.clauder.action
 # Android's own permission popup would cover the first screen; the install already grants it.
@@ -171,67 +172,107 @@ open_with() {
   sleep 3
 }
 
+# open_demo: the list with made-up threads, from scratch.
+open_demo() {
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$PKG/to.wim.clauder.demo.DemoActivity" > /dev/null
+  sleep 3
+}
+
 # ------------------------------------------------------------------ start
-# The first screen: the Projects tab asks to sign in, and says what signing in means.
+# The one screen asks to sign in, and says what signing in means.
 FLOW=start
 start_app
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
 check_text opens "Sign in to claude.ai" 30
 check_text reads "Clauder reads your Claude threads"
 check_text warning "full access to your claude.ai account"
-check_text tabs "Sessions"
-
-# ------------------------------------------------------------------ the two tabs
-FLOW=tabs
-check_tap sessions "Sessions"
-check_text sessions-title "Claude sessions"
-check_text sessions-sign-in "Sign in to claude.ai"
-# Turning the phone keeps the tab.
+# Turning the phone keeps the screen.
 rotate 1
-check_text landscape-keeps-tab "Claude sessions"
+check_text landscape "Sign in to claude.ai"
 rotate 0
-check_text portrait-keeps-tab "Claude sessions"
-check_tap projects "Projects"
-check_text projects-sign-in "Sign in to claude.ai"
+check_text portrait "Sign in to claude.ai"
+
+# ------------------------------------------------------------------ the list, with made-up threads
+# Checking off, its Undo, unfolding, the filters and turning the phone, as a signed-in person sees them.
+FLOW=list
+rec_start list
+open_demo
+check_text counts "6 open" 20
+check_text question "Which map should the forecast screen use?"
+check_text filter-counts "Weather app 3"
+# Ring: the row goes, the count drops, and Undo brings it back.
+# Undo shows for 10 s and every look at the screen takes a few, so nothing is checked in between.
+tap "Check off Pick a map provider"
+check_tap undo "Undo"
+check_text back-again "6 open"
+# Without Undo it stays checked off.
+check_tap check-off-seeds "Check off Order the seeds"
+check_gone undo-over "Undo" 25
+check_text stays-off "5 open"
+# The arrow unfolds the details in place.
+check_tap unfold "Details of Pick a map provider"
+check_text options "Free, and it needs no account."
+check_text recommended "Recommended"
+check_text answer "Answer in Claude"
+check_tap mute "Mute"
+check_text muted "Muted"
+rotate 1
+check_text landscape-keeps-details "The open map"
+rotate 0
+check_text portrait-keeps-count "5 open"
+check_tap fold "Details of Pick a map provider"
+check_gone folded "Free, and it needs no account."
+# A filter shows one project, with its buttons; Back shows everything again.
+check_tap filter "Weather app 3"
+check_text filter-title "3 open"
+check_gone filter-hides "Weekly menu"
+check_text filter-results "Results"
+rotate 1
+rotate 0
+check_text rotation-keeps-filter "3 open"
+back
+check_text filter-off "5 open"
+# Everything idle in one go, then the folded part with what was checked off.
+scroll_down
+check_tap check-idle "Check off all"
+check_gone idle-undo-over "Undo" 25
+check_text working "Claude is working" 5
+check_tap open-checked "Checked off · 4"
+scroll_down
+check_tap put-back "Put back Order the seeds"
+check_text put-back-idle "Idle · 1"
+# A long press selects, and Back ends that before anything else.
+open_demo
+dump
+# On its last line: the title is also in the name of the ring, which would check it off.
+at=$($UI find "$OUT/ui.xml" "Stopped by a limit" --contains)
+adb shell input swipe $at $at 900
+sleep 1.5
+check_text selecting "1 selected"
+back
+check_text selection-over "6 open"
+rec_stop list
+
+# ------------------------------------------------------------------ nothing open
+FLOW=all-done
+open_demo
+adb shell input swipe $at $at 900
+sleep 1.5
+check_tap select-all "Select all"
+check_tap check-all "Check off"
+check_text title "Nothing open"
+check_text message "All checked off"
 
 # ------------------------------------------------------------------ the sign-in page
 # Opens claude.ai's own page in a WebView; only its help text and the way back are checked, since
 # the page itself needs the internet and an account.
 FLOW=sign-in
+start_app
 check_tap sign-in "Sign in"
 check_text help "Sign in with the code sent to your email" 15
 check_tap back "Back"
 check_text closed "Clauder reads your Claude threads" 10
-
-# ------------------------------------------------------------------ start screen
-# The tab picked under Settings > Appearance > Start screen is stored and opens next time.
-FLOW=start-screen
-rec_start start-screen
-start_app
-check_tap open "Settings"
-check_text sections "Notifications" 10
-scroll_down
-check_text start-screen "Start screen"
-# The choice sits under its title, below the fold after one swipe.
-scroll_down
-check_tap pick-sessions "Sessions"
-sleep 1.5
-if [ "$(pref backed_up_settings.preferences_pb start_tab)" = "Sessions" ]; then
-  result OK start-saved "the start screen Sessions is stored"
-else
-  result FAIL start-saved "the start screen Sessions is not stored"
-fi
-start_app
-check_text opens-on-sessions "Claude sessions" 20
-check_tap open-again "Settings"
-check_text sections-again "Notifications" 10
-scroll_down
-scroll_down
-check_tap pick-projects "Projects"
-sleep 1.5
-start_app
-check_text opens-on-projects "Projects" 20
-rec_stop start-screen
 
 # ------------------------------------------------------------------ shortcuts of the app icon
 FLOW=shortcuts
@@ -239,7 +280,7 @@ FLOW=shortcuts
 open_with "$ACTION.NEW_NOTE"
 check_text old-new-note "Sign in to claude.ai" 20
 open_with "$ACTION.SESSIONS"
-check_text sessions "Claude sessions" 20
+check_text list "Sign in to claude.ai" 20
 
 # ------------------------------------------------------------------ settings
 FLOW=settings
@@ -278,25 +319,29 @@ adb shell cmd uimode night yes
 sleep 3
 start_app
 check_text opens "Sign in to claude.ai" 20
-check_tap sessions "Sessions"
-check_text sessions "Sign in to claude.ai"
 check_tap settings "Settings"
 check_text settings "Notifications" 10
+open_demo
+check_text list "6 open" 20
+check_tap unfold "Details of Pick a map provider"
 adb shell cmd uimode night no
 sleep 2
 
 # ------------------------------------------------------------------ largest text
-# Nothing may fall off the screen with the biggest font size: the tabs and Settings stay reachable.
+# Nothing may fall off the screen with the biggest font size: the list and Settings stay usable.
 FLOW=large-text
 adb shell settings put system font_scale 2.0
 start_app
 check_text opens "Sign in to claude.ai" 20
-check_tap sessions "Sessions"
-check_text sessions "Sign in to claude.ai"
 check_tap settings "Settings"
 # At this size the sign-in card fills the screen and Notifications sits below it: check the card.
 check_text settings "full access to your claude.ai account" 10
 check_tap back-settings "Back"
+open_demo
+check_text list "6 open" 20
+check_tap unfold "Details of Pick a map provider"
+check_tap filter "Weather app 3"
+check_text filter "Results"
 adb shell settings put system font_scale 1.0
 
 # ------------------------------------------------------------------ Dutch
@@ -305,12 +350,12 @@ FLOW=dutch
 adb shell cmd locale set-app-locales "$PKG" --locales nl-NL
 start_app
 check_text opens "Meld je aan bij claude.ai" 20
-check_tap sessions "Sessies"
-check_text sessions "Claude-sessies"
-check_tap projects "Projecten"
-check_text projects "Meld je aan bij claude.ai"
 check_tap settings "Instellingen"
 check_text settings "Meldingen" 10
+open_demo
+check_text list "Nog 6 open" 20
+check_tap check-off "Pick a map provider afvinken"
+check_text undo "Ongedaan maken"
 adb shell cmd locale set-app-locales "$PKG" --locales ""
 
 # ================================================================== End of the app flows

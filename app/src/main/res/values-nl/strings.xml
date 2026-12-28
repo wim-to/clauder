@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tasks_title">Claude-sessies</string>
     <string name="action_back">Terug</string>
     <string name="task_done">Voltooid</string>
     <string name="task_in_progress">Bezig</string>
@@ -49,8 +48,8 @@
     <string name="widget_tasks_description">Je actieve sessies en hun voortgang</string>
     <string name="session_muted">Gedempt</string>
     <string name="action_mute">Dempen</string>
-    <string name="action_resolve">Markeer opgelost</string>
-    <string name="resolve_failed">Oplossen lukte niet. Probeer opnieuw.</string>
+    <string name="action_resolve">Afvinken</string>
+    <string name="resolve_failed">Afvinken is niet gelukt. Probeer het opnieuw.</string>
     <string name="action_unmute">Dempen opheffen</string>
     <string name="waiting_alert">Melding als Claude wacht</string>
     <string name="waiting_alert_setting_summary">Zet uit als de Claude-app je al een melding stuurt</string>
@@ -141,37 +140,24 @@
         <item quantity="other">%d sessies</item>
     </plurals>
     <string name="battery_title">Laat Clauder op de achtergrond werken</string>
-    <string name="nav_sessions">Sessies</string>
-    <string name="nav_projects">Projecten</string>
     <string name="action_refresh">Vernieuwen</string>
     <string name="action_sign_in">Inloggen</string>
     <string name="action_sign_in_again">Opnieuw inloggen</string>
     <string name="sign_in_again_title">claude.ai heeft je uitgelogd</string>
     <string name="sign_in_again_body">Clauder toont wat het laatst las en kijkt niet meer op claude.ai.</string>
     <string name="loading">Laden…</string>
-    <string name="projects_empty_title">Nog geen projecten</string>
-    <string name="projects_empty_body">Je claude.ai-projecten van de afgelopen week verschijnen hier.</string>
-    <string name="project_threads_empty">Geen threads om te tonen</string>
     <string name="diagnostics_title">Verbindingstest</string>
     <string name="battery_row_summary">Zo volgt Clauder sessies live, ook als de app dicht is</string>
     <string name="start_with_phone">Starten met de telefoon</string>
     <string name="start_with_phone_summary">Meldingen blijven komen na een herstart of een update, zonder Clauder te openen</string>
-    <plurals name="project_open_threads">
-        <item quantity="one">%d open thread</item>
-        <item quantity="other">%d open threads</item>
-    </plurals>
     <string name="tasks_error_title">Kan claude.ai niet bereiken</string>
     <string name="tasks_error_body">Controleer je internetverbinding. Lukt het nog steeds niet, log dan opnieuw in via Instellingen.</string>
     <string name="action_retry">Opnieuw proberen</string>
-    <string name="resolved_done">Opgelost</string>
+    <string name="resolved_done">Afgevinkt</string>
     <string name="action_undo">Ongedaan maken</string>
-    <string name="thread_claude_asks">Claude vraagt</string>
     <string name="action_answer">Antwoorden</string>
     <string name="thread_steps">Stappen</string>
-    <string name="thread_delivered">Uit deze thread</string>
     <string name="step_of">Stap %1$d van %2$d</string>
-    <string name="thread_gone_title">Thread niet gevonden</string>
-    <string name="thread_gone_body">Misschien is hij opgelost of gearchiveerd op claude.ai.</string>
     <string name="widget_counts_title">Clauder-status</string>
     <string name="widget_counts_description">Wat op je wacht en wat bezig is</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
@@ -192,14 +178,13 @@
     <string name="action_select">Selecteren</string>
     <string name="action_select_all">Alles selecteren</string>
     <string name="action_stop_selecting">Selectie stoppen</string>
-    <string name="select_section">Alles selecteren in %1$s</string>
     <plurals name="selection_count">
         <item quantity="one">%d geselecteerd</item>
         <item quantity="other">%d geselecteerd</item>
     </plurals>
     <plurals name="resolved_count">
-        <item quantity="one">%d opgelost</item>
-        <item quantity="other">%d opgelost</item>
+        <item quantity="one">%d afgevinkt</item>
+        <item quantity="other">%d afgevinkt</item>
     </plurals>
     <string name="project_open">%1$s openen in Claude</string>
     <string name="cancel">Annuleren</string>
@@ -210,7 +195,6 @@
     <string name="time_days">%dd</string>
     <string name="show_more">Toon nog %d</string>
     <string name="section_count">%1$s · %2$d</string>
-    <string name="tab_threads">Threads</string>
     <string name="tab_library">Bibliotheek</string>
     <string name="tab_prs">PR\'s</string>
     <string name="library_empty">Nog niets opgeleverd</string>
@@ -218,11 +202,6 @@
     <string name="prs_empty">Nog geen pull requests</string>
     <string name="decision_recommended">Aanbevolen</string>
     <string name="action_answer_in_claude">Antwoorden in Claude</string>
-    <plurals name="outputs_count">
-        <item quantity="one">%d artefact</item>
-        <item quantity="other">%d artefacten</item>
-    </plurals>
-    <string name="thread_open">Thread openen</string>
     <string name="widget_nothing">Niets wacht op je</string>
     <string name="status_needs_input">Invoer nodig</string>
     <string name="channel_needs_you_description">Een projectthread wacht op je antwoord</string>
@@ -237,5 +216,30 @@
     <string name="issue_new_in">Nieuwe issue in %1$s</string>
     <string name="new_issue_setting">Knop Nieuwe issue bij projecten</string>
     <string name="new_issue_setting_summary">Opent een issue in de repository van de laatste pull request van het project</string>
-    <string name="start_tab">Startscherm</string>
+    <!-- The one list (28 Dec 2026) -->
+    <plurals name="list_open">
+        <item quantity="one">Nog %d open</item>
+        <item quantity="other">Nog %d open</item>
+    </plurals>
+    <string name="list_nothing_open">Niets open</string>
+    <string name="filter_all">Alles</string>
+    <!-- A filter: a project's name and how many of its threads are open. -->
+    <string name="filter_count">%1$s %2$d</string>
+    <string name="group_project">Project</string>
+    <string name="group_issue">Issue</string>
+    <string name="group_results">Resultaten</string>
+    <string name="action_check_all">Alles afvinken</string>
+    <string name="check_off">%s afvinken</string>
+    <string name="put_back">%s terugzetten</string>
+    <string name="details_of">Details van %s</string>
+    <string name="part_working">Claude is bezig</string>
+    <string name="part_checked">Afgevinkt</string>
+    <string name="all_done_title">Alles afgevinkt</string>
+    <string name="all_done_body">Hier wacht niets meer op je.</string>
+    <plurals name="all_done_working">
+        <item quantity="one">Claude werkt nog aan %d thread. Je krijgt een melding als die op je wacht.</item>
+        <item quantity="other">Claude werkt nog aan %d threads. Je krijgt een melding als er één op je wacht.</item>
+    </plurals>
+    <string name="reopen_failed">Terugzetten is niet gelukt. Probeer het opnieuw.</string>
+    <string name="shortcut_list">Nog open</string>
 </resources>

@@ -5,7 +5,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -18,7 +17,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -38,10 +35,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
@@ -58,27 +53,6 @@ internal fun rowActionLabel(action: RowAction): Int = when (action) {
 @DrawableRes
 internal fun rowActionIcon(action: RowAction): Int = when (action) {
     RowAction.Resolve -> R.drawable.ic_task_alt
-}
-
-/** A row's own buttons: Resolve while it isn't finished. */
-@Composable
-internal fun RowButtons(
-    list: TaskList,
-    onAction: (TaskList, RowAction) -> Unit,
-    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-) {
-    RowActions.buttons(list).forEach { action ->
-        IconTooltip(stringResource(rowActionLabel(action))) {
-            IconButton(onClick = { onAction(list, action) }, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    painterResource(rowActionIcon(action)),
-                    contentDescription = stringResource(rowActionLabel(action)),
-                    tint = tint,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-    }
 }
 
 /** The rows selected on a screen. While any is, a tap selects instead of opening. */
@@ -105,8 +79,8 @@ internal fun rememberRowSelection(shown: List<String>): RowSelection {
 }
 
 /**
- * A tap opens the row, or selects it while a selection is going; a long press starts one. Screen
- * readers get the row's buttons as custom actions too.
+ * A tap opens the thread in the Claude app, or selects the row while a selection is going; a long
+ * press starts one. Screen readers get "Check off" as a custom action too.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -121,7 +95,7 @@ internal fun Modifier.rowGestures(
     val isSelected = list.key in selection.selected
     return this
         .combinedClickable(
-            onClickLabel = stringResource(if (selection.active) R.string.action_select else R.string.thread_open),
+            onClickLabel = stringResource(if (selection.active) R.string.action_select else R.string.session_open),
             onLongClickLabel = stringResource(R.string.action_select),
             role = Role.Button,
             onLongClick = { selection.toggle(list.key) },
@@ -141,23 +115,9 @@ internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
     Checkbox(checked = selected, onCheckedChange = null, modifier = modifier)
 }
 
-/** A section header's checkbox: all, some or none of its rows selected. The header handles the tap. */
-@Composable
-internal fun SectionMark(state: Selection.State, modifier: Modifier = Modifier) {
-    TriStateCheckbox(
-        state = when (state) {
-            Selection.State.All -> ToggleableState.On
-            Selection.State.Some -> ToggleableState.Indeterminate
-            Selection.State.None -> ToggleableState.Off
-        },
-        onClick = null,
-        modifier = modifier,
-    )
-}
-
 /**
- * The top bar while rows are selected: how many, Select all, and Mark as read and Resolve for the
- * selected rows they fit. [lists] are all rows on the screen.
+ * The top bar while rows are selected: how many, Select all, and Check off for the
+ * selected rows it fits. [lists] are all rows on the screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -204,21 +164,28 @@ internal fun SelectionTopBar(
     )
 }
 
-/** A screen's row actions: the keys of rows being resolved (they hide while their Undo shows), and
- * what a button does for one row ([onAction]) or for a selection ([onBulk]). */
+/** The list's row actions: the keys of rows being checked off (they hide while their Undo shows),
+ * what checking off does for one row ([onAction]) or for several ([onBulk]), and putting one back. */
 internal class RowActionHandler(
     val closing: Set<String>,
     val onBulk: (List<TaskList>, RowAction) -> Unit,
+    val onReopen: (TaskList) -> Unit,
 ) {
     val onAction: (TaskList, RowAction) -> Unit = { list, action -> onBulk(listOf(list), action) }
 }
 
 /**
- * The row actions of a screen that shows its messages in [snackbar], the same on every screen with
- * session or thread rows. Resolve waits until its Undo times out, with one Undo for a whole selection.
+ * The row actions of the list, which shows its messages in [snackbar]. Checking off ([resolve] on
+ * claude.ai) waits until its Undo times out, with one Undo for a whole selection; it goes on in
+ * [outlives] when the screen closes first. [reopen] puts a thread back.
  */
 @Composable
-internal fun rememberRowActions(app: ClauderApp, snackbar: SnackbarHostState): RowActionHandler {
+internal fun rememberRowActions(
+    snackbar: SnackbarHostState,
+    outlives: CoroutineScope,
+    resolve: suspend (String) -> Boolean,
+    reopen: suspend (String) -> Boolean,
+): RowActionHandler {
     var closing by remember { mutableStateOf(emptySet<String>()) }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -235,14 +202,14 @@ internal fun rememberRowActions(app: ClauderApp, snackbar: SnackbarHostState): R
                     resources.getQuantityString(R.plurals.resolved_count, keys.size, keys.size)
                 }
                 val result = try {
-                    snackbar.showSnackbar(text, actionLabel = resources.getString(R.string.action_undo), duration = SnackbarDuration.Short)
+                    snackbar.showSnackbar(text, actionLabel = resources.getString(R.string.action_undo), duration = SnackbarDuration.Long)
                 } catch (e: CancellationException) {
                     // The screen closed before the Undo timed out: resolve them anyway.
-                    app.scope.launch { keys.forEach { app.resolveThread(it) } }
+                    outlives.launch { keys.forEach { resolve(it) } }
                     throw e
                 }
                 if (result == SnackbarResult.Dismissed) {
-                    val failed = keys.filterNot { app.resolveThread(it) }
+                    val failed = keys.filterNot { resolve(it) }
                     closing = closing - keys.toSet()
                     if (failed.isNotEmpty()) snackbar.showSnackbar(resources.getString(R.string.resolve_failed))
                 } else {
@@ -251,5 +218,8 @@ internal fun rememberRowActions(app: ClauderApp, snackbar: SnackbarHostState): R
             }
         }
     }
-    return RowActionHandler(closing, onBulk)
+    val onReopen: (TaskList) -> Unit = { list ->
+        scope.launch { if (!reopen(list.key)) snackbar.showSnackbar(resources.getString(R.string.reopen_failed)) }
+    }
+    return RowActionHandler(closing, onBulk, onReopen)
 }

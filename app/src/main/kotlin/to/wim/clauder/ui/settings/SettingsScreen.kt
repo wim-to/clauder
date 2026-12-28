@@ -43,11 +43,9 @@ import to.wim.clauder.BuildConfig
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.settings.Settings
-import to.wim.clauder.settings.StartTab
 import to.wim.clauder.settings.ThemeMode
 import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.ui.theme.AppearanceSettings
-import to.wim.clauder.ui.theme.ChoiceButtons
 import to.wim.clauder.ui.theme.SettingItem
 import to.wim.clauder.ui.theme.SettingsBlock
 import to.wim.clauder.ui.theme.SettingsFooter
@@ -260,15 +258,6 @@ private fun AppearanceSection(app: ClauderApp, settings: Settings) {
             // Every supported phone has wallpaper colours (minSdk 31).
             dynamicColorSupported = true,
         )
-        val tabs = listOf(StartTab.Projects to R.string.nav_projects, StartTab.Sessions to R.string.nav_sessions)
-        SettingsBlock {
-            Text(stringResource(R.string.start_tab), style = MaterialTheme.typography.titleMedium)
-            ChoiceButtons(
-                options = tabs.map { stringResource(it.second) },
-                selected = tabs.indexOfFirst { it.first == settings.startTab },
-                onSelect = { index -> scope.launch { app.store.setStartTab(tabs[index].first) } },
-            )
-        }
         SwitchSetting(
             title = stringResource(R.string.new_issue_setting),
             summary = stringResource(R.string.new_issue_setting_summary),

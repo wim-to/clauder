@@ -5,7 +5,7 @@ data class Summary(
     val working: Int,
     /** Threads in the Waiting on you section. */
     val waiting: Int,
-    /** Working and waiting sessions, in the Sessions screen's order: waiting on you, ready for
+    /** Working and waiting sessions, in the widgets' order: waiting on you, ready for
      * review, then working. */
     val active: List<TaskList>,
     /** Threads in the Ready for review section. */
@@ -35,12 +35,6 @@ data class Summary(
     companion object {
         /** Characters per name in the summary line. */
         const val MAX_NAME = 18
-
-        /** The Sessions tab's badge: threads waiting on you, leaving out muted ones. 0 hides it. */
-        fun waitingBadge(lists: List<TaskList>, muted: Set<String>): Int = from(lists, muted, 0L).waiting
-
-        /** The badge's text: the count, capped at "99+". */
-        fun badgeText(count: Int): String = if (count > 99) "99+" else count.toString()
 
         /** [lists] as shown at [nowMillis], leaving out muted sessions. */
         fun from(lists: List<TaskList>, muted: Set<String>, nowMillis: Long): Summary {
@@ -131,7 +125,7 @@ object NotificationPlan {
     /** Resolved on a notification changes the thread on claude.ai: never from a locked phone. */
     const val RESOLVE_NEEDS_UNLOCK = true
 
-    /** The statuses with a channel of their own, in the Sessions screen's order. */
+    /** The statuses with a channel of their own, in the widgets' order. */
     val CHANNEL_STATUSES = listOf(ThreadStatus.NeedsYou, ThreadStatus.NeedsInput, ThreadStatus.ReadyForReview, ThreadStatus.Working)
 
     /** The channel of the one notification for all sessions, and of the shade's bundles. */

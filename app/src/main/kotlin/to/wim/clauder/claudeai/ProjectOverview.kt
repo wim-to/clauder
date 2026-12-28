@@ -2,19 +2,18 @@ package to.wim.clauder.claudeai
 
 import to.wim.clauder.tasks.ProjectLook
 import to.wim.clauder.tasks.SessionState
-import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.ThreadStatus
 
 /**
- * The Projects screen: one row per claude.ai project, from the projects and threads Clauder already
- * reads, and the threads of one project when it is opened. Counts cover the threads claude.ai
- * listed, which is the newest ones in each status.
+ * The claude.ai projects Clauder already reads, with their look and counts: the list's filters
+ * ([to.wim.clauder.tasks.OpenList.groups]) and the app icon's shortcuts. Counts cover the threads
+ * claude.ai listed, which is the newest ones in each status.
  */
 object ProjectOverview {
     data class Project(
         val id: String,
         val name: String,
-        /** Threads in the Waiting on you section, as the Sessions screen, its badge and the widgets count them. */
+        /** Threads in the Waiting on you section, as the widgets count them. */
         val waiting: Int,
         val working: Int,
         /** Threads in the Ready for review section. */
@@ -54,14 +53,6 @@ object ProjectOverview {
                 .thenByDescending { millis(it.lastActivityAt) ?: 0L },
         )
     }
-
-    /** The project with [projectId], or null when claude.ai no longer lists it. */
-    fun project(snapshot: RemoteSnapshot?, projectId: String): Project? = projects(snapshot).firstOrNull { it.id == projectId }
-
-    /** One project's threads as rows, as the Sessions screen shows them (every status but
-     * archived), for the project's own page. */
-    fun threads(snapshot: RemoteSnapshot?, projectId: String): List<TaskList> =
-        RemoteThreads.rows(snapshot, includeInactive = true).filter { it.projectId == projectId }
 
     private fun statusOf(thread: RemoteThread): ThreadStatus =
         RemoteThreads.threadStatus(thread) ?: ThreadStatus.Idle

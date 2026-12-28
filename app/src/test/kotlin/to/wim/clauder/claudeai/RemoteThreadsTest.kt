@@ -161,6 +161,41 @@ class RemoteThreadsTest {
         ClaudeAiSync.clear()
     }
 
+    @Test
+    fun `putting a resolved thread back opens it on claude_ai and shows it idle`() = runBlocking {
+        val sent = mutableListOf<Pair<String, String>>()
+        var answer = CallResult(200, "{}")
+        val calls = object : ClaudeAiCalls {
+            override var organization: String? = null
+            override suspend fun get(path: String) = CallResult(404, "")
+            override suspend fun stream(path: String, millis: Long) = CallResult(404, "")
+            override suspend fun patch(path: String, json: String): CallResult {
+                sent += path to json
+                return answer
+            }
+        }
+        ClaudeAiSync.clear()
+        ClaudeAiSync.restore(RemoteSnapshot(RemoteThreads.threads(threads, project), now, GOOD, listOf(project)))
+        val resolved = ClaudeAiSync.resolve(calls, null, "claudeai:t1")!!
+        assertEquals(resolved.threads.first { it.id == "t1" }.sessionIds.size, resolved.dismissed.size)
+        sent.clear()
+        // A refusal leaves it resolved.
+        answer = CallResult(403, "{}")
+        assertNull(ClaudeAiSync.reopen(calls, null, "claudeai:t1"))
+        assertEquals(SessionState.Done, ClaudeAiSync.snapshot.value!!.threads.first { it.id == "t1" }.state)
+        answer = CallResult(200, "{}")
+        val after = ClaudeAiSync.reopen(calls, null, "claudeai:t1")!!
+        assertEquals("v1/code/channels/chan_1/threads/t1" to "{\"resolved\":false}", sent.last())
+        assertEquals(SessionState.Idle, after.threads.first { it.id == "t1" }.state)
+        // Its sessions are no longer set aside.
+        assertTrue(after.dismissed.isEmpty())
+        // Not a project's thread: nothing is sent.
+        sent.clear()
+        assertNull(ClaudeAiSync.reopen(calls, null, "claudeai:session:session_P"))
+        assertTrue(sent.isEmpty())
+        ClaudeAiSync.clear()
+    }
+
     private fun session(id: String, bucket: String) = RemoteSession(
         id = id, title = "S $id", status = "active", bucket = bucket, worker = "idle",
         connection = "connected", statusLine = null, lastEventAt = "2026-11-23T11:30:00Z",

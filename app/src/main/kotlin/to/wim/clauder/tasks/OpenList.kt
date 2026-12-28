@@ -1,0 +1,135 @@
+package to.wim.clauder.tasks
+
+import to.wim.clauder.claudeai.ProjectOverview
+
+/**
+ * What the one screen shows: everything that is still open, most urgent first, then what Claude is
+ * working on and what was checked off. Open is a thread that waits for the person, is ready for
+ * review, failed or went idle: the ones to check off or open. A working thread is not counted, as
+ * there is nothing to do for it yet. Archived threads are left out.
+ */
+object OpenList {
+    /** How many checked-off threads show before "Show N more". */
+    const val CHECKED_PREVIEW = 5
+
+    /** The parts of the list, top to bottom. */
+    enum class Part { Open, Idle, Working, Checked }
+
+    /** Something to filter on: a claude.ai project, or the repository of plain Code sessions. */
+    data class Group(
+        val id: String,
+        val name: String,
+        /** How many of its threads are open. */
+        val open: Int,
+        /** Null for a repository, which has no page or icon on claude.ai. */
+        val projectId: String? = null,
+        val look: ProjectLook? = null,
+    )
+
+    /** The threads of the list, newest first in each status. */
+    data class Content(
+        /** Waiting on you, then ready for review, then failed. */
+        val urgent: List<TaskList>,
+        val idle: List<TaskList>,
+        val working: List<TaskList>,
+        val checked: List<TaskList>,
+    ) {
+        val openCount: Int get() = urgent.size + idle.size
+    }
+
+    /** What [list] is filtered on, or null for a plain session without a repository. */
+    fun groupId(list: TaskList): String? = list.projectId ?: list.group?.let { REPO_PREFIX + it }
+
+    /** [lists] of the group [filter]; all of them without one. */
+    fun of(lists: List<TaskList>, filter: String?): List<TaskList> =
+        if (filter == null) lists else lists.filter { groupId(it) == filter }
+
+    fun content(lists: List<TaskList>): Content {
+        val layout = SessionsLayout.layout(lists)
+        return Content(
+            urgent = layout.of(ThreadStatus.Section.WaitingOnYou) +
+                layout.of(ThreadStatus.Section.ReadyForReview) +
+                layout.of(ThreadStatus.Section.Failed),
+            idle = layout.of(ThreadStatus.Section.Idle),
+            working = layout.of(ThreadStatus.Section.Working),
+            checked = layout.of(ThreadStatus.Section.Resolved),
+        )
+    }
+
+    /**
+     * The filters: every project claude.ai lists, also one with nothing open, as its page and
+     * results are reached through its filter, then the repositories of plain sessions. The one that
+     * changed last comes first. How much is open doesn't move them, so a filter stays in its place
+     * while its threads are checked off.
+     */
+    fun groups(lists: List<TaskList>, projects: List<ProjectOverview.Project>): List<Group> {
+        val byGroup = lists.groupBy { groupId(it) }
+        fun open(id: String) = content(byGroup[id].orEmpty()).openCount
+        val known = projects.sortedByDescending { it.lastActivityMillis ?: 0L }
+            .map { Group(it.id, it.name, open(it.id), projectId = it.id, look = it.look) }
+        val ids = known.map { it.id }.toSet()
+        val rest = lists.sortedByDescending { it.updatedMillis() ?: 0L }.mapNotNull { list ->
+            val id = groupId(list)?.takeIf { it !in ids } ?: return@mapNotNull null
+            val look = list.projectId?.let { ProjectLook.of(list.projectIcon, list.projectColor) }
+            Group(id, list.group.orEmpty(), open(id), projectId = list.projectId, look = look)
+        }
+        return (known + rest).distinctBy { it.id }
+    }
+
+    /** The filter to use for the one that was picked ([asked]): none once claude.ai was read
+     * ([read]) and doesn't list it any more, so the list never stays empty for a project that is gone. */
+    fun filter(asked: String?, groups: List<Group>, read: Boolean): String? =
+        asked?.takeIf { id -> !read || groups.any { it.id == id } }
+
+    sealed interface Row {
+        /** Nothing is open; Claude still works on [working] threads. */
+        data class AllDone(val working: Int) : Row
+
+        /** The title of [part] with its count. Only Checked folds ([open]). */
+        data class Header(val part: Part, val count: Int, val open: Boolean = true) : Row
+
+        /** Thread [index] of the [count] that make one group of tiles. */
+        data class Thread(val part: Part, val list: TaskList, val index: Int, val count: Int) : Row
+
+        /** "Show N more" under the newest checked-off threads. */
+        data class More(val hidden: Int) : Row
+    }
+
+    /** The rows of [content]. The checked-off threads show only while [checkedOpen], the newest
+     * [CHECKED_PREVIEW] of them unless [allChecked]. */
+    fun rows(content: Content, checkedOpen: Boolean = false, allChecked: Boolean = false): List<Row> = buildList {
+        fun threads(part: Part, lists: List<TaskList>) =
+            lists.forEachIndexed { index, list -> add(Row.Thread(part, list, index, lists.size)) }
+        if (content.openCount == 0) add(Row.AllDone(content.working.size))
+        threads(Part.Open, content.urgent)
+        if (content.idle.isNotEmpty()) {
+            add(Row.Header(Part.Idle, content.idle.size))
+            threads(Part.Idle, content.idle)
+        }
+        if (content.working.isNotEmpty()) {
+            add(Row.Header(Part.Working, content.working.size))
+            threads(Part.Working, content.working)
+        }
+        if (content.checked.isNotEmpty()) {
+            add(Row.Header(Part.Checked, content.checked.size, checkedOpen))
+            if (checkedOpen) {
+                val shown = if (allChecked) content.checked else content.checked.take(CHECKED_PREVIEW)
+                threads(Part.Checked, shown)
+                if (shown.size < content.checked.size) add(Row.More(content.checked.size - shown.size))
+            }
+        }
+    }
+
+    /** The threads [rows] show, in order: what Select all picks. */
+    fun shownLists(rows: List<Row>): List<TaskList> = rows.filterIsInstance<Row.Thread>().map { it.list }
+
+    /** A stable key per row, for lazy lists. */
+    fun key(row: Row): String = when (row) {
+        is Row.AllDone -> "all-done"
+        is Row.Header -> "header:${row.part}"
+        is Row.Thread -> row.list.key
+        is Row.More -> "more"
+    }
+
+    private const val REPO_PREFIX = "repo:"
+}

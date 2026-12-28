@@ -37,12 +37,12 @@ enum class ThreadStatus(val state: SessionState, val section: Section?) {
     Resolved(SessionState.Done, Section.Resolved),
     Completed(SessionState.Done, Section.Resolved),
 
-    /** Not shown on the Sessions screen, as in the Claude app's own lists. */
+    /** Not shown in the list, as in the Claude app's own lists. */
     Archived(SessionState.Ended, null),
     ;
 
     /**
-     * The Sessions screen's sections, top to bottom, named as the Claude app names its thread
+     * The sections threads are counted in, named as the Claude app names its thread
      * list's sections: Waiting on you, Working, Ready for review, Failed, Idle and Resolved.
      */
     enum class Section { WaitingOnYou, Working, ReadyForReview, Failed, Idle, Resolved }

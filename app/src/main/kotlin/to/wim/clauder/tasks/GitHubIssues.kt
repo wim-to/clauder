@@ -1,7 +1,7 @@
 package to.wim.clauder.tasks
 
 /**
- * Where a project's GitHub issues are, for the New issue button on each Projects row. Clauder
+ * Where a project's GitHub issues are, for the Issue button of a chosen project. Clauder
  * learns a project's repositories from the pull requests its threads opened: each one once,
  * the repository of the newest thread first.
  */

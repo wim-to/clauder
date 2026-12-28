@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tasks_title">Sessioni di Claude</string>
     <string name="action_back">Indietro</string>
     <string name="task_done">Completata</string>
     <string name="task_in_progress">In corso</string>
@@ -51,8 +50,8 @@
     <string name="widget_tasks_description">Le tue sessioni attive e il loro avanzamento</string>
     <string name="session_muted">Silenziata</string>
     <string name="action_mute">Silenzia</string>
-    <string name="action_resolve">Segna risolto</string>
-    <string name="resolve_failed">Impossibile risolverlo. Riprova.</string>
+    <string name="action_resolve">Spunta</string>
+    <string name="resolve_failed">Impossibile spuntarlo. Riprova.</string>
     <string name="action_unmute">Riattiva audio</string>
     <string name="waiting_alert">Avviso quando Claude aspetta</string>
     <string name="waiting_alert_setting_summary">Disattivalo se l’app Claude ti avvisa già</string>
@@ -150,38 +149,24 @@
         <item quantity="other">%d sessioni</item>
     </plurals>
     <string name="battery_title">Consenti a Clauder di funzionare in background</string>
-    <string name="nav_sessions">Sessioni</string>
-    <string name="nav_projects">Progetti</string>
     <string name="action_refresh">Aggiorna</string>
     <string name="action_sign_in">Accedi</string>
     <string name="action_sign_in_again">Accedi di nuovo</string>
     <string name="sign_in_again_title">claude.ai ti ha disconnesso</string>
     <string name="sign_in_again_body">Clauder mostra ciò che ha letto per ultimo e non controlla più claude.ai.</string>
     <string name="loading">Caricamento…</string>
-    <string name="projects_empty_title">Ancora nessun progetto</string>
-    <string name="projects_empty_body">Qui compaiono i tuoi progetti claude.ai dell’ultima settimana.</string>
-    <string name="project_threads_empty">Nessun thread da mostrare</string>
     <string name="diagnostics_title">Test di connessione</string>
     <string name="battery_row_summary">Permette a Clauder di seguire le sessioni dal vivo ad app chiusa</string>
     <string name="start_with_phone">Avvia con il telefono</string>
     <string name="start_with_phone_summary">Le notifiche continuano dopo un riavvio o un aggiornamento, senza aprire Clauder</string>
-    <plurals name="project_open_threads">
-        <item quantity="one">%d thread aperto</item>
-        <item quantity="other">%d thread aperti</item>
-        <item quantity="many">%d thread aperti</item>
-    </plurals>
     <string name="tasks_error_title">Impossibile raggiungere claude.ai</string>
     <string name="tasks_error_body">Controlla la connessione a internet. Se continua a non funzionare, accedi di nuovo nelle impostazioni.</string>
     <string name="action_retry">Riprova</string>
-    <string name="resolved_done">Risolto</string>
+    <string name="resolved_done">Spuntato</string>
     <string name="action_undo">Annulla</string>
-    <string name="thread_claude_asks">Claude chiede</string>
     <string name="action_answer">Rispondi</string>
     <string name="thread_steps">Passaggi</string>
-    <string name="thread_delivered">Da questo thread</string>
     <string name="step_of">Passaggio %1$d di %2$d</string>
-    <string name="thread_gone_title">Thread non trovato</string>
-    <string name="thread_gone_body">Forse è stato risolto o archiviato su claude.ai.</string>
     <string name="widget_counts_title">Stato di Clauder</string>
     <string name="widget_counts_description">Cosa ti aspetta e cosa è in corso</string>
     <!-- Thread statuses and section titles, in the Claude app's own words. -->
@@ -203,16 +188,15 @@
     <string name="action_select">Seleziona</string>
     <string name="action_select_all">Seleziona tutto</string>
     <string name="action_stop_selecting">Interrompi selezione</string>
-    <string name="select_section">Seleziona tutto in %1$s</string>
     <plurals name="selection_count">
         <item quantity="one">%d selezionato</item>
         <item quantity="other">%d selezionati</item>
         <item quantity="many">%d selezionati</item>
     </plurals>
     <plurals name="resolved_count">
-        <item quantity="one">%d risolto</item>
-        <item quantity="other">%d risolti</item>
-        <item quantity="many">%d risolti</item>
+        <item quantity="one">%d spuntato</item>
+        <item quantity="many">%d spuntati</item>
+        <item quantity="other">%d spuntati</item>
     </plurals>
     <string name="project_open">Apri %1$s in Claude</string>
     <string name="cancel">Annulla</string>
@@ -223,7 +207,6 @@
     <string name="time_days">%d g</string>
     <string name="show_more">Mostra altri %d</string>
     <string name="section_count">%1$s · %2$d</string>
-    <string name="tab_threads">Thread</string>
     <string name="tab_library">Libreria</string>
     <string name="tab_prs">PRs</string>
     <string name="library_empty">Ancora nulla di consegnato</string>
@@ -231,12 +214,6 @@
     <string name="prs_empty">Ancora nessuna pull request</string>
     <string name="decision_recommended">Consigliato</string>
     <string name="action_answer_in_claude">Rispondi in Claude</string>
-    <plurals name="outputs_count">
-        <item quantity="one">%d artefatto</item>
-        <item quantity="other">%d artefatti</item>
-        <item quantity="many">%d artefatti</item>
-    </plurals>
-    <string name="thread_open">Apri thread</string>
     <string name="widget_nothing">Niente ti aspetta</string>
     <string name="status_needs_input">Serve un input</string>
     <string name="channel_needs_you_description">Un thread del progetto aspetta la tua risposta</string>
@@ -251,5 +228,32 @@
     <string name="issue_new_in">Nuova issue in %1$s</string>
     <string name="new_issue_setting">Pulsante Nuova issue nei progetti</string>
     <string name="new_issue_setting_summary">Apre una issue nel repository dell’ultima pull request del progetto</string>
-    <string name="start_tab">Schermata iniziale</string>
+    <!-- The one list (28 Dec 2026) -->
+    <plurals name="list_open">
+        <item quantity="one">%d aperto</item>
+        <item quantity="many">%d aperti</item>
+        <item quantity="other">%d aperti</item>
+    </plurals>
+    <string name="list_nothing_open">Niente di aperto</string>
+    <string name="filter_all">Tutto</string>
+    <!-- A filter: a project's name and how many of its threads are open. -->
+    <string name="filter_count">%1$s %2$d</string>
+    <string name="group_project">Progetto</string>
+    <string name="group_issue">Issue</string>
+    <string name="group_results">Risultati</string>
+    <string name="action_check_all">Spunta tutto</string>
+    <string name="check_off">Spunta %s</string>
+    <string name="put_back">Riapri %s</string>
+    <string name="details_of">Dettagli di %s</string>
+    <string name="part_working">Claude sta lavorando</string>
+    <string name="part_checked">Spuntati</string>
+    <string name="all_done_title">Tutto spuntato</string>
+    <string name="all_done_body">Qui non ti aspetta più niente.</string>
+    <plurals name="all_done_working">
+        <item quantity="one">Claude sta ancora lavorando a %d thread. Riceverai una notifica se ti aspetta.</item>
+        <item quantity="many">Claude sta ancora lavorando a %d thread. Riceverai una notifica se uno ti aspetta.</item>
+        <item quantity="other">Claude sta ancora lavorando a %d thread. Riceverai una notifica se uno ti aspetta.</item>
+    </plurals>
+    <string name="reopen_failed">Impossibile riaprirlo. Riprova.</string>
+    <string name="shortcut_list">Ancora aperti</string>
 </resources>

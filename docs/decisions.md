@@ -2,6 +2,25 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-28: One screen with what is still open
+
+Wim's choice, from three directions shown as mockups (a task list, cards per project, a deck to
+swipe through).
+- **One list instead of the Sessions and Projects tabs.** Everything still open is on it, most
+  urgent first; projects became filters. The title counts what is open.
+- **Checking off is one tap** on the ring at the start of a row, with Undo; opening the thread in the
+  Claude app is a tap on the row. The details page made way for details that unfold in the row.
+- **"Check off" is what the app calls resolving a thread,** also on notifications. The status itself
+  is still named with claude.ai's own word.
+- **Idle threads count as open,** as they stay until someone resolves them, and can be checked off
+  all at once. Working threads don't count: there is nothing to do for them yet.
+- **A checked-off thread can be put back.** The call for it is a guess after the one that resolves
+  and has not been tried on claude.ai; a refusal shows a message.
+- **Gone:** the Start screen setting, the number on the Sessions tab, folding the other sections and
+  selecting a whole section by its header.
+- **A debug-only screen with made-up threads** lets the emulator tests use the list, which needs an
+  account otherwise. The release build doesn't have it.
+
 ## 2026-12-23: Only main can be signed with the real key
 
 - **The signing key belongs in a GitHub environment, `release`, that only `main` can use.** As a

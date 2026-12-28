@@ -192,7 +192,7 @@ object TaskNotifier {
         },
     )
 
-    /** "1 waiting on you · 1 ready for review · 2 working", in the Sessions screen's order. */
+    /** "1 waiting on you · 1 ready for review · 2 working", in the widgets' order. */
     fun summaryText(context: Context, summary: Summary): String {
         val res = context.resources
         val parts = listOfNotNull(

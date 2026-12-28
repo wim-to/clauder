@@ -7,17 +7,17 @@ push service.
 
 - **Data flow:** while signed in to claude.ai (see "Signing in to claude.ai"), the phone reads the
   project thread lists and the Code session list, turns them into rows (`claudeai/RemoteThreads.rows`)
-  and shows them on the Sessions screen, in the notifications, the widget and the Quick Settings tile.
+  and shows them in the app's list, in the notifications, the widget and the Quick Settings tile.
   `ClauderApp.board()` is `RemoteThreads.rows(snapshot)`, the last read kept by `claudeai/ClaudeAiSync`.
 - **Rows:** only sessions that need attention are rows. That is each project thread that waits for
   you or works, and each plain Code session (not bound to a project thread, not a project's own
   chat or overview) that does. A row's key always starts with `claudeai:` (`claudeai:<thread id>`, or
-  `claudeai:session:<session id>` for a plain session). The Sessions screen also lists idle,
+  `claudeai:session:<session id>` for a plain session). The app's list also has idle,
   failed, resolved and completed threads (`includeInactive`); archived ones never show.
 - **Status** (`tasks/ThreadStatus`): every row carries one status, read literally from one
   claude.ai field and named with the word the Claude app itself shows for that value. The screens,
   the widgets, the status bar chip, the summary, the notification channels and the alerts all read
-  their words and grouping from it (`statusLabelRes`, `sectionLabelRes`), so they always agree.
+  their words and grouping from it (`statusLabelRes`), so they always agree.
   Clauder has no states of its own: nothing is guessed from silence, the steps, the worker, the
   connection or background tasks (since 3 Dec 2026; before, a worker that required action showed
   as "Requires action", a paused session as "Paused", and a session with a background test run as
@@ -32,7 +32,7 @@ push service.
     its `status_bucket`: `blocked` is Needs input, `review_ready` Ready for review, `working`
     Working, `completed` Completed, `failed` Failed, and no bucket Idle.
   - Each status has a coarse `SessionState` (who acts next: Waiting, Running, Idle, Done, Ended)
-    and a Sessions screen section.
+    and a section (`ThreadStatus.Section`).
 - **Steps, tasks and summary** (`claudeai/RemoteSessions`): for each Code session that is active
   (not completed or archived, an event in the last 24 hours) and whose `last_event_at` changed since
   its last read, the phone reads the newest 100 events (`v1/code/sessions/{id}/events?sort_order=desc`,
@@ -54,7 +54,7 @@ push service.
   shows next to the state; a pause shows as "Paused by a rate limit until 14:30" (a `Doing` of
   kind `RateLimited`) until the reset. **Unread:** Clauder shows no unread state anywhere (no dot,
   no bold title, no Mark as read button; since 4 Dec 2026). It still reads `has_unread` (`unread`)
-  so that opening a thread's details page marks it read on claude.ai (below), as the Claude app
+  so that opening a thread's details marks it read on claude.ai (below), as the Claude app
   does. A project whose
   `has_unread` changed, or that has an unread thread, has its thread list read again even when its
   activity marks didn't move (`RemoteThreads.keepsThreads`), because reading a thread in the Claude
@@ -81,7 +81,7 @@ push service.
   (`pull_requests`); it opens the pull request, and a muted row gets none.
 - **Fields kept for later:** `TaskList` also has `run`, `wakeAt`, `helpers`, `tokens`,
   `cost`, `work`, `error`, `effort` and `mode`. claude.ai does not give them to the phone yet, so
-  they stay empty. The notification, the Sessions screen and the widget
+  they stay empty. The notification, the app's list and the widget
   already know how to show them when they are filled.
 - **Reading claude.ai** (`claudeai/ClaudeAiSync`): every `v1/code` call carries `anthropic-version`,
   `anthropic-beta: ccr-byoc-2025-07-29`, `anthropic-client-feature: ccr` and `x-organization-uuid`
@@ -89,7 +89,7 @@ push service.
   (`channels?scope=joined&include_archived=true&limit=200&include_needs_attention_thread_count=true`)
   and keeps those active in the last 7 days and not archived (at most 20), reads each project's
   thread roots (`timeline?limit=200&thread_roots_only=true`) and the open Code sessions
-  (`sessions?limit=100&statuses=active&statuses=paused&statuses=failed`), at most once a minute. It runs when the Sessions screen opens or refreshes, from `claudeai/ClaudeAiJob` and from
+  (`sessions?limit=100&statuses=active&statuses=paused&statuses=failed`), at most once a minute. It runs when the app opens or refreshes, from `claudeai/ClaudeAiJob` and from
   `claudeai/LiveSyncService`. A project whose activity mark (`last_activity_at` and
   `last_message_seq`) and unread flag did not change keeps the threads read before, for
   up to 10 minutes after its list was last read (`RemoteSnapshot.readAt`, key `threads:` + project
@@ -196,77 +196,66 @@ push service.
   waiting statuses update the notification silently. Every other post is silent too
   (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped
   away or after a working spell never sounds by itself.
-- **Screens:** Sessions (`ui/tasks/TasksScreen`), a thread's details (`ui/tasks/ThreadScreen`) and
-  Settings (claude.ai sign-in, notifications, appearance; one page of grouped tiles built from
-  `ui/theme/SettingsKit.kt` and `ui/theme/Tiles.kt`), with the claude.ai sign-in page as a
-  child of Settings. Sessions, Projects and a project's page follow the Claude app's look
-  (`ui/theme/Sheet.kt`): a large serif title with round icon buttons on `surfaceContainer`, and the
-  content on a `surface` sheet with 28dp top corners under it; the title shrinks to one line while
-  the list scrolls. The Sessions screen has the Claude app's own sections, in its order
-  (`tasks/SessionsLayout`, `ThreadStatus.Section`): Waiting on you (Needs you and Needs input),
-  Working (one panel), Ready for review, Failed, Idle and Resolved (Resolved and Completed). Newest first in each; a time that can't be read counts as recent. Empty sections are
-  left out. Every section has a header "Label · count" with a chevron: a tap folds it or opens it
-  again (kept while the screen turns). Resolved shows its newest five, then "Show N more".
-  Section labels are sans serif; thread titles are serif.
-  Every thread shows the status ring (`tasks/StatusRing`, drawn by `ui/tasks/StatusRingGlyph`): the
+- **Screens:** one list (`ui/tasks/TaskListScreen`), a project's results
+  (`ui/projects/ProjectResultsScreen`) and Settings (claude.ai sign-in, notifications, appearance;
+  one page of grouped tiles built from `ui/theme/SettingsKit.kt` and `ui/theme/Tiles.kt`), with the
+  claude.ai sign-in page as a child of Settings. The list and the results follow the Claude app's
+  look (`ui/theme/Sheet.kt`): a large serif title with round icon buttons on `surfaceContainer`, and
+  the content on a `surface` sheet with 28dp top corners under it; the title shrinks to one line
+  while the list scrolls.
+- **The list** (`tasks/OpenList`, all of it plain Kotlin): what is still open comes first, without
+  headers: Waiting on you, Ready for review, Failed, newest first in each. Then Idle with Check off
+  all, Claude is working, and Checked off (Resolved and Completed), folded until it is tapped; it
+  shows its newest five, then "Show N more". Empty parts are left out. The title counts what is open
+  ("7 open", "Nothing open"): waiting, ready for review, failed and idle threads, not the working
+  ones, as there is nothing to do for those yet. With nothing open the list says so.
+  `TaskListContent` only shows what it is given and forwards the taps, so the debug build's
+  `demo/DemoActivity` can show it with made-up threads (see `docs/testing.md`).
+- **Filters** (`OpenList.groups`): under the title, "All" and one chip per claude.ai project with its
+  icon and how many of its threads are open, then one per repository of plain Code sessions. The
+  one that changed last comes first; how much is open doesn't move them. Tapping the chosen chip
+  again, "All" or Back clears the filter. The title follows it. With a project chosen, up to three buttons
+  sit under the chips: Project opens it on claude.ai (`ProjectChat.url`,
+  `https://claude.ai/code/project/<id>`; the Claude app does not open project pages, so it lands in
+  the browser), Issue makes a GitHub issue (see "New issue") and Results opens the page with what
+  its threads delivered (Library: pages, artifacts, files; newest thread first, each once) and their
+  pull requests with checks and review (`tasks/ProjectLibrary`). A tap there opens the item; the
+  arrow at its end opens the thread it came from in the Claude app. Projects come from the last read (`claudeai/ProjectOverview`),
+  with the icon and colour picked for them in claude.ai (the channel's `icon` and `color`, mapped to
+  one of Clauder's shapes and tints by `tasks/ProjectLook`: the words of the icon name pick the
+  shape, unknown ones get a folder; a colour name or hex code picks the nearest tint).
+  A working thread, the widgets and the notifications show the status ring (`tasks/StatusRing`, drawn by `ui/tasks/StatusRingGlyph`): the
   app icon's segmented ring with one segment per step (or task), at most eight; longer lists scale
   down, rounded so the ring never looks further along than the list. Done segments are filled, the
   step Claude is on pulses (still when animations are off), and the middle holds a dot when the thread
   waits for you or a check when it is done. An error turns it red; a thread that ended early or went
   quiet is grey. The ring is decorative: the row always says the state in words.
-  Rows (`ui/tasks/ThreadRows.kt`, shared by Sessions and a project's page) show the ring (smaller
-  for Idle and Resolved), the serif title with its short time at the end ("now", "4m", "2h", "3d",
-  then the date; `tasks/ShortTime`), a preview line and tags. The preview is what Claude asks (two
-  lines, Waiting on you and Ready for review), "Step x of y · what it does" (Working), why it
-  stopped (Failed) or nothing (Idle, Resolved); on Sessions the project's name comes first. Tags show
-  the pull request ("#92", coloured by its checks: green when they pass or once merged, red when
-  they failed), how many outputs the thread delivered (`tasks/ProjectLibrary.delivered`) and Muted.
-  Waiting on you rows sit on `primaryContainer`. Working is one group of cards on `surfaceContainer`
-  (20dp outer corners, 2dp gaps); every card has a soft glow in the primary colour drifting across
-  it, drawn over the card's own colour so it isn't hidden, and the cards start at different points
-  of the loop (`RunningGlow`, `GlowMotion`; still when animations are off). A tap on a row opens its details; the buttons at
-  its end resolve it (while open) and open it in the Claude app.
-  The details page is a child page with a one-line header: back, the project's icon and name, and
-  open in Claude. Then the large ring with the state and time, the serif title and the pull request
-  tag; while a decision card is open (claude.ai's `open_decisions`), the question with every option
-  and what it would do, the recommended one marked, and "Answer in Claude" (Clauder only reads, so
-  the answer is given in the Claude app; the options come from the `request_decision` call in the
-  session's events). Other waits get the "Claude asks" card with Answer; else what it is doing or
-  its summary. Then the steps (and Claude Code's tasks, folded), "From this thread" (the pull
-  request with its CI and review, the workflow run, the pages it delivered), and the model and
-  usage, with Mute (while it works or waits) or Unmute. Opening the page marks the thread read on claude.ai (see Row buttons). Under the title sits
-  Resolve, which returns to the page the thread was opened from (Sessions or the project's page)
-  and resolves the thread through the same Undo snackbar as a row's Resolve.
-- **Projects tab** (`ui/projects/ProjectsScreen.kt`): one row per claude.ai project from the
-  last read (`claudeai/ProjectOverview`), with the icon and colour picked for it in claude.ai (the
-  channel's `icon` and `color`, mapped to one of Clauder's shapes and tints by `tasks/ProjectLook`:
-  the words of the icon name pick the shape, unknown ones get a folder; a colour name or hex code
-  picks the nearest tint), the serif name, when it last changed, and how many
-  threads wait for you (in the primary colour), work and are open. Projects with a waiting thread
-  come first, then those with a working one, then by latest activity. claude.ai pins projects
-  through its protobuf API, not the JSON one Clauder reads, so there are no Pinned/All groups.
-  A tap opens the project's page: its icon and name over three tabs. Threads lists the project's
-  threads with the Sessions screen's sections, rows, buttons and selection, and a tap opens the
-  thread's details (back returns to the project). Library lists what its threads delivered (pages,
-  artifacts, files; newest thread first, each once), Pull requests their pull requests with checks
-  and review (`tasks/ProjectLibrary`). A tap opens the item; the arrow at its end opens the thread
-  it came from. Every Projects row and the project page's header have an open-in-new button that
-  opens the project itself on claude.ai (`ProjectChat.url`, `https://claude.ai/code/project/<id>`;
-  the Claude app does not open project pages, so it lands in the browser).
-- **Sign-in:** until Clauder is signed in to claude.ai, Sessions and Projects show what it reads,
+  Rows (`ui/tasks/ThreadRows.kt`) start with a ring to tap that checks the thread off (a working
+  thread shows its status ring there, a checked-off one a filled check that puts it back), then the
+  serif title with its short time ("now", "4m", "2h", "3d", then the date; `tasks/ShortTime`), the
+  project and status in words (and Muted), and what Claude asks, why it stopped or the step it is on.
+  Working rows have a soft glow in the primary colour
+  drifting across them (`RunningGlow`, `GlowMotion`; still when animations are off). A tap opens the
+  thread in the Claude app. The arrow at the end unfolds the details in place
+  (`ui/tasks/ThreadDetails.kt`): while a decision card is open (claude.ai's `open_decisions`), the
+  question with every option and what it would do, the recommended one marked, and "Answer in Claude"
+  (Clauder only reads, so the answer is given in the Claude app; the options come from the
+  `request_decision` call in the session's events); else what Claude asks or its summary. Then the
+  steps, what the thread delivered (pull request with its checks and review, pages, files), the model and usage, and Mute or Unmute. A working thread can be
+  checked off there. Unfolding a thread marks it read on claude.ai (see "Checking off").
+- **Sign-in:** until Clauder is signed in to claude.ai, the list shows what it reads,
   the warning about private endpoints and a Sign in button that opens the sign-in page directly.
 - **First read and failures:** `ui/ClauderRoot` reads claude.ai whenever the app opens or comes
-  back (and right after signing in), whichever page shows. Until that read has finished, Sessions,
-  Projects, a project's Threads tab and a thread's details show placeholders when they have
-  nothing yet; a read without an answer shows "Couldn't reach claude.ai" with Retry
-  (`tasks/ReadState`). A thread only shows "Thread not found" once claude.ai has answered.
+  back (and right after signing in), whichever page shows. Until that read has finished, the list
+  shows placeholders when it has nothing yet; a read without an answer shows "Couldn't reach claude.ai" with Retry
+  (`tasks/ReadState`).
 - **Sign in again:** when claude.ai's organization list answers a read with 401 or 403
   (`claudeai/SignInCheck`; Cloudflare's HTML bot check doesn't count, and neither does one
   organization refusing its projects), or the stored sign-in can no longer be opened on this phone,
   `ClauderApp.signInRefused` sets a flag in the `claude_ai_login` DataStore
   (`ClaudeAiLogin.needsSignIn`), cancels the 15-minute job and stops the live service. Settings then
   shows "claude.ai signed you out" with Sign in again in place of "Signed in to claude.ai", and
-  Sessions shows the same above the rows it last read (or alone when there are none). Nothing is
+  the list shows the same above the rows it last read (or alone when there are none). Nothing is
   read until the person signs in again (a new sign-in clears the flag and starts from nothing) or
   signs out, except a Refresh they tap themselves: if claude.ai answers that, the flag goes and the
   background reads start again. Notifications, the widget and the tile keep what was last read.
@@ -289,13 +278,13 @@ push service.
   moves to another organization when claude.ai refuses the stored one. Outputs that didn't
   answer are asked again after a minute. A damaged settings file on the phone starts empty instead
   of stopping the app.
-- **Refresh:** the Sessions, Projects and project page headers and the widget header have a refresh button
-  (pull-to-refresh still works on Sessions). They all go through `claudeai/ClaudeAiRefresh`, which
+- **Refresh:** the list's header and the widget header have a refresh button
+  (pull-to-refresh works on the list too). They all go through `claudeai/ClaudeAiRefresh`, which
   reads claude.ai now and shows a spinner while it runs; the widget's button is
   `widget/RefreshAction`.
 - **Quick Settings tile** (`tile/ClauderTileService`): shows the same summary line when Quick
   Settings opens, and opens Clauder when tapped. Settings offers to add it on Android 13 and later.
-- **Widgets (Glance):** `widget/TasksWidget` shows the Sessions screen's Waiting on you, Working
+- **Widgets (Glance):** `widget/TasksWidget` shows the sections Waiting on you, Working
   and Ready for review sections (`SessionsLayout`), under a bold serif header with the same summary
   line as the tile and a round refresh button. Failed, idle and resolved
   threads stay in the app (only "No sessions right now" when nothing is left). Each section is its
@@ -305,7 +294,7 @@ push service.
   slim status widget (4×1, down to 2×1, `SizeMode.Responsive`): one group of tiles side by side,
   for Waiting on you (needs you, so on the accent's container), Working and Ready for review, each
   with its ring, its number in the serif face and its words when there is room. Muted sessions are left out of its numbers. `tasks/CountsBar` works out which counts fit the width and which get their words. A
-  tile opens Sessions. The colours come from the wallpaper (`widget/WidgetColors`,
+  tile opens the list. The colours come from the wallpaper (`widget/WidgetColors`,
   `res/values/colors.xml`), not from the app's theme or its Dynamic color setting. A status ring is
   one white picture per colour role (`tasks/RingTone`, `widget/RingBitmap.layer`) that the launcher
   tints, so nothing has to be redrawn when the phone goes dark. A widget column shows at most ten
@@ -315,19 +304,19 @@ push service.
   screen follows every change; `widget/Widgets` redraws both after a read, a sign-out or a change
   of mutes (`ClauderApp`). Taps on them and on notifications go through `links/OpenLinkActivity` (not
   exported), which opens only https claude.ai links (`ClaudeApp.safeUrl`).
-  Every "Open in Claude" (Sessions row, Thread details, widget, notification) takes its link from
+  Every "Open in Claude" (a tap on a row, its details, widget, notification) takes its link from
   `LiveUpdate.openUrl`: the thread's own `session_` page, so also for a thread that has no
   notification (idle, no steps). Only a row without a claude.ai link opens Claude Code.
-- **Mute:** a session's notification (`tasks/MuteReceiver`) and its details page have a Mute button. A muted session
-  stays on the Sessions screen and in the widget, with Unmute on its details page, but gets no notification
+- **Mute:** a session's notification (`tasks/MuteReceiver`) and its details have a Mute button. A muted session
+  stays in the list and in the widget, with Unmute in its details, but gets no notification
   (`tasks/MuteList`). Muted keys are kept in `device_state`.
 - **Notification buttons and ring:** a notification that waits for you starts with Answer (opens
-  the thread in the Claude app, like a tap), then Mark resolved, then the attached page or pull
+  the thread in the Claude app, like a tap), then Check off, then the attached page or pull
   request while there is room (Android shows three; Mute comes last). Alerts and the progress
   notifications on Android 15 and older carry the thread's status ring as their large icon
   (`RingBitmap`, in Clauder's light or dark colours); Live Updates keep their segmented bar.
-- **Mark resolved:** a session that waits for you has a Mark resolved button on its notification
-  (`tasks/ResolveReceiver`) and on its card on the Sessions screen. It only goes to claude.ai
+- **Check off:** checking a thread off resolves it on claude.ai. A session that waits for you has a
+  Check off button on its notification (`tasks/ResolveReceiver`), and every open row has a ring for it. It only goes to claude.ai
   (`ClauderApp.resolveThread`, `ClaudeAiSync.resolve`): `PATCH v1/code/channels/{channel}/threads/{thread}`
   with `{"resolved":true}`, the call the Claude app's own Resolve makes. The thread is found in the
   last read (`RemoteThreads.threadFor`) and its row goes away at once. A plain session's row
@@ -337,25 +326,26 @@ push service.
   its `last_event_at`), and the resolved thread's sessions are set aside the same way, so neither
   comes back as a waiting row until claude.ai reports a newer event. Without an answer from claude.ai
   nothing is set aside: the row and the notification come back.
-- **Row buttons and selection (Sessions screen and a project's thread list):** each row has a Resolve
-  button (only while it isn't finished) (`tasks/RowActions`, `ui/tasks/RowActionsUi`). A long press starts a selection
-  (`tasks/Selection`): checkboxes take the rings' place, a tap selects, a section header (Sessions)
-  selects or clears its section, and the top bar shows the count with Select all and Resolve for the
-  selected rows it fits. Back or the close button ends it. Screen readers get the
-  buttons as custom actions. Resolve hides the rows and shows one snackbar with Undo; the resolve
-  calls (above) go out only when it times out, one per thread, so Undo needs no claude.ai call. The
-  details page's Resolve uses the same Undo. **Marking read** (`claudeai/ReadMarks`): opening a thread's
-  details page while claude.ai says it is unread (`RowActions.marksReadOnOpen`) sends what the
-  Claude app sends when a thread is opened, quietly (a failure is tried again on the next open): for a thread, it reads the thread
+- **Checking off, putting back and selection** (`tasks/RowActions`, `ui/tasks/RowActionsUi`): the
+  ring hides the row and shows a snackbar with Undo for 10 seconds; Check off all does that for every idle thread
+  at once. The resolve calls (above) go out only when the snackbar times out, one per thread, so
+  Undo needs no claude.ai call. **Putting back** a checked-off thread (`ClaudeAiSync.reopen`) sends
+  the same call with `{"resolved":false}`. That body is a guess after the one that resolves: it has
+  not been seen from the Claude app. If claude.ai refuses it, the row stays checked off and the app
+  says so. Only project threads can be put back. A long press starts a selection
+  (`tasks/Selection`): checkboxes take the rings' place, a tap selects, and the top bar shows the
+  count with Select all and Check off for the selected rows it fits. Back or the close button ends
+  it. Screen readers get the buttons as custom actions.
+  **Marking read** (`claudeai/ReadMarks`): unfolding a thread's details while claude.ai
+  says it is unread (`RowActions.marksReadOnOpen`) sends what the Claude app sends when a thread is
+  opened, quietly (a failure is tried again on the next open): for a thread, it reads the thread
   (`channels/{ch}/threads/{t}?limit=50`) for its newest message and posts
   `channels/{ch}/mark_read` with `thread_id` and `last_read_message_id`; for a plain session, it
   reads the newest event and posts `sessions/{id}/mark_read` with `event_id`. The bodies are the
-  Claude app's own request types (`MarkChannelThreadReadRequest`, `MarkSessionReadRequest`). Both screens share
-  `rememberRowActions`; a project page row is `ProjectOverview.Thread.row`, so idle threads can be
-  resolved there too.
-- **App shortcuts:** a long press on the app icon offers Sessions and the three projects
+  Claude app's own request types (`MarkChannelThreadReadRequest`, `MarkSessionReadRequest`).
+- **App shortcuts:** a long press on the app icon offers the whole list (Open tasks) and the three projects
   that changed last (`shortcuts/AppShortcuts`, dynamic shortcuts with ids starting `v2.`, picked by
-  `shortcuts/ShortcutPlan`). They open Clauder's own screens, never the Claude app: each is an
+  `shortcuts/ShortcutPlan`). They open Clauder's own list, filtered on the project, never the Claude app: each is an
   Intent to `MainActivity` with an action from `shortcuts/AppLaunch`, which `ClauderRoot` opens and
   then clears. The widget buttons use the same intents. `to.wim.clauder.action.ISSUES` went with the
   Issues tab (5 Dec 2026) and now just opens the app. The list is set at start and after a read
@@ -365,8 +355,7 @@ push service.
 - **Old Worker data:** earlier versions used a Worker and push messages. On start,
   `SettingsStore.forgetWorker()` deletes what they left: `worker_url`, `token`,
   `registered_fcm_token` and `sessions_cache`.
-- **Stored data:** theme, Dynamic color, the two notification settings, the start screen
-  (`start_tab`) , the New issue button (`new_issue_button`) and starting with the phone (`start_with_phone`) in `backed_up_settings`;
+- **Stored data:** theme, Dynamic color, the two notification settings, the New issue button (`new_issue_button`) and starting with the phone (`start_with_phone`) in `backed_up_settings`;
   muted sessions in `device_state` (not backed up); the encrypted claude.ai sign-in, the last read,
   the organization and the project chat marks in `claude_ai_login` (not backed up). See
   `settings/SettingsStore.kt` and `claudeai/ClaudeAiLogin.kt`.
@@ -374,7 +363,7 @@ push service.
 ## New issue
 Notes made way for GitHub issues (4 Dec 2026, Wim's choice): things to follow up on later go in
 the project's GitHub issues, which Claude can read too. The Issues tab that came with it was
-removed again on 5 Dec 2026; what stays is a New issue button on each Projects row, which can be
+removed again on 5 Dec 2026; what stays is an Issue button under the filters when a project is chosen, which can be
 turned off under Settings > Appearance. Clauder only links to GitHub; it doesn't read or write
 issues itself.
 
@@ -399,6 +388,7 @@ app/src/main/res/
   values/strings.xml       All user-visible text (English, the default).
   values-xx/strings.xml    Dutch, French, German, Spanish and Italian. Every string must exist in every language.
 app/src/test/kotlin/       JVM unit tests (mirrors the main package structure).
+app/src/debug/             Debug build only: the list with made-up threads, for the emulator tests.
 scripts/                   Release helpers (Python/Java) and the emulator tests
                            (emulator-flows.sh, emulator_ui.py), with their own tests.
 .github/workflows/         ci.yml (every PR), emulator.yml (started by hand),
@@ -412,12 +402,11 @@ scripts/                   Release helpers (Python/Java) and the emulator tests
 - **UI state**: small screens use `rememberSaveable`. When a screen gets real logic or data,
   add a `ViewModel` (`androidx.lifecycle:lifecycle-viewmodel-compose`) that exposes a
   `StateFlow<UiState>` and calls into the plain-Kotlin logic. Record it in `decisions.md`.
-- **Navigation**: two top-level destinations in a bottom `NavigationBar`, Projects and Sessions
-  (`ui/ClauderRoot.kt`, a saved tab); the app opens on the start screen picked in Settings
-  (`settings/StartTab`, Projects at first). Settings, the claude.ai sign-in and a project's thread list
-  are child pages with a back arrow and no navigation bar (saved flags and `BackHandler`; Back on
-  another tab returns to the start screen; a thread opened from a project's page goes back to it). Pages change with Material's shared-axis X transition, instantly
-  when animations are off. With more screens, use Navigation Compose.
+- **Navigation**: one top-level screen, the list (`ui/ClauderRoot.kt`), so no navigation bar.
+  Settings, the claude.ai sign-in and a project's results are child pages with a back arrow (saved
+  flags and `BackHandler`); Back on a filtered list clears the filter first. Pages change with
+  Material's shared-axis X transition, instantly when animations are off. With more screens, use
+  Navigation Compose.
 - **Persistence**: Jetpack DataStore (version already in the catalog). Wrap it behind a small
   repository interface so logic tests can use a fake. Decide per value whether it is backed up
   (see "Backup" below).

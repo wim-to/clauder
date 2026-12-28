@@ -50,6 +50,7 @@ class ClauderApp : Application() {
         // Clauder no longer has a Worker: forget its address, token and the sessions it sent.
         scope.launch { store.forgetWorker() }
         scope.launch { store.forgetNotes() }
+        scope.launch { store.forgetStartTab() }
         scope.launch {
             restoreSnapshot()
             if (claudeAiLogin.isConnected.first() && !claudeAiLogin.needsSignIn.first()) ClaudeAiJob.schedule(this@ClauderApp)
@@ -110,6 +111,15 @@ class ClauderApp : Application() {
             ClauderTileService.refresh(this)
             true
         }
+    }
+
+    /** Puts the checked-off thread behind [key] back on claude.ai. True when it worked. */
+    suspend fun reopenThread(key: String): Boolean {
+        val (generation, stored) = currentSignIn()
+        val signIn = stored ?: return false
+        restoreSnapshot(generation)
+        ClaudeAiSync.reopen(ClaudeAiClient(signIn.sessionKey), signIn.organization, key, generation) ?: return false
+        return account.withLock { claudeAiLogin.saveSnapshot(signIn) }
     }
 
     /**
