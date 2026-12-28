@@ -49,12 +49,6 @@
     <string name="action_resolve">Abhaken</string>
     <string name="resolve_failed">Abhaken hat nicht geklappt. Versuch es noch einmal.</string>
     <string name="action_unmute">Stummschaltung aufheben</string>
-    <string name="waiting_alert">Hinweis, wenn Claude wartet</string>
-    <string name="waiting_alert_setting_summary">Schalte das aus, wenn dich die Claude-App schon benachrichtigt</string>
-    <plurals name="notification_inactive">
-        <item quantity="one">%d inaktive Sitzung</item>
-        <item quantity="other">%d inaktive Sitzungen</item>
-    </plurals>
     <string name="shortcuts_removed">Diese Verknüpfung funktioniert nicht mehr. Entferne sie vom Startbildschirm.</string>
     <string name="shortcuts_signed_out">Melde dich bei claude.ai an, um diese Verknüpfung wieder zu verwenden.</string>
     <string name="summary_nothing">Nichts läuft</string>
@@ -62,9 +56,6 @@
     <string name="holding_ci">Wartet auf CI für PR #%d</string>
     <string name="holding_reminder">Zurück um %s</string>
     <string name="action_open_pr">PR #%d öffnen</string>
-    <string name="summary_setting">Eine Benachrichtigung für alle Sitzungen</string>
-    <string name="summary_setting_summary">Sitzungen, die auf dich warten, bekommen weiterhin eine eigene Benachrichtigung</string>
-    <string name="tile_setting">Kachel in den Schnelleinstellungen</string>
     <string name="pr_ci_running">PR #%d · CI läuft</string>
     <string name="pr_ci_passed">PR #%d · CI bestanden</string>
     <string name="pr_ci_failed">PR #%d · CI fehlgeschlagen</string>
@@ -112,7 +103,7 @@
     <string name="claude_ai_login_title">Bei claude.ai anmelden</string>
     <string name="claude_ai_login_help">Melde dich mit dem Code aus deiner E-Mail an. Die Anmeldung mit Google funktioniert hier vielleicht nicht.</string>
     <string name="claude_ai_connected">Bei claude.ai angemeldet</string>
-    <string name="claude_ai_sync_note">Solange eine Sitzung arbeitet oder auf dich wartet, verfolgt Clauder claude.ai live, alle 15 Sekunden, mit einer stillen Benachrichtigung. Sonst schaut es etwa alle 15 Minuten nach. Du bekommst eine Benachrichtigung, wenn Claude dir in einem Projektchat antwortet.</string>
+    <string name="claude_ai_sync_note">Solange eine Sitzung arbeitet oder weniger als 2 Stunden auf dich wartet, verfolgt Clauder claude.ai live, mit einer stillen Benachrichtigung. Sonst schaut es etwa alle 15 Minuten nach. Du bekommst eine Benachrichtigung, wenn Claude dir in einem Projektchat antwortet.</string>
     <string name="action_test_claude_ai">Testen</string>
     <string name="action_sign_out">Abmelden</string>
     <string name="sign_out_title">Von claude.ai abmelden?</string>
@@ -199,8 +190,6 @@
     <string name="channel_needs_input_description">Eine Code-Sitzung braucht deine Eingabe</string>
     <string name="channel_ready_for_review_description">Ein Ergebnis wartet auf deine Prüfung</string>
     <string name="channel_working_description">Live-Fortschritt, während Claude arbeitet</string>
-    <string name="channel_summary">Alle Sitzungen</string>
-    <string name="channel_summary_description">Eine Benachrichtigung für alle Sitzungen</string>
     <string name="channel_project_chat">Projekt-Chat</string>
     <string name="channel_project_chat_description">Claude hat in einem Projekt-Chat geantwortet</string>
     <string name="action_notification_channels">Benachrichtigungskanäle</string>

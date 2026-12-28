@@ -51,6 +51,7 @@ class ClauderApp : Application() {
         scope.launch { store.forgetWorker() }
         scope.launch { store.forgetNotes() }
         scope.launch { store.forgetStartTab() }
+        scope.launch { store.forgetNotificationSettings() }
         scope.launch {
             restoreSnapshot()
             if (claudeAiLogin.isConnected.first() && !claudeAiLogin.needsSignIn.first()) ClaudeAiJob.schedule(this@ClauderApp)
@@ -68,16 +69,6 @@ class ClauderApp : Application() {
             store.settings.map { it.startWithPhone }
                 .distinctUntilChanged()
                 .collect { to.wim.clauder.claudeai.PhoneStartReceiver.apply(this@ClauderApp, it) }
-        }
-        // Switching to or from the summary, or turning the waiting alerts on or off, redraws them all.
-        scope.launch {
-            var before: to.wim.clauder.tasks.NotifyPrefs? = null
-            store.settings.map { it.notify }
-                .distinctUntilChanged()
-                .collect { now ->
-                    before?.let { redrawNotifications(restore = to.wim.clauder.tasks.NotificationPlan.restores(it, now)) }
-                    before = now
-                }
         }
     }
 
@@ -106,8 +97,6 @@ class ClauderApp : Application() {
             if (key in marks) claudeAiLogin.saveAlertMarks(signIn, marks - key)
             TaskNotifier.cancel(this, key)
             cancelPrAlert(key)
-            // The one notification for all sessions counted it too.
-            TaskNotifier.summary(this, board(), store.muted.first(), store.current().notify)
             Widgets.updateTasks(this)
             ClauderTileService.refresh(this)
             true
@@ -137,19 +126,16 @@ class ClauderApp : Application() {
         return true
     }
 
-    /** Mutes or unmutes the session behind [key] and redraws its notification, or the summary. */
+    /** Mutes or unmutes the session behind [key] and redraws its notification. */
     suspend fun setMuted(key: String, muted: Boolean) = account.withLock {
         val all = store.setMuted(key, muted)
-        val prefs = store.current().notify
-        val board = board()
-        val list = board.firstOrNull { it.key == key }
+        val list = board().firstOrNull { it.key == key }
         if (muted || list == null) {
             TaskNotifier.cancel(this, key)
             if (muted) cancelPrAlert(key)
-            TaskNotifier.summary(this, board, all, prefs)
         } else {
             // Also when it was a plain alert, which the mute took away.
-            TaskNotifier.apply(this, list, board, all, prefs, alert = false, restore = true)
+            TaskNotifier.apply(this, list, all, alert = false, restore = true)
         }
         ClauderTileService.refresh(this)
     }
@@ -162,15 +148,14 @@ class ClauderApp : Application() {
 
     /** Puts the notification of the session behind [key] back without a sound, after the app took it away itself. */
     suspend fun restoreNotification(key: String) = account.withLock {
-        val board = board()
-        val list = board.firstOrNull { it.key == key } ?: return@withLock
-        TaskNotifier.apply(this, list, board, store.muted.first(), store.current().notify, alert = false, restore = true)
+        val list = board().firstOrNull { it.key == key } ?: return@withLock
+        TaskNotifier.apply(this, list, store.muted.first(), alert = false, restore = true)
     }
 
-    /** Posts every notification again as it should be now, without a sound: after a notification
-     * setting changed, or once notifications are allowed. */
-    suspend fun redrawNotifications(restore: Boolean = true) = account.withLock {
-        TaskNotifier.applyAll(this, board(), store.muted.first(), store.current().notify, restore)
+    /** Posts every notification again as it should be now, without a sound, once notifications
+     * are allowed. */
+    suspend fun redrawNotifications() = account.withLock {
+        TaskNotifier.applyAll(this, board(), store.muted.first())
     }
 
     /**
@@ -347,7 +332,6 @@ class ClauderApp : Application() {
             return
         }
         val muted = store.muted.first()
-        val prefs = store.current().notify
         val now = System.currentTimeMillis()
         // Which threads made a sound when, so one that keeps going back and forth makes one.
         val marks = claudeAiLogin.alertMarks().toMutableMap()
@@ -359,9 +343,9 @@ class ClauderApp : Application() {
         changes.shown.forEach { (previous, list) ->
             val (sound, mark) = AlertLedger.decide(previous, list, marks[list.key], now)
             marks[list.key] = mark
-            // A new reply to a result shows up again on the quiet "Updates" channel.
-            val reply = prefs.waitingAlerts && AlertLedger.newReply(previous, list)
-            TaskNotifier.apply(this, list, board, muted, prefs, alert = before != null && (sound || reply))
+            // A new reply to a result shows up again on the quiet "Ready for review" channel.
+            val reply = AlertLedger.newReply(previous, list)
+            TaskNotifier.apply(this, list, muted, alert = before != null && (sound || reply))
         }
         claudeAiLogin.saveAlertMarks(signIn, AlertLedger.prune(marks, now))
         widgetDrawnMillis = now

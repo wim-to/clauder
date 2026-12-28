@@ -13,7 +13,7 @@ class ExtrasTest {
         assertFalse(NotificationPlan.posts(alert = false, plain = true, showing = false, restore = false))
         assertTrue(NotificationPlan.posts(alert = true, plain = true, showing = false, restore = false))
         assertTrue(NotificationPlan.posts(alert = false, plain = true, showing = true, restore = false))
-        // A Resolved that failed, a mute that was lifted, alerts switched back on.
+        // A Resolved that failed, a mute that was lifted, notifications allowed again.
         assertTrue(NotificationPlan.posts(alert = false, plain = true, showing = false, restore = true))
         // A Live Update is always kept up to date.
         assertTrue(NotificationPlan.posts(alert = false, plain = false, showing = false, restore = false))
@@ -81,49 +81,30 @@ class ExtrasTest {
         assertEquals(1, summary.working)
         assertEquals(1, summary.waiting)
         assertEquals(listOf("b", "a"), summary.active.map { it.key })
-        assertEquals(2, summary.done)
-        assertEquals(4, summary.total)
         assertTrue(Summary.from(listOf(session("c", SessionState.Idle, TaskStatus.Pending)), emptySet(), now).isEmpty)
-    }
-
-    @Test
-    fun `in summary mode only a session that waits for you gets its own notification`() {
-        assertTrue(NotificationPlan.individual(session(), emptySet(), NotifyPrefs(summary = false), nowMillis = now))
-        assertFalse(NotificationPlan.individual(session(), emptySet(), NotifyPrefs(summary = true), nowMillis = now))
-        assertTrue(NotificationPlan.individual(session(state = SessionState.Waiting), emptySet(), NotifyPrefs(summary = true), nowMillis = now))
-        assertFalse(NotificationPlan.individual(session(state = SessionState.Waiting), setOf("k"), NotifyPrefs(summary = true), nowMillis = now))
-    }
-
-    @Test
-    fun `with the waiting alerts off, the summary alone shows a session that waits for you`() {
-        val quiet = NotifyPrefs(summary = true, waitingAlerts = false)
-        assertFalse(NotificationPlan.individual(session(state = SessionState.Waiting), emptySet(), quiet, nowMillis = now))
-        // One notification per session stays as it is, only without the alert.
-        assertTrue(NotificationPlan.individual(session(state = SessionState.Waiting), emptySet(), NotifyPrefs(waitingAlerts = false), nowMillis = now))
     }
 
     @Test
     fun `only a session that needs an answer alerts with a sound`() {
         val waiting = LiveUpdate.Status.Waiting
-        assertEquals(NotificationPlan.Kind.Urgent, NotificationPlan.kind(waiting, ThreadStatus.NeedsYou, NotifyPrefs()))
-        assertEquals(NotificationPlan.Kind.Urgent, NotificationPlan.kind(waiting, ThreadStatus.NeedsInput, NotifyPrefs()))
-        assertEquals(NotificationPlan.Kind.Progress, NotificationPlan.kind(waiting, ThreadStatus.NeedsYou, NotifyPrefs(waitingAlerts = false)))
-        assertEquals(NotificationPlan.Kind.Progress, NotificationPlan.kind(LiveUpdate.Status.Tasks, ThreadStatus.Working, NotifyPrefs()))
+        assertEquals(NotificationPlan.Kind.Urgent, NotificationPlan.kind(waiting, ThreadStatus.NeedsYou))
+        assertEquals(NotificationPlan.Kind.Urgent, NotificationPlan.kind(waiting, ThreadStatus.NeedsInput))
+        assertEquals(NotificationPlan.Kind.Progress, NotificationPlan.kind(LiveUpdate.Status.Tasks, ThreadStatus.Working))
     }
 
     @Test
     fun `every status that notifies has a channel of its own`() {
         val ids = NotificationPlan.CHANNEL_STATUSES.map { NotificationPlan.channelId(it) }
         assertEquals(listOf("needs_you", "needs_input", "ready_for_review", "working"), ids)
-        assertEquals(NotificationPlan.SUMMARY_CHANNEL, NotificationPlan.channelId(ThreadStatus.Idle))
-        assertEquals(NotificationPlan.SUMMARY_CHANNEL, NotificationPlan.channelId(ThreadStatus.Resolved))
+        assertEquals("working", NotificationPlan.channelId(ThreadStatus.Idle))
+        assertEquals("working", NotificationPlan.channelId(ThreadStatus.Resolved))
     }
 
     @Test
     fun `only the channels where Claude waits for an answer make a sound`() {
         assertTrue(NotificationPlan.sounds("needs_you"))
         assertTrue(NotificationPlan.sounds("needs_input"))
-        listOf("ready_for_review", "working", "pull_requests", "project_chat", NotificationPlan.SUMMARY_CHANNEL)
+        listOf("ready_for_review", "working", "pull_requests", "project_chat")
             .forEach { assertFalse(it, NotificationPlan.sounds(it)) }
     }
 
@@ -141,8 +122,7 @@ class ExtrasTest {
     @Test
     fun `a result to review shows quietly`() {
         val waiting = LiveUpdate.Status.Waiting
-        assertEquals(NotificationPlan.Kind.Quiet, NotificationPlan.kind(waiting, ThreadStatus.ReadyForReview, NotifyPrefs()))
-        assertEquals(NotificationPlan.Kind.Progress, NotificationPlan.kind(waiting, ThreadStatus.ReadyForReview, NotifyPrefs(waitingAlerts = false)))
+        assertEquals(NotificationPlan.Kind.Quiet, NotificationPlan.kind(waiting, ThreadStatus.ReadyForReview))
         assertFalse(NotificationPlan.urgent(ThreadStatus.ReadyForReview))
         assertTrue(NotificationPlan.urgent(ThreadStatus.NeedsYou))
     }
@@ -153,65 +133,6 @@ class ExtrasTest {
         assertEquals("45k", Usage.tokens(45_300))
         assertEquals("900", Usage.tokens(900))
         assertEquals("$4.10", Usage.dollars(4.1))
-    }
-
-    @Test
-    fun `the summary bar has one block per session, coloured by state, with a dot at its progress`() {
-        val summary = Summary.from(
-            listOf(
-                session("a", SessionState.Running, TaskStatus.Completed, TaskStatus.Completed, TaskStatus.InProgress, TaskStatus.Pending),
-                session("b", SessionState.Waiting, TaskStatus.Completed, TaskStatus.Pending),
-                session("c", SessionState.Running, TaskStatus.Completed, TaskStatus.Pending, pr = pr),
-            ),
-            muted = emptySet(),
-            nowMillis = now,
-        )
-        val bar = SummaryBar.from(summary, now)
-        assertEquals(listOf(SummaryBar.Kind.Waiting, SummaryBar.Kind.Working, SummaryBar.Kind.Holding), bar.blocks)
-        assertEquals(listOf(50, 150, 250), bar.points)
-        assertEquals(300, bar.max)
-    }
-
-    @Test
-    fun `a dot at the start or end of a session stays inside its block`() {
-        val summary = Summary.from(
-            listOf(
-                session("a", SessionState.Running, TaskStatus.InProgress, TaskStatus.Pending),
-                session("b", SessionState.Running, TaskStatus.Completed, TaskStatus.Completed),
-            ),
-            muted = emptySet(),
-            nowMillis = now,
-        )
-        assertEquals(listOf(10, 190), SummaryBar.from(summary, now).points)
-    }
-
-    @Test
-    fun `the summary names the sessions in the bar's order, short enough to share one line`() {
-        val summary = Summary.from(
-            listOf(
-                session("a").copy(title = "Redesign app icons as a cohesive set"),
-                session("b", SessionState.Waiting).copy(title = "Icons"),
-            ),
-            muted = emptySet(),
-            nowMillis = now,
-        )
-        assertEquals(listOf("Icons", "Redesign app icons…"), summary.names)
-    }
-
-    @Test
-    fun `the summary names each project once, in the bar's order, with how many sessions it has`() {
-        val summary = Summary.from(
-            listOf(
-                session("a").copy(project = "Clauder", repo = "clauder"),
-                session("b", SessionState.Waiting).copy(project = "Snoozer"),
-                session("c").copy(repo = "rss-reader"),
-                session("d", SessionState.Waiting).copy(project = "Clauder"),
-                session("e").copy(title = "Loose thread"),
-            ),
-            muted = emptySet(),
-            nowMillis = now,
-        )
-        assertEquals(listOf("Snoozer", "Clauder ×2", "rss-reader", "Loose thread"), summary.names)
     }
 
     @Test
@@ -235,15 +156,5 @@ class ExtrasTest {
         // CI on its pull request comes first; a finished run is nothing to wait on.
         assertEquals(LiveUpdate.Holding.Ci, LiveUpdate.from(running.copy(pr = pr), now)!!.holding)
         assertNull(LiveUpdate.from(running.copy(run = release.copy(state = CiState.Passed)), now)!!.holding)
-    }
-
-
-    @Test
-    fun `swiped alerts only come back when a setting change makes them due`() {
-        val perSession = NotifyPrefs(summary = false, waitingAlerts = true)
-        assertTrue(NotificationPlan.restores(perSession.copy(waitingAlerts = false), perSession))
-        assertTrue(NotificationPlan.restores(perSession.copy(summary = true), perSession))
-        assertFalse(NotificationPlan.restores(perSession, perSession.copy(waitingAlerts = false)))
-        assertFalse(NotificationPlan.restores(perSession, perSession.copy(summary = true)))
     }
 }

@@ -18,9 +18,6 @@ import to.wim.clauder.ui.tasks.statusLabelRes
 /** Shows one notification per Claude session: a Live Update on Android 16, an ongoing progress
  * notification on older versions. */
 object TaskNotifier {
-    /** The one notification for all sessions and the shade's bundles. */
-    private const val CHANNEL_SUMMARY = NotificationPlan.SUMMARY_CHANNEL
-
     /** Claude replied in a project chat: shown without a sound. */
     private const val CHANNEL_PROJECT_CHAT = "project_chat"
 
@@ -28,9 +25,10 @@ object TaskNotifier {
     private const val CHANNEL_PRS = "pull_requests"
 
     /** Channels of earlier versions, deleted from phones that still have them: workflow runs (only
-     * the Worker sent those), project chat replies, and the two kinds of alert ("Waiting on you" and
-     * the quiet "Updates") and the progress channel that the channels per status replaced. */
-    private val OLD_CHANNELS = listOf("runs", "chat_replies", "waiting", "updates", "task_progress")
+     * the Worker sent those), project chat replies, the two kinds of alert ("Waiting on you" and the
+     * quiet "Updates") and the progress channel that the channels per status replaced, and the one
+     * notification for all sessions. Deleting a channel also takes away what it still shows. */
+    private val OLD_CHANNELS = listOf("runs", "chat_replies", "waiting", "updates", "task_progress", "all_sessions")
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -44,11 +42,6 @@ object TaskNotifier {
         }
         manager.createNotificationChannels(
             perStatus + listOf(
-                NotificationChannel(
-                    CHANNEL_SUMMARY,
-                    context.getString(R.string.channel_summary),
-                    importance(CHANNEL_SUMMARY),
-                ).apply { description = context.getString(R.string.channel_summary_description) },
                 NotificationChannel(
                     CHANNEL_PROJECT_CHAT,
                     context.getString(R.string.channel_project_chat),
@@ -89,7 +82,6 @@ object TaskNotifier {
 
     fun cancel(context: Context, key: String) {
         NotificationManagerCompat.from(context).cancel(idFor(key))
-        refreshBundles(context)
     }
 
     /** Opens Clauder's notification settings, which list a channel per status (sound, vibration,
@@ -98,104 +90,22 @@ object TaskNotifier {
         Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
 
-    private const val SUMMARY_ID = 0x5c1a0de
-
     private const val RING_ICON_DP = 48
 
-    /**
-     * Shows what [list] changed, and keeps the summary up to date in summary mode. [board] is every
-     * session the phone knows, [list] included.
-     */
-    fun apply(context: Context, list: TaskList, board: List<TaskList>, muted: Set<String>, prefs: NotifyPrefs, alert: Boolean = true, restore: Boolean = false) {
-        val now = System.currentTimeMillis()
-        if (NotificationPlan.individual(list, muted, prefs, now)) show(context, list, alert, prefs, restore) else cancel(context, list.key)
-        showSummary(context, board, muted, prefs.summary, now)
+    /** Shows what [list] changed, or nothing while it is muted. */
+    fun apply(context: Context, list: TaskList, muted: Set<String>, alert: Boolean = true, restore: Boolean = false) {
+        if (list.key in muted) cancel(context, list.key) else show(context, list, alert, restore)
     }
 
-    /** Redraws every notification after a notification setting changed, without alerting again.
-     * [restore]: alerts the person swiped away come back too (see [NotificationPlan.restores]). */
-    fun applyAll(context: Context, board: List<TaskList>, muted: Set<String>, prefs: NotifyPrefs, restore: Boolean) {
-        val now = System.currentTimeMillis()
-        board.forEach {
-            if (NotificationPlan.individual(it, muted, prefs, now)) show(context, it, alert = false, prefs = prefs, restore = restore) else cancel(context, it.key)
-        }
-        showSummary(context, board, muted, prefs.summary, now)
-    }
-
-    /** Brings the one notification for all sessions up to date with [board], or takes it away. */
-    fun summary(context: Context, board: List<TaskList>, muted: Set<String>, prefs: NotifyPrefs) =
-        showSummary(context, board, muted, prefs.summary, System.currentTimeMillis())
-
-    /** One ongoing notification for everything that is working or waiting. It never alerts: the
-     * sessions that wait for you are posted on their own, on their status's channel. */
-    private fun showSummary(context: Context, board: List<TaskList>, muted: Set<String>, summaryMode: Boolean, now: Long) {
-        val manager = NotificationManagerCompat.from(context)
-        val summary = Summary.from(board, muted, now)
-        if (!summaryMode || summary.isEmpty || !canNotify(context)) {
-            manager.cancel(SUMMARY_ID)
-            return
-        }
-        val title = summaryText(context, summary)
-        val lines = summary.active.map { sessionLine(context, it, now) }
-        val open = PendingIntent.getActivity(
-            context,
-            SUMMARY_ID,
-            Intent(context, to.wim.clauder.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_SUMMARY)
-            .setSmallIcon(R.drawable.ic_stat_clauder)
-            .setContentTitle(title)
-            .setContentText(lines.first())
-            .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
-            .setContentIntent(open)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setShowWhen(false)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            .setShortCriticalText(chipText(context, Chip.forSummary(summary)))
-            .setRequestPromotedOngoing(true)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-            // One block per session, coloured by state, with a dot at how far each one is. The
-            // bar is full, so every block keeps its colour.
-            val bar = SummaryBar.from(summary, now)
-            val style = NotificationCompat.ProgressStyle()
-                .setStyledByProgress(false)
-                .setProgressSegments(bar.blocks.map { NotificationCompat.ProgressStyle.Segment(SummaryBar.BLOCK).setColor(blockColor(context, it)) })
-                .setProgressPoints(bar.points.map { NotificationCompat.ProgressStyle.Point(it).setColor(context.getColor(R.color.summary_point)) })
-                .setProgress(bar.max)
-            // Collapsed is all a Live Update shows: the projects by name, in the blocks' order, and
-            // the steps done across them. A single session says what it is doing instead, which is
-            // also what a watch shows when the Live Update is opened there.
-            notification.setStyle(style)
-                .setContentText(if (summary.active.size == 1) lines.first() else summary.names.joinToString(" · "))
-            // Sessions without steps have nothing to count.
-            if (summary.total > 0) notification.setSubText(context.resources.getQuantityString(R.plurals.step_counts, summary.total, summary.done, summary.total))
-        }
-        try {
-            manager.notify(SUMMARY_ID, notification.build())
-        } catch (e: SecurityException) {
-            // The permission was taken away between the check and the call.
-        }
-    }
+    /** Posts every notification of [board] again without a sound, once notifications are allowed. */
+    fun applyAll(context: Context, board: List<TaskList>, muted: Set<String>) =
+        board.forEach { apply(context, it, muted, alert = false, restore = true) }
 
     /** The status bar chip, which is also what a watch shows of the Live Update in its tray. */
     fun chipText(context: Context, chip: Chip): String = when (chip) {
-        is Chip.WaitingOnYou -> context.resources.getQuantityString(R.plurals.chip_waiting, chip.count, chip.count)
-        is Chip.ReadyForReview -> context.resources.getQuantityString(R.plurals.chip_review, chip.count, chip.count)
-        is Chip.Working -> context.resources.getQuantityString(R.plurals.chip_working, chip.count, chip.count)
         is Chip.Status -> context.getString(statusLabelRes(chip.status))
         is Chip.Steps -> context.getString(R.string.notification_short, chip.done, chip.total)
     }
-
-    private fun blockColor(context: Context, kind: SummaryBar.Kind): Int = context.getColor(
-        when (kind) {
-            SummaryBar.Kind.Waiting -> R.color.summary_waiting
-            SummaryBar.Kind.Working -> R.color.summary_working
-            SummaryBar.Kind.Holding -> R.color.summary_holding
-        },
-    )
 
     /** "1 waiting on you · 1 ready for review · 2 working", in the widgets' order. */
     fun summaryText(context: Context, summary: Summary): String {
@@ -206,12 +116,6 @@ object TaskNotifier {
             summary.working.takeIf { it > 0 }?.let { res.getQuantityString(R.plurals.chip_working, it, it) },
         )
         return parts.ifEmpty { listOf(context.getString(R.string.summary_nothing)) }.joinToString(" · ")
-    }
-
-    /** "Title: Now: step" or "Title: Needs you: question". */
-    private fun sessionLine(context: Context, list: TaskList, now: Long): String {
-        val update = LiveUpdate.from(list, now) ?: return list.title
-        return context.getString(R.string.summary_line, update.title, statusText(context, update, counts(context, update)))
     }
 
     private fun counts(context: Context, update: LiveUpdate): String = context.resources.getQuantityString(
@@ -369,20 +273,18 @@ object TaskNotifier {
         NotificationManagerCompat.from(context).cancel(chatId(projectId))
     }
 
-    fun show(context: Context, list: TaskList, alert: Boolean = true, prefs: NotifyPrefs = NotifyPrefs(), restore: Boolean = false) {
+    fun show(context: Context, list: TaskList, alert: Boolean = true, restore: Boolean = false) {
         val manager = NotificationManagerCompat.from(context)
-        val update = LiveUpdate.from(list, summaryMode = prefs.summary)
+        val update = LiveUpdate.from(list)
         if (update == null) {
             manager.cancel(idFor(list.key))
-            refreshBundles(context)
             return
         }
         if (!canNotify(context)) return
         // A plain alert the person swiped away stays away until there is something new to say.
         if (!NotificationPlan.posts(alert, update.plain, showing = !update.plain || isShowing(context, idFor(list.key)), restore = restore)) return
         try {
-            manager.notify(idFor(list.key), build(context, update, list.key, alert, NotificationPlan.kind(update.status, update.threadStatus, prefs), StatusRing.of(list)))
-            refreshBundles(context)
+            manager.notify(idFor(list.key), build(context, update, list.key, alert, NotificationPlan.kind(update.status, update.threadStatus), StatusRing.of(list)))
         } catch (e: SecurityException) {
             // The permission was taken away between the check and the call.
         }
@@ -433,45 +335,6 @@ object TaskNotifier {
         ClaudeApp.openIntent(context, url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-
-    private fun summaryId(bundle: String): Int = "summary:$bundle".hashCode()
-
-    /** Keeps one summary per bundle of idle and finished sessions, so the shade shows each
-     * project's inactive sessions as one group that folds open and shut. A summary goes away
-     * with the last session in it. */
-    private fun refreshBundles(context: Context) {
-        val manager = NotificationManagerCompat.from(context)
-        val active = context.getSystemService(NotificationManager::class.java).activeNotifications
-        val children = active
-            .filter { it.packageName == context.packageName && it.notification.group?.startsWith(LiveUpdate.BUNDLE_PREFIX) == true }
-            .filter { it.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY == 0 }
-            .groupBy { it.notification.group }
-        active
-            .filter { it.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY != 0 && it.notification.group !in children }
-            .forEach { manager.cancel(it.id) }
-        if (!canNotify(context)) return
-        children.forEach { (bundle, members) ->
-            val name = bundle.removePrefix(LiveUpdate.BUNDLE_PREFIX).ifEmpty { context.getString(R.string.app_name) }
-            val text = context.resources.getQuantityString(R.plurals.notification_inactive, members.size, members.size)
-            val summary = NotificationCompat.Builder(context, CHANNEL_SUMMARY)
-                .setSmallIcon(R.drawable.ic_stat_clauder)
-                .setContentTitle(name)
-                .setContentText(text)
-                .setSubText(name)
-                .setGroup(bundle)
-                .setGroupSummary(true)
-                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
-                .setSortKey(name)
-                .setShowWhen(false)
-                .setSilent(true)
-                .build()
-            try {
-                manager.notify(summaryId(bundle), summary)
-            } catch (e: SecurityException) {
-                return
-            }
-        }
-    }
 
     private fun build(context: Context, update: LiveUpdate, key: String, alert: Boolean, plan: NotificationPlan.Kind, ring: StatusRing): android.app.Notification {
         val id = idFor(key)
@@ -536,7 +399,6 @@ object TaskNotifier {
             builder.setShortCriticalText(chipText(context, Chip.forSession(update)))
         }
         update.group?.let { builder.setSortKey(it) }
-        update.bundle?.let { builder.setGroup(it) }
         update.timeoutMs?.let { builder.setTimeoutAfter(it) }
         val buttons = NotificationPlan.buttons(asks = ask != null, hasPr = update.prUrl != null, open = update.status != LiveUpdate.Status.Done)
         addButtons(context, builder, buttons, key, open, update.prUrl, update.prNumber)

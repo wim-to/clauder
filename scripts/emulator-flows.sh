@@ -291,11 +291,8 @@ check_text sections "Notifications" 10
 check_text sign-in "so Clauder can see the state of every thread"
 scroll_down
 check_text appearance "Appearance"
-# The row to the notification channels (one per status) stays whether the alert is on or off.
+# Alerts are set per status on Android's own page; Clauder has no switches of its own for them.
 check_text channels "Notification channels"
-check_tap alerts-off "Alert when Claude waits" --contains
-check_text channels-alerts-off "Notification channels"
-check_tap alerts-on "Alert when Claude waits" --contains
 # The theme choice is stored (docs/architecture.md, "Backup").
 check_tap theme-dark "Dark" --contains
 sleep 1.5

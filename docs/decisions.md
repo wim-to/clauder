@@ -2,6 +2,20 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-28: Three notification settings gone, 10 seconds with the screen off
+
+- **"One notification for all sessions", "Alert when Claude waits" and the "Quick Settings tile" row are
+  gone** (Wim's choice). Every session has its own notification, and a waiting one always alerts: the
+  channel per status in Android's settings already turns that off or changes its sound. A phone that
+  had the alerts off gets them again. The tile itself stays; Android adds it from Quick Settings.
+- **The "All sessions" channel is gone too.** Next to the one notification it only held the shade's
+  bundles of idle and finished sessions, which no longer get a notification.
+- **With the screen off reads come at most every 10 seconds,** not 30 (below): Wim wants alerts sooner.
+  It costs more battery than 30 and less than the 4 seconds before; not measured.
+- **The help text in Settings no longer says "every 15 seconds".** That is only the fallback without a
+  live connection; normally a change starts a read at once.
+- Rejected: a start/stop button for the live following. It already starts and stops by itself.
+
 ## 2026-12-28: Fewer reads while the screen is off
 
 Wim asked for a check on battery drain. Read from the code, not measured on a phone.

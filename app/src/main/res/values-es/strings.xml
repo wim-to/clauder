@@ -51,13 +51,6 @@
     <string name="action_resolve">Marcar</string>
     <string name="resolve_failed">No se pudo marcar. Inténtalo de nuevo.</string>
     <string name="action_unmute">Activar sonido</string>
-    <string name="waiting_alert">Aviso cuando Claude espera</string>
-    <string name="waiting_alert_setting_summary">Desactívalo si la app de Claude ya te avisa</string>
-    <plurals name="notification_inactive">
-        <item quantity="one">%d sesión inactiva</item>
-        <item quantity="other">%d sesiones inactivas</item>
-        <item quantity="many">%d sesiones inactivas</item>
-    </plurals>
     <string name="shortcuts_removed">Este acceso directo ya no funciona. Quítalo de la pantalla de inicio.</string>
     <string name="shortcuts_signed_out">Inicia sesión en claude.ai para volver a usar este acceso directo.</string>
     <string name="summary_nothing">Nada en marcha</string>
@@ -65,9 +58,6 @@
     <string name="holding_ci">Esperando la CI de la PR #%d</string>
     <string name="holding_reminder">Vuelve a las %s</string>
     <string name="action_open_pr">Abrir PR #%d</string>
-    <string name="summary_setting">Una notificación para todas las sesiones</string>
-    <string name="summary_setting_summary">Las sesiones que te esperan siguen teniendo su propia notificación</string>
-    <string name="tile_setting">Icono de ajustes rápidos</string>
     <string name="pr_ci_running">PR #%d · CI en curso</string>
     <string name="pr_ci_passed">PR #%d · CI superada</string>
     <string name="pr_ci_failed">PR #%d · CI fallida</string>
@@ -120,7 +110,7 @@
     <string name="claude_ai_login_title">Iniciar sesión en claude.ai</string>
     <string name="claude_ai_login_help">Inicia sesión con el código que recibes por correo. Puede que el inicio de sesión con Google no funcione aquí.</string>
     <string name="claude_ai_connected">Sesión iniciada en claude.ai</string>
-    <string name="claude_ai_sync_note">Mientras una sesión trabaja o te espera, Clauder sigue claude.ai en directo, cada 15 segundos, con una notificación discreta. Si no, consulta cada 15 minutos más o menos. Te avisa cuando Claude te responde en un chat de proyecto.</string>
+    <string name="claude_ai_sync_note">Mientras una sesión trabaja, o te espera desde hace menos de 2 horas, Clauder sigue claude.ai en directo, con una notificación discreta. Si no, consulta cada 15 minutos más o menos. Te avisa cuando Claude te responde en un chat de proyecto.</string>
     <string name="action_test_claude_ai">Probar</string>
     <string name="action_sign_out">Cerrar sesión</string>
     <string name="sign_out_title">¿Cerrar sesión en claude.ai?</string>
@@ -211,8 +201,6 @@
     <string name="channel_needs_input_description">Una sesión de Code necesita tu información</string>
     <string name="channel_ready_for_review_description">Un resultado espera tu revisión</string>
     <string name="channel_working_description">Progreso en directo mientras Claude trabaja</string>
-    <string name="channel_summary">Todas las sesiones</string>
-    <string name="channel_summary_description">Una notificación para todas las sesiones</string>
     <string name="channel_project_chat">Chat del proyecto</string>
     <string name="channel_project_chat_description">Claude respondió en un chat del proyecto</string>
     <string name="action_notification_channels">Canales de notificación</string>

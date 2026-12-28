@@ -49,12 +49,6 @@
     <string name="action_resolve">Afvinken</string>
     <string name="resolve_failed">Afvinken is niet gelukt. Probeer het opnieuw.</string>
     <string name="action_unmute">Dempen opheffen</string>
-    <string name="waiting_alert">Melding als Claude wacht</string>
-    <string name="waiting_alert_setting_summary">Zet uit als de Claude-app je al een melding stuurt</string>
-    <plurals name="notification_inactive">
-        <item quantity="one">%d inactieve sessie</item>
-        <item quantity="other">%d inactieve sessies</item>
-    </plurals>
     <string name="shortcuts_removed">Deze snelkoppeling werkt niet meer. Haal ze van je startscherm.</string>
     <string name="shortcuts_signed_out">Log in bij claude.ai om deze snelkoppeling weer te gebruiken.</string>
     <string name="summary_nothing">Niets bezig</string>
@@ -62,9 +56,6 @@
     <string name="holding_ci">Wacht op CI voor PR #%d</string>
     <string name="holding_reminder">Terug om %s</string>
     <string name="action_open_pr">PR #%d openen</string>
-    <string name="summary_setting">Eén melding voor alle sessies</string>
-    <string name="summary_setting_summary">Sessies die op je wachten, krijgen nog altijd een eigen melding</string>
-    <string name="tile_setting">Tegel in Snelle instellingen</string>
     <string name="pr_ci_running">PR #%d · CI loopt</string>
     <string name="pr_ci_passed">PR #%d · CI geslaagd</string>
     <string name="pr_ci_failed">PR #%d · CI mislukt</string>
@@ -112,7 +103,7 @@
     <string name="claude_ai_login_title">Inloggen bij claude.ai</string>
     <string name="claude_ai_login_help">Log in met de code die je per e-mail krijgt. Inloggen met Google werkt hier misschien niet.</string>
     <string name="claude_ai_connected">Ingelogd bij claude.ai</string>
-    <string name="claude_ai_sync_note">Zolang een sessie werkt of op je wacht, volgt Clauder claude.ai live, elke 15 seconden, met een stille melding. Anders kijkt het ongeveer elke 15 minuten. Je krijgt een melding als Claude je antwoordt in een projectchat.</string>
+    <string name="claude_ai_sync_note">Zolang een sessie werkt, of minder dan 2 uur op je wacht, volgt Clauder claude.ai live, met een stille melding. Anders kijkt het ongeveer elke 15 minuten. Je krijgt een melding als Claude je antwoordt in een projectchat.</string>
     <string name="action_test_claude_ai">Testen</string>
     <string name="action_sign_out">Uitloggen</string>
     <string name="sign_out_title">Uitloggen bij claude.ai?</string>
@@ -199,8 +190,6 @@
     <string name="channel_needs_input_description">Een Code-sessie heeft je invoer nodig</string>
     <string name="channel_ready_for_review_description">Een resultaat wacht op je review</string>
     <string name="channel_working_description">Live voortgang terwijl Claude werkt</string>
-    <string name="channel_summary">Alle sessies</string>
-    <string name="channel_summary_description">Eén melding voor alle sessies</string>
     <string name="channel_project_chat">Projectchat</string>
     <string name="channel_project_chat_description">Claude antwoordde in een projectchat</string>
     <string name="action_notification_channels">Meldingskanalen</string>

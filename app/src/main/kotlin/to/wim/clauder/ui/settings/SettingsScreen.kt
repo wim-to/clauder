@@ -74,7 +74,7 @@ fun SettingsScreen(
         item {
             Column {
                 ClaudeAiSection(app, resumes, onConnect = onConnectClaudeAi)
-                NotificationSection(app, settings, resumes)
+                NotificationSection(app, resumes)
                 AppearanceSection(app, settings)
                 SettingsFooter(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
             }
@@ -83,7 +83,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: Int) {
+private fun NotificationSection(app: ClauderApp, resumes: Int) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var checks by remember { mutableIntStateOf(0) }
@@ -122,25 +122,6 @@ private fun NotificationSection(app: ClauderApp, settings: Settings, resumes: In
             }
         }
         if (granted) {
-            SwitchSetting(
-                title = stringResource(R.string.summary_setting),
-                summary = stringResource(R.string.summary_setting_summary).takeIf { settings.waitingAlerts },
-                checked = settings.summaryNotification,
-                onCheckedChange = { on -> scope.launch { app.store.setSummaryNotification(on) } },
-            )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                SettingItem(
-                    title = stringResource(R.string.tile_setting),
-                    summary = null,
-                    onClick = { requestTile(context) },
-                )
-            }
-            SwitchSetting(
-                title = stringResource(R.string.waiting_alert),
-                summary = stringResource(R.string.waiting_alert_setting_summary),
-                checked = settings.waitingAlerts,
-                onCheckedChange = { on -> scope.launch { app.store.setWaitingAlerts(on) } },
-            )
             SettingItem(
                 title = stringResource(R.string.action_notification_channels),
                 // Android's own page: no single state to show (subtext rule 2).
@@ -175,17 +156,6 @@ internal fun onTileButtonColors() = ButtonDefaults.outlinedButtonColors(contentC
 @Composable
 internal fun OpensElsewhereIcon() {
     Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null)
-}
-
-/** Asks the system to add the Clauder tile to Quick Settings (Android 13 and later). */
-private fun requestTile(context: Context) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-    context.getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
-        android.content.ComponentName(context, to.wim.clauder.tile.ClauderTileService::class.java),
-        context.getString(R.string.app_name),
-        android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_stat_clauder),
-        context.mainExecutor,
-    ) { }
 }
 
 private fun canPromote(context: Context): Boolean =

@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The summary notification's blocks: waiting for you (tertiary), working (primary), and
-         holding on CI, a reminder or helpers (outline). The night values sit on a dark shade. -->
+    <!-- A notification's tint: a thread that asks something (tertiary), and a result or a
+         project chat's reply (outline). The night values sit on a dark shade. -->
     <color name="summary_waiting">#5E6236</color>
-    <color name="summary_working">#B0502C</color>
     <color name="summary_holding">#857B73</color>
-    <color name="summary_point">#1F1E1D</color>
 
     <!-- The home screen widgets take the wallpaper's colours (Android 12 and later, which is every
          phone this app runs on): background, tile, text, secondary text and accent. The urgent

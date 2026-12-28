@@ -109,7 +109,7 @@ push service.
   session's `events/stream`). On a project stream only `thread_starting`, `thread_session_bound`,
   `channel_message_updated`, `thread_resolved`, `session_activity` and `channel_message` (for the
   project chat alerts) start a read; on a session stream only `session_update`. Reads come at most
-  every 4 seconds, and with the phone's screen off at most every 30 seconds (`LiveStreams.minGap`), as a
+  every 4 seconds, and with the phone's screen off at most every 10 seconds (`LiveStreams.minGap`), as a
   working thread sends events all the time and each read is several calls. A stream that drops is opened again after 2, 4, 8 … up to 60 seconds, and the
   events it sends on connecting start a fresh read. A stream
   that closes as soon as it opens keeps its growing pause (it starts anew only after the stream
@@ -144,40 +144,27 @@ push service.
   first reply to a message uses it and later ones update it quietly. It goes away once claude.ai reports the chat read (`has_unread` back to false). The
   first look at a chat only remembers where it stands. The phone keeps per project only marks, times
   and message ids (`ChatWatch`), never message text.
-- **Notifications:** one per session by default (id from the session key). `tasks/LiveUpdate` works
+- **Notifications:** one per session (id from the session key). `tasks/LiveUpdate` works
   out what it shows: one progress segment per step (or task), done ones filled, a point on the
   active one, the current and next one, and the thread's status in the Claude app's words when it
   waits or has finished. A thread that needs you or a session that needs input is titled "Claude
   needs your input", as the Claude app's own notifications are. Android 16 shows it
   as a Live Update (`ProgressStyle`, promoted ongoing); older versions get a standard progress
   notification. A tap opens the session on claude.ai.
-  With "One notification for all sessions" (`Settings.summaryNotification`, backed up) the phone
-  posts one ongoing summary (`Summary`, `TaskNotifier.showSummary`) and only the sessions that wait
-  for you get their own, alerting, notification (`NotificationPlan`). The summary is then the only
-  Live Update: those "Waiting on you" notifications are plain ones, not ongoing or promoted, so
-  they can be swiped away (`LiveUpdate.from(summaryMode = true)`). They also have no progress bar and
-  no status bar chip (`LiveUpdate.plain`), so on Android 16 they don't look like a second Live
-  Update. "Alert when Claude waits" (`Settings.waitingAlerts`, backed up, on by default) can be
-  turned off for people who rely on the Claude app's own notifications: a session that waits for
-  you then stays on its status's channel but makes no sound and gets no tint or Answer button (or, in
-  summary mode, shows only in the summary) (`NotifyPrefs`, `NotificationPlan.kind`). On Android 16 the summary's
-  progress bar has one block per session (`SummaryBar`), waiting on you or working, each in its own
-  colour (`res/values*/colors.xml`), with a dot at how far that session is. Its status bar chip
-  (`Chip`) reads "1 waiting on you" when any thread is in Waiting on you, else "1 ready for review",
-  else "2 working"; a session's own Live Update chip reads "3/5" while it works, else its status
-  ("Needs you", "Ready for review", "Checked off"). A Wear OS watch (Wear OS 7 and later) shows a bridged Live
+  A thread without steps that waits for you gets a plain notification instead (`LiveUpdate.plain`): no
+  progress bar, no status bar chip, and it can be swiped away. Clauder has no notification settings
+  of its own: what may alert, and how, is set per channel (below). The status bar chip (`Chip`) of a
+  Live Update reads "3/5" while the session works, else its status ("Needs you", "Ready for review").
+  A Wear OS watch (Wear OS 7 and later) shows a bridged Live
   Update in its tray as the app name plus this chip, so the chip says what is going on instead of a
-  bare count. A Live Update can't be expanded, so its one collapsed line carries what matters: for a
-  session, what Claude is on or asks; for the summary, the sessions' projects (else repository, else
-  thread title) in the blocks' order, each once with "x2" when it has several sessions (or, with one
-  session, what that session is doing), with the steps done as sub text.
+  bare count. A Live Update can't be expanded, so its one collapsed line carries what matters: what
+  Claude is on or asks.
 - **A channel per status:** every status that gets a notification has its own channel, named with
   the Claude app's word (`NotificationPlan.channelId`, `TaskNotifier.createChannels`): Needs you
   (`needs_you`) and Needs input (`needs_input`) at default importance (sound), Ready for review
   (`ready_for_review`) and Working (`working`, the Live Updates) at low importance (in the shade,
   no sound). Idle, failed, resolved, completed and archived threads get no notification of their
-  own, as in the Claude app. Next to those, all without a sound: "All sessions" (`all_sessions`, the summary and the
-  shade's bundles), "Project chat" (`project_chat`), "Pull requests" (`pull_requests`) and "Live
+  own, as in the Claude app. Next to those, all without a sound: "Project chat" (`project_chat`), "Pull requests" (`pull_requests`) and "Live
   connection" (minimum importance). **The rule** (`NotificationPlan.sounds`): a channel sounds only when
   Claude can't go on without the person. A finished result, a reply, a merge and a failed CI are news;
   Claude works on a failed CI itself and asks when it can't. A phone that already had "Pull requests"
@@ -190,7 +177,7 @@ push service.
   in a thread that is Ready for review (its `last_reply_at` moved, `AlertLedger.newReply`) posts
   its notification again, also after it was swiped away; plain sessions, which have no reply time,
   don't count.
-  The channels of earlier versions (`waiting`, `updates`, `task_progress`, `chat_replies`, `runs`)
+  The channels of earlier versions (`waiting`, `updates`, `task_progress`, `chat_replies`, `runs`, `all_sessions`)
   are deleted. Whether it
   sounds is decided per thread by `AlertLedger`, which remembers (device-only, `alert_marks` in the
   claude.ai sign-in store) the status each thread last alerted with and since when it works. A
