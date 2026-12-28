@@ -19,8 +19,8 @@ object GitHubIssues {
     /** The repositories [threads] opened pull requests in. GitHub names ignore case, so
      * Wimvdon/Clauder and wimvdon/clauder are one. */
     fun repos(threads: List<TaskList>): List<Repo> =
-        ProjectLibrary.pullRequests(threads)
-            .mapNotNull { repoOf(it.pr.url) }
+        threads.sortedByDescending { it.updatedMillis() ?: Long.MAX_VALUE }
+            .mapNotNull { list -> list.pr?.let { repoOf(it.url) } }
             .distinctBy { it.fullName.lowercase() }
 
     /** Each project's repositories, by project id; projects without any are left out. */

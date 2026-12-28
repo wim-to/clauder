@@ -24,7 +24,6 @@ import to.wim.clauder.ClauderApp
 import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.settings.Settings
 import to.wim.clauder.shortcuts.AppLaunch
-import to.wim.clauder.tasks.OpenList
 import to.wim.clauder.ui.claudeai.ClaudeAiLoginScreen
 import to.wim.clauder.ui.settings.SettingsScreen
 import to.wim.clauder.ui.tasks.TaskListScreen
@@ -32,14 +31,13 @@ import to.wim.clauder.ui.theme.rememberReducedMotion
 
 /**
  * The app is one screen: the list of everything still open ([TaskListScreen]), with a filter per
- * project. Settings and the claude.ai sign-in page are child pages; Back goes
- * from the pull requests or the library to the threads, and from a project to everything. Pages change with Material's shared-axis X transition.
+ * project. Settings and the claude.ai sign-in page are child pages; Back on a
+ * filtered list shows everything again. Pages change with Material's shared-axis X transition.
  * [launch] is what a shortcut or widget button asked for; [onLaunchHandled] clears it once it is open.
  */
 @Composable
 fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLaunch? = null, onLaunchHandled: () -> Unit = {}) {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
-    var view by rememberSaveable { mutableStateOf(OpenList.View.Threads) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showClaudeAiLogin by rememberSaveable { mutableStateOf(false) }
 
@@ -61,7 +59,6 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
     LaunchedEffect(launch) {
         val asked = launch ?: return@LaunchedEffect
         showSettings = false
-        view = OpenList.View.Threads
         filter = when (asked) {
             AppLaunch.Sessions -> null
             is AppLaunch.Project -> asked.projectId
@@ -110,15 +107,12 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
             else -> pages.SaveableStateProvider("list") {
                 // Before the list's own Back, which ends a selection first.
                 BackHandler(enabled = depth == 0 && filter != null) { filter = null }
-                BackHandler(enabled = depth == 0 && view != OpenList.View.Threads) { view = OpenList.View.Threads }
                 TaskListScreen(
                     app,
                     firstReadDone = firstReadDone,
                     newIssueButton = settings.newIssueButton,
                     filter = filter,
                     onFilter = { filter = it },
-                    view = view,
-                    onView = { view = it },
                     onOpenSettings = { showSettings = true },
                     onSignIn = { showClaudeAiLogin = true },
                 )

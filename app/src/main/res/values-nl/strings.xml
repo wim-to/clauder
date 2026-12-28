@@ -10,8 +10,6 @@
     <string name="channel_prs_description">Als CI mislukt op een pull request van Claude, of als die samengevoegd is</string>
     <string name="chat_reply_label">Projectchat</string>
     <string name="run_running">%1$s loopt</string>
-    <string name="run_passed">%1$s geslaagd</string>
-    <string name="run_failed">%1$s mislukt</string>
     <string name="tasks_setup_title">Meld je aan bij claude.ai</string>
     <string name="tasks_setup_body">Clauder leest je Claude-threads, hun stappen en wat op je wacht van claude.ai, alleen op deze telefoon.</string>
     <string name="action_open_settings">Naar instellingen</string>
@@ -63,8 +61,6 @@
     <string name="summary_line">%1$s: %2$s</string>
     <string name="holding_ci">Wacht op CI voor PR #%d</string>
     <string name="holding_reminder">Terug om %s</string>
-    <string name="action_open_named">%s openen</string>
-    <string name="action_open_link">Link openen</string>
     <string name="action_open_pr">PR #%d openen</string>
     <string name="summary_setting">Eén melding voor alle sessies</string>
     <string name="summary_setting_summary">Sessies die op je wachten, krijgen nog altijd een eigen melding</string>
@@ -166,7 +162,7 @@
     <string name="status_working">Bezig</string>
     <string name="status_idle">Inactief</string>
     <string name="status_failed">Mislukt</string>
-    <string name="status_resolved">Opgelost</string>
+    <string name="status_resolved">Afgevinkt</string>
     <string name="status_completed">Voltooid</string>
     <string name="status_archived">Gearchiveerd</string>
     <string name="section_waiting_on_you">Wacht op jou</string>
@@ -195,13 +191,6 @@
     <string name="time_days">%dd</string>
     <string name="show_more">Toon nog %d</string>
     <string name="section_count">%1$s · %2$d</string>
-    <string name="view_threads">Threads</string>
-    <string name="view_library">Bibliotheek</string>
-    <string name="view_prs_short">PR\'s</string>
-    <string name="library_empty">Nog niets opgeleverd</string>
-    <string name="library_empty_body">Bestanden, links en artefacten uit threads komen hier.</string>
-    <string name="prs_empty">Nog geen pull requests</string>
-    <string name="view_prs">Pull requests</string>
     <string name="decision_recommended">Aanbevolen</string>
     <string name="action_answer_in_claude">Antwoorden in Claude</string>
     <string name="widget_nothing">Niets wacht op je</string>
@@ -230,12 +219,9 @@
     <string name="group_project">Project</string>
     <string name="group_issue">Issue</string>
     <string name="filter_on">Toon alleen dit project</string>
-    <plurals name="delivered_count">
-        <item quantity="one">%d resultaat</item>
-        <item quantity="other">%d resultaten</item>
-    </plurals>
     <string name="action_check_all">Alles afvinken</string>
     <string name="check_off">%s afvinken</string>
+    <string name="action_put_back">Terugzetten</string>
     <string name="put_back">%s terugzetten</string>
     <string name="details_of">Details van %s</string>
     <string name="part_working">Claude is bezig</string>

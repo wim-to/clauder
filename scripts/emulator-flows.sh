@@ -217,6 +217,7 @@ check_text recommended "Recommended"
 check_text answer "Answer in Claude"
 check_tap mute "Mute"
 check_text muted "Muted"
+check_text details-check-off "Check off"
 rotate 1
 check_text landscape-keeps-details "The open map"
 rotate 0
@@ -231,18 +232,6 @@ check_text filter-issue "Issue"
 rotate 1
 rotate 0
 check_text rotation-keeps-filter "3 open"
-# The toolbar shows what the project delivered, and turning the phone keeps it.
-check_tap project-prs "Pull requests"
-check_text project-pr "PR #12"
-check_tap project-library "Library"
-check_text project-page "Screenshots"
-check_gone library-hides-prs "PR #12"
-rotate 1
-rotate 0
-check_text rotation-keeps-library "Screenshots"
-# Back goes to the threads first, then to every project.
-back
-check_text back-to-threads "3 open"
 back
 check_text filter-off "5 open"
 # Everything idle in one go, then the folded part with what was checked off.

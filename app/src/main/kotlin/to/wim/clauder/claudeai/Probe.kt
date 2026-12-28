@@ -192,9 +192,9 @@ object Probe {
             listed.mapNotNull { it.pr?.ci }.toSortedSet().let { if (it.isEmpty()) "" else ", ci=$it" }
     }
 
-    /** The outputs answer's shape and how many links and pull requests Clauder reads from it. */
+    /** The outputs answer's shape and how many pull requests Clauder reads from it. */
     fun describeOutputs(body: String): String =
-        describeList(body) + ", read: links=${ThreadOutputs.links(body).size} prs=${ThreadOutputs.pullRequests(body).size}"
+        describeList(body) + ", read: prs=${ThreadOutputs.pullRequests(body).size}"
 
     fun firstChannelId(body: String): String? = try {
         JSONObject(body).optJSONArray("data")?.optJSONObject(0)?.optString("id")?.takeIf { it.isNotBlank() }
@@ -389,7 +389,7 @@ object Probe {
     private fun readBack(body: String): String {
         val p = RemoteSessions.progress(body)
         fun yes(v: Any?) = if (v == null) "no" else "yes"
-        return ", read: question=${yes(p.question)} reply=${yes(p.reply)} link=${yes(p.link)} model=${p.model?.let { ModelName.readable(it) } ?: "no"} rate limited=${yes(p.rateLimitUntil)}"
+        return ", read: question=${yes(p.question)} reply=${yes(p.reply)} model=${p.model?.let { ModelName.readable(it) } ?: "no"} rate limited=${yes(p.rateLimitUntil)}"
     }
 
     private const val MAX_NAMES = 40

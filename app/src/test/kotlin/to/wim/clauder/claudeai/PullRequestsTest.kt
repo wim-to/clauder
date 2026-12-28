@@ -3,6 +3,7 @@ package to.wim.clauder.claudeai
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -116,7 +117,6 @@ class PullRequestsTest {
         val read = ClaudeAiExtras.read(calls(answers, asked), snapshot, now)
 
         val thread = read.threads.first { it.id == "cmsg_7" }
-        assertEquals(listOf("https://claude.ai/artifact/x"), thread.outputs.map { it.url })
         assertEquals("wimvdon/clauder#63", thread.prKey)
         assertEquals(CiState.Passed, read.pullRequests["wimvdon/clauder#63"]?.ci)
         assertTrue(ClaudeAi.Paths.threadOutputs("chan_1", "cmsg_8") !in asked)
@@ -124,7 +124,6 @@ class PullRequestsTest {
 
         val row = RemoteThreads.rows(read).single()
         assertEquals(63, row.pr?.number)
-        assertEquals(listOf("Mockup"), row.outputs.map { it.title })
 
         // A minute later nothing is read again: the thread didn't change and the pull request is fresh.
         asked.clear()
@@ -134,7 +133,9 @@ class PullRequestsTest {
         // Kept between app starts.
         val restored = RemoteThreads.snapshotFromJson(RemoteThreads.snapshotToJson(read))
         assertEquals(read.pullRequests, restored?.pullRequests)
-        assertEquals(read.threads.first().outputs, restored?.threads?.first()?.outputs)
+        assertEquals(read.threads.first().prKey, restored?.threads?.first()?.prKey)
+        // The page the thread delivered is the Claude app's: Clauder doesn't keep it.
+        assertFalse("artifact/x" in RemoteThreads.snapshotToJson(read))
         assertEquals(read.readAt, restored?.readAt)
     }
 

@@ -7,7 +7,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import to.wim.clauder.ClauderApp
 
-/** The "Resolved" button on a session that waits for you: resolves the thread on claude.ai (when
+/** The Check off button on a notification: resolves the thread on claude.ai (when
  * signed in there), so it counts as done until the person writes in it again. */
 class ResolveReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

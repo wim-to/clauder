@@ -23,6 +23,8 @@ object TaskNotifier {
 
     /** Claude replied in a project chat: shown without a sound. */
     private const val CHANNEL_PROJECT_CHAT = "project_chat"
+
+    /** A pull request's CI failed or it was merged: also without a sound. */
     private const val CHANNEL_PRS = "pull_requests"
 
     /** Channels of earlier versions, deleted from phones that still have them: workflow runs (only
@@ -37,7 +39,7 @@ object TaskNotifier {
             NotificationChannel(
                 NotificationPlan.channelId(status),
                 context.getString(statusLabelRes(status)),
-                if (NotificationPlan.urgent(status)) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_LOW,
+                importance(NotificationPlan.channelId(status)),
             ).apply { description = context.getString(channelDescriptionRes(status)) }
         }
         manager.createNotificationChannels(
@@ -45,22 +47,27 @@ object TaskNotifier {
                 NotificationChannel(
                     CHANNEL_SUMMARY,
                     context.getString(R.string.channel_summary),
-                    NotificationManager.IMPORTANCE_LOW,
+                    importance(CHANNEL_SUMMARY),
                 ).apply { description = context.getString(R.string.channel_summary_description) },
                 NotificationChannel(
                     CHANNEL_PROJECT_CHAT,
                     context.getString(R.string.channel_project_chat),
-                    NotificationManager.IMPORTANCE_LOW,
+                    importance(CHANNEL_PROJECT_CHAT),
                 ).apply { description = context.getString(R.string.channel_project_chat_description) },
                 NotificationChannel(
                     CHANNEL_PRS,
                     context.getString(R.string.channel_prs),
-                    NotificationManager.IMPORTANCE_DEFAULT,
+                    importance(CHANNEL_PRS),
                 ).apply { description = context.getString(R.string.channel_prs_description) },
             ),
         )
         OLD_CHANNELS.forEach { manager.deleteNotificationChannel(it) }
     }
+
+    /** On a phone that already has the channel, Android takes a lower importance over unless the person
+     * changed the channel in the system settings. */
+    private fun importance(channelId: String): Int =
+        if (NotificationPlan.sounds(channelId)) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_LOW
 
     private fun channelDescriptionRes(status: ThreadStatus): Int = when (status) {
         ThreadStatus.NeedsYou -> R.string.channel_needs_you_description
@@ -93,8 +100,6 @@ object TaskNotifier {
 
     private const val SUMMARY_ID = 0x5c1a0de
 
-    /** Android shows at most three buttons on a notification. */
-    private const val MAX_BUTTONS = 3
     private const val RING_ICON_DP = 48
 
     /**
@@ -291,20 +296,11 @@ object TaskNotifier {
         return listOfNotNull(time, files, lines).takeIf { it.isNotEmpty() }?.joinToString(" · ")
     }
 
-    /** The line for a workflow run Claude started, such as "Release passed". */
-    fun runText(context: Context, run: WorkflowRun): String = context.getString(
-        when (run.state) {
-            CiState.Running -> R.string.run_running
-            CiState.Passed -> R.string.run_passed
-            CiState.Failed -> R.string.run_failed
-        },
-        run.name,
-    )
-
     private fun chatId(projectId: String): Int = "chat:$projectId".hashCode()
 
     /** Claude replied in a project chat after your latest message there: the project's name and the
-     * reply's start. One per project; a later reply replaces it, quietly unless [ChatReply.sound]. */
+     * reply's start. One per project; a later reply replaces it, never alerting
+     * again unless [ChatReply.sound]. The channel itself is silent. */
     fun showChatReply(context: Context, reply: to.wim.clauder.claudeai.ChatReply) {
         if (!canNotify(context)) return
         val id = chatId(reply.projectId)
@@ -328,12 +324,18 @@ object TaskNotifier {
         }
     }
 
+    private fun prAlertId(prUrl: String): Int = "pr:$prUrl".hashCode()
+
+    /** Takes a pull request's alert away: its thread was checked off or muted. */
+    fun cancelPrAlert(context: Context, prUrl: String) = NotificationManagerCompat.from(context).cancel(prAlertId(prUrl))
+
     /** A pull request's CI failed or it was merged: one alert per pull request. A tap opens the
-     * [thread] that works on it, with an Open PR button; without a thread it opens the pull request. */
+     * [thread] that works on it, with the same buttons as the thread's own notification; without a
+     * thread it opens the pull request. */
     fun showPrAlert(context: Context, alert: to.wim.clauder.claudeai.PullRequests.Alert, thread: TaskList?) {
         val title = thread?.title
         if (!canNotify(context)) return
-        val id = "pr:${alert.pr.url}".hashCode()
+        val id = prAlertId(alert.pr.url)
         val text = context.getString(
             when (alert.kind) {
                 to.wim.clauder.claudeai.PullRequests.Alert.Kind.CiFailed -> R.string.pr_ci_failed
@@ -341,19 +343,20 @@ object TaskNotifier {
             },
             alert.pr.number,
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_PRS)
+        val openUrl = to.wim.clauder.claudeai.PullRequests.openUrl(alert, thread)
+        val open = linkIntent(context, id, openUrl)
+        val builder = NotificationCompat.Builder(context, CHANNEL_PRS)
             .setSmallIcon(R.drawable.ic_stat_clauder)
             .setContentTitle(title ?: text)
             .setContentText(if (title != null) text else null)
-            .setContentIntent(linkIntent(context, id, to.wim.clauder.claudeai.PullRequests.openUrl(alert, thread)))
+            .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .apply {
-                if (to.wim.clauder.claudeai.PullRequests.openUrl(alert, thread) != alert.pr.url) {
-                    addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_open_pr, alert.pr.number), linkIntent(context, id * 31 + 2, alert.pr.url))
-                }
-            }
-            .build()
+        if (thread != null) {
+            val buttons = NotificationPlan.buttons(asks = false, hasPr = openUrl != alert.pr.url, open = RowActions.isOpen(thread))
+            addButtons(context, builder, buttons, thread.key, open, alert.pr.url, alert.pr.number)
+        }
+        val notification = builder.build()
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
         } catch (e: SecurityException) {
@@ -382,6 +385,42 @@ object TaskNotifier {
             refreshBundles(context)
         } catch (e: SecurityException) {
             // The permission was taken away between the check and the call.
+        }
+    }
+
+    /** Adds [buttons] for the thread behind [key]; [answer] opens it in the Claude app, as a tap does. */
+    private fun addButtons(
+        context: Context,
+        builder: NotificationCompat.Builder,
+        buttons: List<NotificationPlan.Button>,
+        key: String,
+        answer: PendingIntent,
+        prUrl: String?,
+        prNumber: Int?,
+    ) {
+        val id = idFor(key)
+        fun broadcast(code: Int, intent: Intent) =
+            PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        buttons.forEach { button ->
+            when (button) {
+                NotificationPlan.Button.Answer -> builder.addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_answer), answer)
+                NotificationPlan.Button.OpenPr -> prUrl?.let {
+                    builder.addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_open_pr, prNumber ?: 0), linkIntent(context, id * 31 + 2, it))
+                }
+                // It changes the thread on claude.ai, so a locked phone asks to unlock first.
+                NotificationPlan.Button.CheckOff -> builder.addAction(
+                    NotificationCompat.Action.Builder(
+                        R.drawable.ic_check_circle,
+                        context.getString(R.string.action_resolve),
+                        broadcast(id * 31 + 3, Intent(context, ResolveReceiver::class.java).putExtra(ResolveReceiver.EXTRA_KEY, key)),
+                    ).setAuthenticationRequired(NotificationPlan.RESOLVE_NEEDS_UNLOCK).build(),
+                )
+                NotificationPlan.Button.Mute -> builder.addAction(
+                    R.drawable.ic_notifications_off,
+                    context.getString(R.string.action_mute),
+                    broadcast(id, Intent(context, MuteReceiver::class.java).putExtra(MuteReceiver.EXTRA_KEY, key)),
+                )
+            }
         }
     }
 
@@ -499,55 +538,8 @@ object TaskNotifier {
         update.group?.let { builder.setSortKey(it) }
         update.bundle?.let { builder.setGroup(it) }
         update.timeoutMs?.let { builder.setTimeoutAfter(it) }
-        val waiting = update.status == LiveUpdate.Status.Waiting
-        // Android shows three buttons at most, so the ones that matter come first.
-        var buttons = 0
-        // Answer opens the thread in the Claude app (as a tap does, but says so). Only a thread that
-        // needs an answer has it; a result to review is opened with a tap.
-        if (waiting && !fyi) {
-            builder.addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_answer), open)
-            buttons++
-        }
-        // A thread that waits for you can be resolved from here, on claude.ai.
-        if (waiting) {
-            val resolve = PendingIntent.getBroadcast(
-                context,
-                id * 31 + 3,
-                Intent(context, ResolveReceiver::class.java).putExtra(ResolveReceiver.EXTRA_KEY, key),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            // It changes the thread on claude.ai, so a locked phone asks to unlock first.
-            builder.addAction(
-                NotificationCompat.Action.Builder(R.drawable.ic_check_circle, context.getString(R.string.action_resolve), resolve)
-                    .setAuthenticationRequired(NotificationPlan.RESOLVE_NEEDS_UNLOCK)
-                    .build(),
-            )
-            buttons++
-        }
-        val mute = PendingIntent.getBroadcast(
-            context,
-            id,
-            Intent(context, MuteReceiver::class.java).putExtra(MuteReceiver.EXTRA_KEY, key),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        // A plain alert is swiped away instead of muted.
-        val muteButton = update.status != LiveUpdate.Status.Done && !update.plain
-        if (muteButton && !waiting) {
-            builder.addAction(R.drawable.ic_notifications_off, context.getString(R.string.action_mute), mute)
-            buttons++
-        }
-        // Then the page Claude attached and its pull request, while there is room.
-        update.linkUrl?.takeIf { buttons < MAX_BUTTONS }?.let { url ->
-            // Outside claude.ai the button names the site, not the title Claude gave the page.
-            val title = (externalHost(url) ?: update.linkTitle)?.let { context.getString(R.string.action_open_named, it) } ?: context.getString(R.string.action_open_link)
-            builder.addAction(R.drawable.ic_open_in_new, title, linkIntent(context, id * 31 + 1, url))
-            buttons++
-        }
-        update.prUrl?.takeIf { buttons < MAX_BUTTONS }?.let { url ->
-            builder.addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_open_pr, update.prNumber ?: 0), linkIntent(context, id * 31 + 2, url))
-            buttons++
-        }
-        if (muteButton && waiting && buttons < MAX_BUTTONS) builder.addAction(R.drawable.ic_notifications_off, context.getString(R.string.action_mute), mute)
+        val buttons = NotificationPlan.buttons(asks = ask != null, hasPr = update.prUrl != null, open = update.status != LiveUpdate.Status.Done)
+        addButtons(context, builder, buttons, key, open, update.prUrl, update.prNumber)
 
         if (update.plain || Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) {
             // The app's status ring beside the text, where there is no segmented bar to show it.

@@ -120,8 +120,6 @@ fun TaskListScreen(
     newIssueButton: Boolean,
     filter: String?,
     onFilter: (String?) -> Unit,
-    view: OpenList.View,
-    onView: (OpenList.View) -> Unit,
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
 ) {
@@ -141,8 +139,6 @@ fun TaskListScreen(
         newIssueButton = newIssueButton,
         filter = filter,
         onFilter = onFilter,
-        view = view,
-        onView = onView,
         actions = ListActions(
             outlives = app.scope,
             resolve = app::resolveThread,
@@ -160,8 +156,8 @@ fun TaskListScreen(
  * Everything that is still open, in one list ([OpenList]): the title counts it down, the chips
  * under it filter on a project, and every row can be checked off with its ring, opened in the
  * Claude app with a tap, or unfolded for its details. A tap on a row's project filters on it too.
- * The toolbar at the bottom switches to their pull requests or their pages and files ([view]). A long press starts a selection. While
- * a project is chosen, two buttons lead to its page on claude.ai and a new GitHub issue.
+ * A long press starts a selection. While a project is chosen, two buttons lead to its page on
+ * claude.ai and a new GitHub issue.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -173,19 +169,16 @@ internal fun TaskListContent(
     newIssueButton: Boolean,
     filter: String?,
     onFilter: (String?) -> Unit,
-    view: OpenList.View,
-    onView: (OpenList.View) -> Unit,
     actions: ListActions,
 ) {
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val rowActions = rememberRowActions(snackbar, actions.outlives, actions.resolve, actions.reopen)
+    val rowActions = rememberRowActions(snackbar, actions.outlives, actions.resolve, actions.reopen, actions.mute)
     // Rows being checked off hide while their Undo shows, and are no longer counted.
     val left = remember(lists, rowActions.closing) { RowActions.hidden(lists, rowActions.closing) }
     val groups = remember(left, projects) { OpenList.groups(left, projects) }
     val chosen = OpenList.filter(filter, groups, status.read)
     val group = groups.firstOrNull { it.id == chosen }
-    val content = remember(left, lists, chosen) { OpenList.content(OpenList.of(left, chosen), OpenList.of(lists, chosen)) }
+    val content = remember(left, chosen) { OpenList.content(OpenList.of(left, chosen)) }
 
     // Which parts were folded or unfolded, and shown whole, per filter: kept while another one shows.
     var openByFilter by rememberSaveable { mutableStateOf(emptyMap<String, Set<OpenList.Part>>()) }
@@ -193,17 +186,11 @@ internal fun TaskListContent(
     val openParts = openByFilter[chosen.orEmpty()].orEmpty()
     val wholeParts = wholeByFilter[chosen.orEmpty()].orEmpty()
     var unfolded by rememberSaveable(chosen) { mutableStateOf<String?>(null) }
-    // The whole list keeps its place while a project is looked at, and the threads theirs while the
-    // toolbar shows something else; everything else starts at the top.
+    // The whole list keeps its place while a project is looked at; a project starts at the top.
     val wholeListState = rememberLazyListState()
     val projectListState = rememberSaveable(chosen, saver = LazyListState.Saver) { LazyListState() }
-    val deliveredListState = rememberSaveable(chosen, view, saver = LazyListState.Saver) { LazyListState() }
-    val listState = when {
-        view != OpenList.View.Threads -> deliveredListState
-        chosen == null -> wholeListState
-        else -> projectListState
-    }
-    val rows = remember(view, content, openParts, wholeParts) { OpenList.rows(view, content, openParts, wholeParts) }
+    val listState = if (chosen == null) wholeListState else projectListState
+    val rows = remember(content, openParts, wholeParts) { OpenList.rows(content, openParts, wholeParts) }
     val shown = remember(rows) { OpenList.shownLists(rows) }
     val selection = rememberRowSelection(shown.map { it.key })
 
@@ -215,11 +202,10 @@ internal fun TaskListContent(
 
     val hasList = status.connected && (lists.isNotEmpty() || projects.isNotEmpty())
     SheetScaffold(
-        title = { Text(listTitle(view, content.openCount.takeIf { hasList }), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { Text(listTitle(content.openCount.takeIf { hasList }), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingToolbar = { if (hasList && !selection.active) ViewToolbar(view, onView) },
         topBar = if (selection.active) {
-            { SelectionTopBar(shown, selection, rowActions.onBulk) }
+            { SelectionTopBar(shown, selection, muted, rowActions.onBulk) }
         } else {
             null
         },
@@ -228,11 +214,7 @@ internal fun TaskListContent(
             RoundIconButton(R.drawable.ic_settings_outlined, stringResource(R.string.settings_title), actions.openSettings)
         },
         header = if (hasList && groups.isNotEmpty()) {
-            {
-                // What is open says nothing about the pull requests or the library.
-                val counts = view == OpenList.View.Threads
-                FilterChips(groups, remember(left) { OpenList.content(left).openCount }, counts, chosen, onFilter)
-            }
+            { FilterChips(groups, remember(left) { OpenList.content(left).openCount }, chosen, onFilter) }
         } else {
             null
         },
@@ -258,8 +240,6 @@ internal fun TaskListContent(
                             onUnfold = { unfolded = if (unfolded == it.key) null else it.key },
                             onFilter = { onFilter(it.id) },
                             onAction = rowActions.onAction,
-                            onReopen = rowActions.onReopen,
-                            onMute = { list, mute -> scope.launch { actions.mute(list.key, mute) } },
                         ),
                         state = listState,
                         onToggle = { part ->
@@ -267,8 +247,7 @@ internal fun TaskListContent(
                         },
                         onShowAll = { part -> wholeByFilter = wholeByFilter + (chosen.orEmpty() to wholeParts + part) },
                         onCheckAll = { rowActions.onBulk(it, RowAction.Resolve) },
-                        // The last row scrolls clear of the toolbar.
-                        contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + ViewToolbarSpace),
+                        contentPadding = padding,
                         top = if (status.needsSignIn || group != null) {
                             {
                                 Column {
@@ -294,21 +273,18 @@ internal fun TaskListContent(
     }
 }
 
-/** "7 open", counting down to "Nothing open", or what the toolbar shows instead; the app's name
- * while there is no list ([open] null). */
+/** "7 open", counting down to "Nothing open"; the app's name while there is no list ([open] null). */
 @Composable
-private fun listTitle(view: OpenList.View, open: Int?): String = when {
-    open == null -> stringResource(R.string.app_name)
-    view == OpenList.View.PullRequests -> stringResource(R.string.view_prs)
-    view == OpenList.View.Library -> stringResource(R.string.view_library)
-    open == 0 -> stringResource(R.string.list_nothing_open)
+private fun listTitle(open: Int?): String = when (open) {
+    null -> stringResource(R.string.app_name)
+    0 -> stringResource(R.string.list_nothing_open)
     else -> pluralStringResource(R.plurals.list_open, open, open)
 }
 
-/** "All 7", then every project with its icon in its colour and how many threads are open in it
- * ([counts]). A tap on the chosen one shows everything again. */
+/** "All 7", then every project with its icon in its colour and how many threads are open in it. A tap
+ * on the chosen one shows everything again. */
 @Composable
-private fun FilterChips(groups: List<OpenList.Group>, open: Int, counts: Boolean, chosen: String?, onFilter: (String?) -> Unit) {
+private fun FilterChips(groups: List<OpenList.Group>, open: Int, chosen: String?, onFilter: (String?) -> Unit) {
     // A project opened from a shortcut can be off the screen: start with its chip in view.
     val at = groups.indexOfFirst { it.id == chosen } + 1
     val state = rememberLazyListState(remember { if (at >= 2) at else 0 })
@@ -326,10 +302,10 @@ private fun FilterChips(groups: List<OpenList.Group>, open: Int, counts: Boolean
         contentPadding = PaddingValues(horizontal = 16.dp),
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).selectableGroup(),
     ) {
-        item(key = "all") { GroupChip(stringResource(R.string.filter_all), if (counts) open else 0, chosen == null) { onFilter(null) } }
+        item(key = "all") { GroupChip(stringResource(R.string.filter_all), open, chosen == null) { onFilter(null) } }
         items(groups, key = { it.id }) { group ->
             val selected = group.id == chosen
-            GroupChip(group.name, if (counts) group.open else 0, selected, icon = { GroupBadge(group, 22.dp) }) { onFilter(if (selected) null else group.id) }
+            GroupChip(group.name, group.open, selected, icon = { GroupBadge(group, 22.dp) }) { onFilter(if (selected) null else group.id) }
         }
     }
 }

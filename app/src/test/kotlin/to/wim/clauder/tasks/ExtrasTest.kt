@@ -57,11 +57,10 @@ class ExtrasTest {
     }
 
     @Test
-    fun `the notification offers the PR and the attached page, and finished is silent`() {
-        val update = LiveUpdate.from(session(pr = pr).copy(link = "https://claude.ai/artifact/x", linkTitle = "Mockup"), now)!!
+    fun `the notification offers the PR, and finished is silent`() {
+        val update = LiveUpdate.from(session(pr = pr), now)!!
         assertEquals("https://github.com/wimvdon/clauder/pull/22", update.prUrl)
         assertEquals(22, update.prNumber)
-        assertEquals("https://claude.ai/artifact/x", update.linkUrl)
         assertFalse(update.silent)
         assertTrue(LiveUpdate.from(session("k", SessionState.Done, TaskStatus.Completed), now)!!.silent)
     }
@@ -118,6 +117,25 @@ class ExtrasTest {
         assertEquals(listOf("needs_you", "needs_input", "ready_for_review", "working"), ids)
         assertEquals(NotificationPlan.SUMMARY_CHANNEL, NotificationPlan.channelId(ThreadStatus.Idle))
         assertEquals(NotificationPlan.SUMMARY_CHANNEL, NotificationPlan.channelId(ThreadStatus.Resolved))
+    }
+
+    @Test
+    fun `only the channels where Claude waits for an answer make a sound`() {
+        assertTrue(NotificationPlan.sounds("needs_you"))
+        assertTrue(NotificationPlan.sounds("needs_input"))
+        listOf("ready_for_review", "working", "pull_requests", "project_chat", NotificationPlan.SUMMARY_CHANNEL)
+            .forEach { assertFalse(it, NotificationPlan.sounds(it)) }
+    }
+
+    @Test
+    fun `every notification of an open thread has Check off and Mute, after what there is to open`() {
+        val both = listOf(NotificationPlan.Button.CheckOff, NotificationPlan.Button.Mute)
+        assertEquals(listOf(NotificationPlan.Button.Answer) + both, NotificationPlan.buttons(asks = true, hasPr = false, open = true))
+        assertEquals(listOf(NotificationPlan.Button.Answer) + both, NotificationPlan.buttons(asks = true, hasPr = true, open = true))
+        assertEquals(listOf(NotificationPlan.Button.OpenPr) + both, NotificationPlan.buttons(asks = false, hasPr = true, open = true))
+        assertEquals(both, NotificationPlan.buttons(asks = false, hasPr = false, open = true))
+        // A merged pull request of a thread that is already checked off only opens.
+        assertEquals(listOf(NotificationPlan.Button.OpenPr), NotificationPlan.buttons(asks = false, hasPr = true, open = false))
     }
 
     @Test

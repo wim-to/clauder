@@ -6,8 +6,8 @@ import android.content.Intent
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
 
-/** The notification's Mute button: hides this session's notification until it is unmuted on
- * the thread's page. */
+/** The notification's Mute button: hides this thread's notifications until it is unmuted in
+ * its details. */
 class MuteReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val key = intent.getStringExtra(EXTRA_KEY) ?: return

@@ -63,7 +63,6 @@ import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.CiState
 import to.wim.clauder.tasks.OpenList
 import to.wim.clauder.tasks.PrState
-import to.wim.clauder.tasks.ProjectLibrary
 import to.wim.clauder.tasks.ProjectLook
 import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.RowAction
@@ -78,7 +77,7 @@ import to.wim.clauder.ui.theme.tilePosition
 import to.wim.clauder.ui.theme.tintColors
 
 /* The list of the one screen: what is open on tiles, most urgent first, then what is idle, what
- * Claude works on, what the threads delivered (DeliveredRows.kt) and what was checked off. */
+ * Claude works on, and what was checked off. */
 
 /** What every row shares: the selection, which row is unfolded, and what a tap or button does. */
 internal class RowContext(
@@ -92,8 +91,6 @@ internal class RowContext(
     /** Shows only this project's threads. */
     val onFilter: (OpenList.Group) -> Unit,
     val onAction: (TaskList, RowAction) -> Unit,
-    val onReopen: (TaskList) -> Unit,
-    val onMute: (TaskList, Boolean) -> Unit,
 ) {
     /** What the row of [list] names as its project, or null when every row has the same one. */
     fun groupOf(list: TaskList): OpenList.Group? = OpenList.groupId(list)?.let { groups[it] }
@@ -133,7 +130,6 @@ internal fun ThreadList(
             Box(if (reduced) Modifier else Modifier.animateItem()) {
                 when (row) {
                     is OpenList.Row.AllDone -> AllDone(row.working)
-                    is OpenList.Row.Nothing -> NothingDelivered(row.view)
                     is OpenList.Row.Header -> PartHeader(
                         row,
                         selecting = ctx.selection.active,
@@ -143,8 +139,6 @@ internal fun ThreadList(
                         },
                     )
                     is OpenList.Row.Thread -> ThreadRow(row, now, ctx, glow)
-                    is OpenList.Row.Pr -> PrRow(row, ctx)
-                    is OpenList.Row.Output -> OutputRow(row, ctx)
                     is OpenList.Row.More -> TextButton(
                         onClick = { onShowAll(row.part) },
                         shapes = ButtonDefaults.shapes(),
@@ -250,9 +244,8 @@ private fun PartHeader(row: OpenList.Row.Header, selecting: Boolean, onToggle: (
  * One thread on its tile. The ring in front checks it off; a tap on the text opens the thread in
  * the Claude app; the arrow at the end unfolds its details in place. Under the serif title come
  * claude.ai's own word for the status and the time, what Claude asks or reports, then labels to tap:
- * the project (which shows only that project), the pull request and the pages it delivered. A
- * working thread shows its progress ring, which is no button; a checked-off one can be put back
- * with its ring. A long press starts a selection: then a checkbox takes the ring's place, the
+ * the project (which shows only that project) and the pull request. A working thread shows its
+ * progress ring, which is no button; a checked-off one can be put back with its ring. A long press starts a selection: then a checkbox takes the ring's place, the
  * arrow steps aside and a tap selects.
  */
 @Composable
@@ -294,7 +287,7 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
                     .weight(1f)
                     .heightIn(min = 60.dp)
                     .clip(MaterialTheme.shapes.medium)
-                    .rowGestures(list, ctx.selection, onOpen = { ClaudeApp.open(context, openUrl(list)) }, onAction = ctx.onAction)
+                    .rowGestures(list, ctx.selection, RowActions.buttons(list, list.key in ctx.muted), onOpen = { ClaudeApp.open(context, openUrl(list)) }, onAction = ctx.onAction)
                     .padding(start = 6.dp, end = 4.dp, top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
             ) {
@@ -318,7 +311,7 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
-                RowLabels(row, ctx, unfolded)
+                RowLabels(list, ctx)
             }
             if (!selecting) {
                 val label = stringResource(R.string.details_of, list.title)
@@ -351,9 +344,9 @@ private fun RowMark(row: OpenList.Row.Thread, selecting: Boolean, selected: Bool
         when {
             selecting -> SelectionMark(selected)
             row.part == OpenList.Part.Working -> StatusRingGlyph(list, RING)
-            row.part == OpenList.Part.Checked -> if (RowActions.canReopen(list)) {
+            row.part == OpenList.Part.Checked -> if (RowActions.applies(list, RowAction.Reopen, muted = false)) {
                 val label = stringResource(R.string.put_back, list.title)
-                IconButton(onClick = { ctx.onReopen(list) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.semantics { contentDescription = label }) {
+                IconButton(onClick = { ctx.onAction(list, RowAction.Reopen) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.semantics { contentDescription = label }) {
                     CheckRing(colors.primary, Modifier.size(RING), checked = true)
                 }
             } else {
@@ -398,22 +391,20 @@ internal fun CheckRing(color: Color, modifier: Modifier = Modifier, checked: Boo
 
 private val RING = 28.dp
 
-/** The labels under a row: its project and what it delivered. The details of an [unfolded] row list
- * what it delivered themselves, and checked-off rows stay quiet. */
+/** The labels under a row: its project and its pull request, also while it is unfolded or checked off. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RowLabels(row: OpenList.Row.Thread, ctx: RowContext, unfolded: Boolean) {
-    val list = row.list
+private fun RowLabels(list: TaskList, ctx: RowContext) {
     val group = ctx.groupOf(list)
-    val delivers = !unfolded && row.part != OpenList.Part.Checked && (list.pr != null || ProjectLibrary.delivered(list).isNotEmpty())
-    if (group == null && !delivers) {
+    val pr = list.pr
+    if (group == null && pr == null) {
         Spacer(Modifier.height(9.dp))
         return
     }
     // The 48dp to tap leave room around the labels, so the row needs no padding under them.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (group != null) ProjectLabel(group, enabled = !ctx.selection.active) { ctx.onFilter(group) }
-        if (delivers) DeliveredLabels(list, enabled = !ctx.selection.active, onUnfold = { ctx.onUnfold(list) })
+        if (pr != null) PrLabel(pr, enabled = !ctx.selection.active)
     }
 }
 

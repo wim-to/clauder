@@ -6,7 +6,7 @@ import to.wim.clauder.tasks.SessionState
 
 /**
  * The extra reads after claude.ai's thread and session lists, only for the threads and sessions a
- * row shows (working or waiting): what each thread delivered (its outputs), the project's pull
+ * row shows (working or waiting): the pull request in each thread's outputs, the project's pull
  * request list, and claude.ai's lookup of each pull request a row links to. Each has its own limit
  * per read, so a busy account doesn't make one read slow.
  */
@@ -21,16 +21,16 @@ object ClaudeAiExtras {
     const val MAX_LIST_READS = 4
     const val MAX_PR_READS = 6
 
-    /** [fresh]'s threads with what [previous] read for the same threads (outputs, pull request). */
+    /** [fresh]'s threads with what [previous] read for the same threads (the pull request). */
     fun carry(fresh: List<RemoteThread>, previous: RemoteSnapshot?): List<RemoteThread> {
         val before = previous?.threads.orEmpty().associateBy { it.id }
         return fresh.map { t ->
             val old = before[t.id] ?: return@map t
-            if (t.outputsMark != null || t.prKey != null) t else t.copy(outputs = old.outputs, outputsMark = old.outputsMark, prKey = old.prKey)
+            if (t.outputsMark != null || t.prKey != null) t else t.copy(outputsMark = old.outputsMark, prKey = old.prKey)
         }
     }
 
-    /** [snapshot] with outputs, pull request links and pull request states read where needed. */
+    /** [snapshot] with pull request links and pull request states read where needed. */
     suspend fun read(calls: ClaudeAiCalls, snapshot: RemoteSnapshot, nowMillis: Long): RemoteSnapshot {
         val sessionById = snapshot.sessions.associateBy { id(it.id) }
         fun bound(t: RemoteThread) = t.sessionIds.mapNotNull { sessionById[id(it)] }
@@ -40,7 +40,7 @@ object ClaudeAiExtras {
         val readAt = snapshot.readAt.toMutableMap()
         val prs = snapshot.pullRequests.toMutableMap()
 
-        // What each shown thread delivered, read again when the thread changed.
+        // The pull request each shown thread delivered, read again when the thread changed.
         var outputReads = 0
         var threads = snapshot.threads.map { t ->
             if (t.id !in shown || t.outputsMark == (t.updatedAt ?: "") || outputReads >= MAX_OUTPUT_READS) return@map t
@@ -54,7 +54,6 @@ object ClaudeAiExtras {
             readAt.remove(OUTPUTS_MARK + t.id)
             if (!answer.ok) return@map t.copy(outputsMark = t.updatedAt ?: "")
             t.copy(
-                outputs = ThreadOutputs.links(answer.body),
                 outputsMark = t.updatedAt ?: "",
                 prKey = ThreadOutputs.pullRequests(answer.body).lastOrNull()?.key ?: t.prKey,
             )

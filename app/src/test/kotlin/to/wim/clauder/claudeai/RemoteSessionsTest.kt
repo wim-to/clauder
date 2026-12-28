@@ -102,13 +102,11 @@ class RemoteSessionsTest {
         assertEquals("Fix it", after.stepsTitle)
         assertEquals("Merge it?", after.question)
         assertEquals(session.reply, after.reply)
-        assertEquals("https://example.com/page", after.link)
         assertEquals(session.prRef, after.prRef)
         assertEquals("2026-12-02T09:58:00Z", after.progressMark)
-        // A newer reply without a page replaces the reply and its page.
+        // A newer reply replaces the reply.
         val replied = after.withProgress(RemoteSessions.progress(events(300 to replyCall("All merged"))))
         assertEquals("All merged", replied.reply)
-        assertNull(replied.link)
         assertEquals(3, replied.steps.size)
     }
 
@@ -191,7 +189,7 @@ class RemoteSessionsTest {
         """{"event_id":"r$seq","event_type":"rate_limit_event","sequence_num":$seq,"payload":{"type":"rate_limit_event","rate_limit_info":{"status":"$status","resetsAt":$resets}}}"""
 
     @Test
-    fun `events give the question, the reply, its page, the model and a rate limit`() {
+    fun `events give the question, the reply, its pull request, the model and a rate limit`() {
         val reset = now / 1000 + 3600
         val body = """{"data":[
             {"event_id":"m","event_type":"assistant","sequence_num":1,"payload":{"type":"assistant","message":{"model":"claude-opus-5-5","content":[]}}},
@@ -205,8 +203,7 @@ class RemoteSessionsTest {
         val progress = RemoteSessions.progress(body)
         assertEquals("Merge now or wait?", progress.question)
         assertEquals("PR is open: #70. More text.", progress.reply)
-        assertEquals("https://github.com/x/y/pull/70", progress.link)
-        assertEquals("PR #70", progress.linkTitle)
+        assertEquals("x/y#70", progress.prRef)
         assertEquals("claude-opus-5-5", progress.model)
         assertEquals(reset * 1000, progress.rateLimitUntil)
     }
@@ -224,13 +221,7 @@ class RemoteSessionsTest {
     }
 
     @Test
-    fun `only links and published pages are opened from a reply`() {
-        assertNull(RemoteSessions.outputLink(org.json.JSONArray("""[{"kind":"file","ref":"https://x"},{"kind":"link","ref":"http://x"}]""")))
-        assertEquals("https://a" to null, RemoteSessions.outputLink(org.json.JSONArray("""[{"kind":"frame","ref":"https://a"}]""")))
-    }
-
-    @Test
-    fun `rows show the open decision, else the reply, and carry page, model and pause`() = runBlocking {
+    fun `rows show the open decision, else the reply, and carry model and pause`() = runBlocking {
         val decisionThreads = """{"sections":[{"status":"needs_input","count":1,"data":[{"id":"t1","thread_status":"needs_input",
             "has_unread":true,"open_decisions":[{"id":"cmsg_d"}],
             "created_at":"2026-12-02T09:00:00Z","bound_sessions":[{"id":"session_bound","title":"Thread title"}]}]}]}"""
@@ -261,7 +252,6 @@ class RemoteSessionsTest {
             to.wim.clauder.tasks.Decision("Which colour?", listOf(to.wim.clauder.tasks.DecisionOption("A", "a")), 0),
             thread.decision,
         )
-        assertEquals("https://p", thread.link)
         assertEquals("claude-sonnet-5-5", thread.model)
         assertEquals(to.wim.clauder.tasks.Doing.Kind.RateLimited, thread.doing?.kind)
         assertEquals("Line session_bound", thread.summary)

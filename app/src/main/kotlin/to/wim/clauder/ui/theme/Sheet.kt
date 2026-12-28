@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -35,8 +34,7 @@ val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
  * A page in the style of the Claude app: a large top app bar on `surfaceContainer` with round
  * buttons, and the content on a `surface` sheet with rounded top corners under it. The bar shrinks
  * to one line while the content scrolls. [topBar], when given, takes the bar's place (the
- * selection bar while rows are selected). [floatingToolbar] floats over
- * the sheet at the bottom, in the middle, with snackbars above it. A [small] bar stays one line, for a details page.
+ * selection bar while rows are selected). [floatingActionButton] floats over the sheet. A [small] bar stays one line, for a details page.
  * [header], when given, sits between the bar and the sheet, on the bar's colour.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,7 +46,7 @@ fun SheetScaffold(
     actions: @Composable () -> Unit = {},
     topBar: (@Composable () -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
-    floatingToolbar: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
     small: Boolean = false,
@@ -61,8 +59,7 @@ fun SheetScaffold(
         containerColor = barColor,
         contentWindowInsets = contentWindowInsets,
         snackbarHost = snackbarHost,
-        floatingActionButton = floatingToolbar,
-        floatingActionButtonPosition = FabPosition.Center,
+        floatingActionButton = floatingActionButton,
         topBar = topBar ?: {
             val colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor, scrolledContainerColor = barColor)
             if (small) {

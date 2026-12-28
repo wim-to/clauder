@@ -1,26 +1,42 @@
 package to.wim.clauder.tasks
 
-/** What a row offers: on its ring, in its details and on a selection. */
-enum class RowAction { Resolve }
+/** What can be done with a thread. "Check off" resolves it on claude.ai, putting back undoes that;
+ * muting only concerns this phone. */
+enum class RowAction { Resolve, Reopen, Mute, Unmute }
 
+/** One rule for every place that offers actions, so a thread can do the same wherever it shows: in
+ * its details, for screen readers, on a selection and on its notifications ([NotificationPlan.buttons]).
+ * The ring in front of a row is a shortcut for the first. */
 object RowActions {
-    /** The actions of [list]: Resolve ("Check off") while it isn't finished. */
-    fun buttons(list: TaskList): List<RowAction> = listOfNotNull(
-        RowAction.Resolve.takeIf { applies(list, it) },
-    )
+    /** The actions of [list], always in this order: Check off (or Put back once it is), then Mute (or
+     * Unmute). */
+    fun buttons(list: TaskList, muted: Boolean): List<RowAction> = RowAction.entries.filter { applies(list, it, muted) }
 
     /** Whether [action] does something for [list]. */
-    fun applies(list: TaskList, action: RowAction): Boolean = when (action) {
-        RowAction.Resolve -> !list.isFinished
+    fun applies(list: TaskList, action: RowAction, muted: Boolean): Boolean = when (action) {
+        RowAction.Resolve -> isOpen(list)
+        // Only a project's thread. A plain Code session was archived, which Clauder can't undo.
+        RowAction.Reopen -> list.apiStatus == ThreadStatus.Resolved && list.projectId != null
+        // Also an idle or failed thread, which can start again. One that is checked off stays quiet.
+        RowAction.Mute -> !muted && isOpen(list)
+        RowAction.Unmute -> muted
     }
 
-    /** Whether a checked-off [list] can be put back: only a project's thread. A plain Code session
-     * was archived, which Clauder can't undo. */
-    fun canReopen(list: TaskList): Boolean = list.apiStatus == ThreadStatus.Resolved && list.projectId != null
+    /** Still to check off, a failed thread included. */
+    fun isOpen(list: TaskList): Boolean = when (list.apiStatus.section) {
+        null, ThreadStatus.Section.Resolved -> false
+        else -> true
+    }
 
     /** The rows of [lists] among [selected] that [action] does something for, in list order. */
-    fun targets(lists: List<TaskList>, selected: Set<String>, action: RowAction): List<TaskList> =
-        lists.filter { it.key in selected && applies(it, action) }
+    fun targets(lists: List<TaskList>, selected: Set<String>, action: RowAction, muted: Set<String>): List<TaskList> =
+        lists.filter { it.key in selected && applies(it, action, it.key in muted) }
+
+    /** What a selection offers, in the same order as a row: Unmute once there is nothing left in it to mute. */
+    fun bulk(lists: List<TaskList>, selected: Set<String>, muted: Set<String>): List<RowAction> {
+        val mute = targets(lists, selected, RowAction.Mute, muted).isNotEmpty() || targets(lists, selected, RowAction.Unmute, muted).isEmpty()
+        return listOf(RowAction.Resolve, if (mute) RowAction.Mute else RowAction.Unmute)
+    }
 
     /**
      * Whether opening the details of [list] in Clauder marks it read on claude.ai, as opening it in the Claude app

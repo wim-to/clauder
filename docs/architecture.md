@@ -45,12 +45,11 @@ push service.
 - **What else the events and lists give** (`RemoteSessions.progress`, `RemoteThreads.withDetails`):
   the same event read also keeps the question of the latest decision card
   (`mcp__hearthbot__request_decision`), the start of Claude's latest reply
-  (`mcp__hearthbot__post_message`, as plain text) and the first link or published page it attached
-  (`attached_outputs`, https only), the model (a `model` field starting with `claude-`) and the
+  (`mcp__hearthbot__post_message`, as plain text), the model (a `model` field starting with `claude-`) and the
   newest `rate_limit_event` (status `rejected` gives the reset time; any other status lifts it).
   A claude.ai row then shows, while waiting, the thread's open decision (`open_decisions` not
   empty: the decision's question, else the card's) or else the reply's start as its "need"; its
-  summary is `status_line`, else the reply; the reply's link becomes the Open button; the model
+  summary is `status_line`, else the reply; the model
   shows next to the state; a pause shows as "Paused by a rate limit until 14:30" (a `Doing` of
   kind `RateLimited`) until the reset. **Unread:** Clauder shows no unread state anywhere (no dot,
   no bold title, no Mark as read button; since 4 Dec 2026). It still reads `has_unread` (`unread`)
@@ -64,7 +63,7 @@ push service.
   `unbound:` mark in `readAt` stops a plain Code session from causing that again). A row counts as changed for its
   notification when anything in it changed, not only its state, so a new question updates the
   alert quietly (whether it sounds is up to `AlertLedger`, see "Waiting alert").
-- **Pull requests and outputs** (`claudeai/ClaudeAiExtras`, `claudeai/PullRequests`,
+- **Pull requests** (`claudeai/ClaudeAiExtras`, `claudeai/PullRequests`,
   `claudeai/ThreadOutputs`): after the lists, and only for rows that show (working or waiting), the
   read also asks for each thread's outputs (`v1/code/channels/{id}/threads/{id}/outputs`, again only
   when the thread changed, at most 6 per read), each such project's pull request list
@@ -73,12 +72,13 @@ push service.
   while it is open, at most 6 per read). A row's pull request is the one its outputs or the project
   list link to the thread, else the one its session watches (`subscribe_pr_activity`'s input), else
   the last one its replies link to. It fills `TaskList.pr`: the chip "PR #12 · CI failed", the Open PR
-  button and the Live Update's "Waiting for CI". The outputs' other https links become extra Open
-  buttons (at most 3). Both answers are undocumented: the parsers take the usual GitHub field names
+  button and the Live Update's "Waiting for CI". The pages and files in the outputs are left alone: the Claude app shows those. Both answers are undocumented: the parsers take the usual GitHub field names
   (`state`, `merged`/`merged_at`, a CI summary such as `ci_status` or `statusCheckRollup`, or a list
   of check runs, `review_decision`) and leave out what they can't read. When a pull request's CI
   turns failed or it is merged between two reads, an alert goes out on the "Pull requests" channel
-  (`pull_requests`); it opens the pull request, and a muted row gets none.
+  (`pull_requests`, no sound); it opens the thread, with the same buttons as the thread's own
+  notification, or without a thread the pull request. A muted thread gets none, and checking off or
+  muting the thread takes it away.
 - **Fields kept for later:** `TaskList` also has `run`, `wakeAt`, `helpers`, `tokens`,
   `cost`, `work`, `error`, `effort` and `mode`. claude.ai does not give them to the phone yet, so
   they stay empty. The notification, the app's list and the widget
@@ -139,8 +139,8 @@ push service.
   channel (`project_chat`) when Claude posted a top-level message after the person's latest
   one there, newer than anything seen before and at most 2 hours old (cards without text don't
   count). Title: the project's name; text: the reply's start as plain text; tap: the project on
-  claude.ai. One alert per project: only the first reply to a message sounds, later ones update it
-  quietly, and it goes away once claude.ai reports the chat read (`has_unread` back to false). The
+  claude.ai. One alert per project: the channel has no sound; where someone gives it one, only the
+  first reply to a message uses it and later ones update it quietly. It goes away once claude.ai reports the chat read (`has_unread` back to false). The
   first look at a chat only remembers where it stands. The phone keeps per project only marks, times
   and message ids (`ChatWatch`), never message text.
 - **Notifications:** one per session by default (id from the session key). `tasks/LiveUpdate` works
@@ -164,7 +164,7 @@ push service.
   colour (`res/values*/colors.xml`), with a dot at how far that session is. Its status bar chip
   (`Chip`) reads "1 waiting on you" when any thread is in Waiting on you, else "1 ready for review",
   else "2 working"; a session's own Live Update chip reads "3/5" while it works, else its status
-  ("Needs you", "Ready for review", "Resolved"). A Wear OS watch (Wear OS 7 and later) shows a bridged Live
+  ("Needs you", "Ready for review", "Checked off"). A Wear OS watch (Wear OS 7 and later) shows a bridged Live
   Update in its tray as the app name plus this chip, so the chip says what is going on instead of a
   bare count. A Live Update can't be expanded, so its one collapsed line carries what matters: for a
   session, what Claude is on or asks; for the summary, the sessions' projects (else repository, else
@@ -175,8 +175,12 @@ push service.
   (`needs_you`) and Needs input (`needs_input`) at default importance (sound), Ready for review
   (`ready_for_review`) and Working (`working`, the Live Updates) at low importance (in the shade,
   no sound). Idle, failed, resolved, completed and archived threads get no notification of their
-  own, as in the Claude app. Next to those: "All sessions" (`all_sessions`, the summary and the
-  shade's bundles), "Project chat" (`project_chat`, low), "Pull requests" and "Live connection".
+  own, as in the Claude app. Next to those, all without a sound: "All sessions" (`all_sessions`, the summary and the
+  shade's bundles), "Project chat" (`project_chat`), "Pull requests" (`pull_requests`) and "Live
+  connection" (minimum importance). **The rule** (`NotificationPlan.sounds`): a channel sounds only when
+  Claude can't go on without the person. A finished result, a reply, a merge and a failed CI are news;
+  Claude works on a failed CI itself and asks when it can't. A phone that already had "Pull requests"
+  with a sound takes the lower importance over, unless its owner changed that channel.
   Settings has one "Notification channels" row that opens Clauder's notification settings, where
   each channel's sound, vibration and pop-up can be set. Needs-action and FYI also look different
   (`NotificationPlan.Kind`): Needs you and Needs input are titled "Claude needs your input", tinted
@@ -189,8 +193,8 @@ push service.
   are deleted. Whether it
   sounds is decided per thread by `AlertLedger`, which remembers (device-only, `alert_marks` in the
   claude.ai sign-in store) the status each thread last alerted with and since when it works. A
-  thread sounds when it first waits on you (Needs you, Needs input or Ready for review), and
-  again only after it worked for 2 minutes in one go (a real new turn), when it waits more urgently
+  thread alerts when it first waits (Needs you or Needs input, which sound; Ready for review alerts on
+  its silent channel), and again only after it worked for 2 minutes in one go (a real new turn), when it waits more urgently
   than when it last alerted (a question after a result), after it was resolved, or 6 hours after its last alert. Short
   wakes that go Working and back, idle flaps, a new reply in a waiting thread and a switch between
   waiting statuses update the notification silently. Every other post is silent too
@@ -219,14 +223,6 @@ push service.
   sit under the chips: Project opens it on claude.ai (`ProjectChat.url`,
   `https://claude.ai/code/project/<id>`; the Claude app does not open project pages, so it lands in
   the browser), and Issue makes a GitHub issue (see "New issue").
-- **Pull requests and Library** (`tasks/ProjectLibrary`, `ui/tasks/DeliveredRows.kt`): the floating
-  toolbar (`ui/tasks/ViewToolbar.kt`, `OpenList.View`) shows them in place of the threads, for all
-  projects or the chosen one. The choice sits in `ClauderRoot` next to the filter: Back goes to the
-  threads first and then clears the filter, and a shortcut always opens the threads. Library holds the pages, artifacts and files the
-  threads delivered, newest thread first, each once; Pull requests has the open ones first, with checks
-  and review. A tap opens the item; the button at its end opens the thread it came from in the Claude
-  app. A thread that is still open also has them as labels on its own row: its pull request with its
-  checks, and its page or file, or how many there are ("3 results", which unfolds the row).
 - **Project looks:** projects come from the last read (`claudeai/ProjectOverview`),
   with the icon and colour picked for them in claude.ai (the channel's `icon` and `color`, mapped to
   one of Clauder's shapes and tints by `tasks/ProjectLook`: the words of the icon name pick the
@@ -241,7 +237,8 @@ push service.
   thread shows its status ring there, a checked-off one a filled check that puts it back), then the
   serif title, the status in words with its short time ("now", "4m", "2h", "3d", then the date;
   `tasks/ShortTime`) (and Muted), what Claude asks, why it stopped or the step it is on, and labels to
-  tap: the project with its icon on its colour, and what the thread delivered (above).
+  tap: the project with its icon on its colour, and its pull request with checks and review
+  (`ui/tasks/RowLabels.kt`), also while it is unfolded or checked off.
   Working rows have a soft glow in the primary colour
   drifting across them (`RunningGlow`, `GlowMotion`; still when animations are off). A tap opens the
   thread in the Claude app. The arrow at the end unfolds the details in place
@@ -249,8 +246,7 @@ push service.
   question with every option and what it would do, the recommended one marked, and "Answer in Claude"
   (Clauder only reads, so the answer is given in the Claude app; the options come from the
   `request_decision` call in the session's events); else what Claude asks or its summary. Then the
-  steps, what the thread delivered (pull request with its checks and review, pages, files), the model and usage, and Mute or Unmute. A working thread can be
-  checked off there. Unfolding a thread marks it read on claude.ai (see "Checking off").
+  steps, the model and usage, and the thread's actions (see "Actions"). Unfolding a thread marks it read on claude.ai (see "Checking off").
 - **Sign-in:** until Clauder is signed in to claude.ai, the list shows what it reads,
   the warning about private endpoints and a Sign in button that opens the sign-in page directly.
 - **First read and failures:** `ui/ClauderRoot` reads claude.ai whenever the app opens or comes
@@ -315,16 +311,23 @@ push service.
   Every "Open in Claude" (a tap on a row, its details, widget, notification) takes its link from
   `LiveUpdate.openUrl`: the thread's own `session_` page, so also for a thread that has no
   notification (idle, no steps). Only a row without a claude.ai link opens Claude Code.
-- **Mute:** a session's notification (`tasks/MuteReceiver`) and its details have a Mute button. A muted session
-  stays in the list and in the widget, with Unmute in its details, but gets no notification
+- **Actions** (`tasks/RowActions`): one rule says what can be done with a thread, and every place
+  follows it: the details, a screen reader's custom actions, the selection bar and the notifications.
+  Every open thread, whatever its status, has Check off and Mute, in that order; a muted one has Unmute;
+  a checked-off project thread has Put back. The ring in front of a row is a shortcut for Check off or
+  Put back (a working thread shows its progress there instead). Widgets only open threads.
+- **Mute:** a muted session
+  stays in the list and in the widget, but gets no notification
   (`tasks/MuteList`). Muted keys are kept in `device_state`.
-- **Notification buttons and ring:** a notification that waits for you starts with Answer (opens
-  the thread in the Claude app, like a tap), then Check off, then the attached page or pull
-  request while there is room (Android shows three; Mute comes last). Alerts and the progress
+- **Notification buttons and ring:** every notification of an open thread ends with Check
+  off and Mute (`NotificationPlan.buttons`), also a Live Update, a plain alert and a pull request's
+  alert. Before those comes what there is to open: Answer when Claude asks something (opens the thread
+  in the Claude app, like a tap), else Open PR when there is one. That is three at most, all Android
+  shows. Alerts and the progress
   notifications on Android 15 and older carry the thread's status ring as their large icon
   (`RingBitmap`, in Clauder's light or dark colours); Live Updates keep their segmented bar.
-- **Check off:** checking a thread off resolves it on claude.ai. A session that waits for you has a
-  Check off button on its notification (`tasks/ResolveReceiver`), and every open row has a ring for it. It only goes to claude.ai
+- **Check off:** checking a thread off resolves it on claude.ai. From a
+  notification it goes through `tasks/ResolveReceiver`. It only goes to claude.ai
   (`ClauderApp.resolveThread`, `ClaudeAiSync.resolve`): `PATCH v1/code/channels/{channel}/threads/{thread}`
   with `{"resolved":true}`, the call the Claude app's own Resolve makes. The thread is found in the
   last read (`RemoteThreads.threadFor`) and its row goes away at once. A plain session's row
@@ -342,7 +345,7 @@ push service.
   not been seen from the Claude app. If claude.ai refuses it, the row stays checked off and the app
   says so. Only project threads can be put back. A long press starts a selection
   (`tasks/Selection`): checkboxes take the rings' place, a tap selects, and the top bar shows the
-  count with Select all and Check off for the selected rows it fits. Back or the close button ends
+  count with Select all, Check off and Mute (Unmute once all of the selection is muted) for the selected rows they fit. Back or the close button ends
   it. Screen readers get the buttons as custom actions.
   **Marking read** (`claudeai/ReadMarks`): unfolding a thread's details while claude.ai
   says it is unread (`RowActions.marksReadOnOpen`) sends what the Claude app sends when a thread is

@@ -13,8 +13,6 @@
     <string name="channel_prs_description">When CI fails on a pull request Claude works on, or it is merged</string>
     <string name="chat_reply_label">Project chat</string>
     <string name="run_running">%1$s running</string>
-    <string name="run_passed">%1$s passed</string>
-    <string name="run_failed">%1$s failed</string>
     <string name="tasks_setup_title">Sign in to claude.ai</string>
     <string name="tasks_setup_body">Clauder reads your Claude threads, their steps and what waits for you from claude.ai, on this phone only.</string>
     <string name="action_open_settings">Open settings</string>
@@ -67,8 +65,6 @@
     <string name="summary_line">%1$s: %2$s</string>
     <string name="holding_ci">Waiting on CI for PR #%d</string>
     <string name="holding_reminder">Back at %s</string>
-    <string name="action_open_named">Open %s</string>
-    <string name="action_open_link">Open link</string>
     <string name="action_open_pr">Open PR #%d</string>
     <string name="summary_setting">One notification for all sessions</string>
     <string name="summary_setting_summary">Sessions that need you still get their own notification</string>
@@ -113,6 +109,7 @@
         <item quantity="one">%d min</item>
         <item quantity="other">%d min</item>
     </plurals>
+    <string name="pr_with_review" translatable="false">%1$s · %2$s</string>
     <string name="pr_review_approved">Approved</string>
     <string name="pr_review_changes">Changes requested</string>
 
@@ -167,13 +164,14 @@
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="widget_counts_title">Clauder status</string>
     <string name="widget_counts_description">What waits on you and what is working</string>
-    <!-- Thread statuses and section titles, in the Claude app's own words. -->
+    <!-- Thread statuses and section titles, in the Claude app's own words, except its "Resolved":
+         the action is called Check off here, so its result is too. -->
     <string name="status_needs_you">Needs you</string>
     <string name="status_ready_for_review">Ready for review</string>
     <string name="status_working">Working</string>
     <string name="status_idle">Idle</string>
     <string name="status_failed">Failed</string>
-    <string name="status_resolved">Resolved</string>
+    <string name="status_resolved">Checked off</string>
     <string name="status_completed">Completed</string>
     <string name="status_archived">Archived</string>
     <string name="section_waiting_on_you">Waiting on you</string>
@@ -202,13 +200,6 @@
     <string name="time_days">%dd</string>
     <string name="show_more">Show %d more</string>
     <string name="section_count">%1$s · %2$d</string>
-    <string name="view_threads">Threads</string>
-    <string name="view_library">Library</string>
-    <string name="view_prs_short">PRs</string>
-    <string name="library_empty">Nothing delivered yet</string>
-    <string name="library_empty_body">Files, links and artifacts that threads deliver show up here.</string>
-    <string name="prs_empty">No pull requests yet</string>
-    <string name="view_prs">Pull requests</string>
     <string name="decision_recommended">Recommended</string>
     <string name="action_answer_in_claude">Answer in Claude</string>
     <string name="widget_nothing">Nothing waits on you</string>
@@ -241,12 +232,9 @@
     <string name="group_project">Project</string>
     <string name="group_issue">Issue</string>
     <string name="filter_on">Show only this project</string>
-    <plurals name="delivered_count">
-        <item quantity="one">%d result</item>
-        <item quantity="other">%d results</item>
-    </plurals>
     <string name="action_check_all">Check off all</string>
     <string name="check_off">Check off %s</string>
+    <string name="action_put_back">Put back</string>
     <string name="put_back">Put back %s</string>
     <string name="details_of">Details of %s</string>
     <string name="part_working">Claude is working</string>

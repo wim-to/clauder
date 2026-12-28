@@ -67,10 +67,10 @@ class ClaudeAiTest {
         assertEquals(
             "events=2, keys=[data,has_more], event keys=[id,message,type], types=[assistant,text,tool_use,user], " +
                 "tools=[TaskCreate,mcp__hearthbot__update_progress_checklist], " +
-                "read: question=no reply=no link=no model=no rate limited=no",
+                "read: question=no reply=no model=no rate limited=no",
             text,
         )
-        assertEquals("events=0, types=[], tools=[], read: question=no reply=no link=no model=no rate limited=no", Probe.describeEvents("[]"))
+        assertEquals("events=0, types=[], tools=[], read: question=no reply=no model=no rate limited=no", Probe.describeEvents("[]"))
     }
 
     @Test

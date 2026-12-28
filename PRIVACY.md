@@ -16,24 +16,23 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   active, paused or failed, up to 100 (title, status, a one-line status, last activity) and, for up to 8 active ones whose activity
   changed, the session's latest events (up to 100), from which it keeps only the progress checklist
   and to-do list Claude last wrote, the question and the options (with what each leads to) of Claude's latest decision card, the start of
-  Claude's latest reply and the link it attached, the model's name and, if a rate limit paused the
+  Claude's latest reply, the model's name and, if a rate limit paused the
   session, when that ends; the rest of the events is read but not kept. From the lists it also
   keeps claude.ai's "not read yet" flags and how many decisions in a thread are still open. For the
   threads and sessions it shows (working or waiting) it also reads what each thread delivered (its
-  outputs: links, titles, files), the project's pull request list and claude.ai's GitHub lookup of
-  each pull request they link to; it keeps the links that open on the phone (https), each pull
-  request's number, link, state, CI result and review result. It does that when the app opens or
+  outputs), only to find its pull request, the project's pull request list and claude.ai's GitHub lookup of
+  each pull request they link to; it keeps each pull request's number, link, state, CI result and review result. It does that when the app opens or
   refreshes and about every 15 minutes in the background (every minute while a
   project chat waits for Claude's answer), at most once a minute. The thread list is shown in the
   app, in the widget and in notifications, and the start of Claude's reply in a project
   chat in an alert. The last thread list (titles, status, session ids) and, per project, the time
   and id of the latest messages it saw are saved on this phone, next to the sign-in, never backed
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
-  checklist, to-dos, question and its options, reply start, link, model and pause are saved there too, the same way,
-  and so are the outputs' links and the pull requests. Nothing of it is sent anywhere.
+  checklist, to-dos, question and its options, reply start, model and pause are saved there too, the same way,
+  and so are the pull requests. Nothing of it is sent anywhere.
   The **New issue** button on a project only links to GitHub: it opens github.com (or the GitHub
   app) with that repository's address. Clauder sends nothing to GitHub itself.
-  When you tap **Mark resolved**, Clauder also asks claude.ai to resolve that thread (the thread's
+  When you tap **Check off**, Clauder also asks claude.ai to resolve that thread (the thread's
   id and project id, nothing else), the same as Resolve in the Claude app. When you open a thread or session
   that claude.ai says is unread, it asks claude.ai to mark it read (for a project thread its id, its project id and the
   id of its newest message; for a plain session its id and the id of its newest event; nothing else), the same as opening it in the Claude app. For a session row it
