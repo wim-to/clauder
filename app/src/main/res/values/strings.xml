@@ -230,10 +230,6 @@
     <string name="part_checked">Checked off</string>
     <string name="all_done_title">All checked off</string>
     <string name="all_done_body">Nothing waits on you here.</string>
-    <plurals name="all_done_working">
-        <item quantity="one">Claude is still working on %d thread. You get a notification when it needs you.</item>
-        <item quantity="other">Claude is still working on %d threads. You get a notification when one needs you.</item>
-    </plurals>
     <string name="reopen_failed">Couldn’t put it back. Try again.</string>
     <string name="shortcut_list">Still open</string>
 </resources>

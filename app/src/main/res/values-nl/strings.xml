@@ -217,10 +217,6 @@
     <string name="part_checked">Afgevinkt</string>
     <string name="all_done_title">Alles afgevinkt</string>
     <string name="all_done_body">Hier wacht niets meer op je.</string>
-    <plurals name="all_done_working">
-        <item quantity="one">Claude werkt nog aan %d thread. Je krijgt een melding als die op je wacht.</item>
-        <item quantity="other">Claude werkt nog aan %d threads. Je krijgt een melding als er één op je wacht.</item>
-    </plurals>
     <string name="reopen_failed">Terugzetten is niet gelukt. Probeer het opnieuw.</string>
     <string name="shortcut_list">Nog open</string>
 </resources>

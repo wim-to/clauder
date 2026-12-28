@@ -229,11 +229,6 @@
     <string name="part_checked">Marcados</string>
     <string name="all_done_title">Todo marcado</string>
     <string name="all_done_body">Aquí ya no te espera nada.</string>
-    <plurals name="all_done_working">
-        <item quantity="one">Claude sigue trabajando en %d hilo. Recibirás una notificación si te espera.</item>
-        <item quantity="many">Claude sigue trabajando en %d hilos. Recibirás una notificación si alguno te espera.</item>
-        <item quantity="other">Claude sigue trabajando en %d hilos. Recibirás una notificación si alguno te espera.</item>
-    </plurals>
     <string name="reopen_failed">No se pudo reabrir. Inténtalo de nuevo.</string>
     <string name="shortcut_list">Aún abiertos</string>
 </resources>

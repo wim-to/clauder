@@ -199,7 +199,7 @@ push service.
   all, Claude is working, and Checked off (Resolved and Completed), which is folded until it is tapped
   (`OpenList.Part.folds`) and shows its first few rows, then "Show N more". Empty parts are left out. The title counts what is open
   ("7 open", "Nothing open"): waiting, ready for review, failed and idle threads, not the working
-  ones, as there is nothing to do for those yet. With nothing open the list says so.
+  ones, as there is nothing to do for those yet. "All checked off" shows in the list only when nothing is open and Claude works on nothing.
   `TaskListContent` only shows what it is given and forwards the taps, so the debug build's
   `demo/DemoActivity` can show it with made-up threads (see `docs/testing.md`).
 - **Filters** (`OpenList.groups`): under the title, "All" and one chip per claude.ai project with its

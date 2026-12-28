@@ -83,8 +83,8 @@ object OpenList {
         asked?.takeIf { id -> !read || groups.any { it.id == id } }
 
     sealed interface Row {
-        /** Nothing is open; Claude still works on [working] threads. */
-        data class AllDone(val working: Int) : Row
+        /** Nothing is open and Claude works on nothing, so the list would be blank. */
+        data object AllDone : Row
 
         /** The title of [part] with its count. [open] is false while it is folded. */
         data class Header(val part: Part, val count: Int, val open: Boolean = true) : Row
@@ -101,7 +101,7 @@ object OpenList {
     fun rows(content: Content, unfolded: Set<Part> = emptySet(), whole: Set<Part> = emptySet()): List<Row> = buildList {
         fun threads(part: Part, lists: List<TaskList>) =
             lists.forEachIndexed { index, list -> add(Row.Thread(part, list, index, lists.size)) }
-        if (content.openCount == 0) add(Row.AllDone(content.working.size))
+        if (content.openCount == 0 && content.working.isEmpty()) add(Row.AllDone)
         threads(Part.Open, content.urgent)
         if (content.idle.isNotEmpty()) {
             add(Row.Header(Part.Idle, content.idle.size))
@@ -127,7 +127,7 @@ object OpenList {
 
     /** A stable key per row, for lazy lists. */
     fun key(row: Row): String = when (row) {
-        is Row.AllDone -> "all-done"
+        Row.AllDone -> "all-done"
         is Row.Header -> "header:${row.part}"
         is Row.Thread -> row.list.key
         is Row.More -> "more:${row.part}"

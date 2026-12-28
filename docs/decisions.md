@@ -14,6 +14,8 @@ Newest first. Add an entry for every notable choice: what was decided, why, and 
   It costs more battery than 30 and less than the 4 seconds before; not measured.
 - **The help text in Settings no longer says "every 15 seconds".** That is only the fallback without a
   live connection; normally a change starts a read at once.
+- **"All checked off" no longer shows above threads that still run.** It read as if all was done. It
+  stays only for a list with nothing open and nothing running, which would be blank otherwise.
 - Rejected: a start/stop button for the live following. It already starts and stops by itself.
 
 ## 2026-12-28: Fewer reads while the screen is off

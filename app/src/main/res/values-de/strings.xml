@@ -217,10 +217,6 @@
     <string name="part_checked">Abgehakt</string>
     <string name="all_done_title">Alles abgehakt</string>
     <string name="all_done_body">Hier wartet nichts mehr auf dich.</string>
-    <plurals name="all_done_working">
-        <item quantity="one">Claude arbeitet noch an %d Thread. Du bekommst eine Benachrichtigung, wenn er auf dich wartet.</item>
-        <item quantity="other">Claude arbeitet noch an %d Threads. Du bekommst eine Benachrichtigung, wenn einer auf dich wartet.</item>
-    </plurals>
     <string name="reopen_failed">Zurücksetzen hat nicht geklappt. Versuch es noch einmal.</string>
     <string name="shortcut_list">Noch offen</string>
 </resources>

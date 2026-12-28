@@ -229,11 +229,6 @@
     <string name="part_checked">Spuntati</string>
     <string name="all_done_title">Tutto spuntato</string>
     <string name="all_done_body">Qui non ti aspetta più niente.</string>
-    <plurals name="all_done_working">
-        <item quantity="one">Claude sta ancora lavorando a %d thread. Riceverai una notifica se ti aspetta.</item>
-        <item quantity="many">Claude sta ancora lavorando a %d thread. Riceverai una notifica se uno ti aspetta.</item>
-        <item quantity="other">Claude sta ancora lavorando a %d thread. Riceverai una notifica se uno ti aspetta.</item>
-    </plurals>
     <string name="reopen_failed">Impossibile riaprirlo. Riprova.</string>
     <string name="shortcut_list">Ancora aperti</string>
 </resources>

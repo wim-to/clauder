@@ -229,11 +229,6 @@
     <string name="part_checked">Cochés</string>
     <string name="all_done_title">Tout est coché</string>
     <string name="all_done_body">Plus rien ne vous attend ici.</string>
-    <plurals name="all_done_working">
-        <item quantity="one">Claude travaille encore sur %d fil. Vous recevrez une notification s’il vous attend.</item>
-        <item quantity="many">Claude travaille encore sur %d fils. Vous recevrez une notification si l’un d’eux vous attend.</item>
-        <item quantity="other">Claude travaille encore sur %d fils. Vous recevrez une notification si l’un d’eux vous attend.</item>
-    </plurals>
     <string name="reopen_failed">Impossible de le rouvrir. Réessayez.</string>
     <string name="shortcut_list">Encore ouverts</string>
 </resources>
