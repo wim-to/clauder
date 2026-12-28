@@ -41,28 +41,7 @@ class LiveUpdateTest {
     }
 
     @Test
-    fun `with the summary on, waiting for you is a plain notification that can be swiped away`() {
-        val update = LiveUpdate.from(list(SessionState.Waiting, TaskStatus.Pending).copy(project = "Clauder"), summaryMode = true)!!
-        assertEquals(LiveUpdate.Status.Waiting, update.status)
-        assertFalse(update.ongoing)
-        assertFalse(update.requestPromotion)
-        assertFalse(update.silent)
-        // No progress bar or chip, so it doesn't look like a second Live Update.
-        assertTrue(update.plain)
-        // Not tucked into the shade's bundle of inactive sessions.
-        assertNull(update.bundle)
-    }
-
-    @Test
-    fun `the summary setting leaves working sessions live`() {
-        val update = LiveUpdate.from(list(SessionState.Running, TaskStatus.InProgress), summaryMode = true)!!
-        assertFalse(update.plain)
-        assertTrue(update.ongoing)
-        assertTrue(update.requestPromotion)
-    }
-
-    @Test
-    fun `without the summary, waiting for you keeps its progress bar`() {
+    fun `a session with steps keeps its progress bar while it waits for you`() {
         assertFalse(LiveUpdate.from(list(SessionState.Waiting, TaskStatus.Pending))!!.plain)
     }
 
@@ -124,14 +103,6 @@ class LiveUpdateTest {
     fun `the notification names the session's project`() {
         assertEquals("Clauder", LiveUpdate.from(list(SessionState.Running, TaskStatus.Pending).copy(project = "Clauder"))!!.group)
         assertNull(LiveUpdate.from(list(SessionState.Running, TaskStatus.Pending))!!.group)
-    }
-
-    @Test
-    fun `idle and done sessions are bundled per project, live ones stand alone`() {
-        assertEquals("inactive:Clauder", LiveUpdate.from(list(SessionState.Idle, TaskStatus.Pending).copy(project = "Clauder"))!!.bundle)
-        assertEquals("inactive:", LiveUpdate.from(list(SessionState.Done, TaskStatus.Completed))!!.bundle)
-        assertNull(LiveUpdate.from(list(SessionState.Running, TaskStatus.Pending).copy(project = "Clauder"))!!.bundle)
-        assertNull(LiveUpdate.from(list(SessionState.Waiting, TaskStatus.Pending))!!.bundle)
     }
 
     @Test

@@ -69,7 +69,7 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 
 ## Stored on the phone
 
-Your theme and notification choices are included in Android's own backup (to your Google
+Your theme and other choices in Clauder's settings are included in Android's own backup (to your Google
 account, if you turned that on) and in a transfer to a new phone. The sessions you muted stay on
 this phone only. So does the claude.ai sign-in, encrypted with a key that never leaves this
 phone's Android Keystore; the sign-in page's own cookies are cleared once it is copied. When

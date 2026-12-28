@@ -1,6 +1,6 @@
 package to.wim.clauder.tasks
 
-/** All sessions in one line, for the summary notification and the quick settings tile. */
+/** All sessions in one line, for the quick settings tile. */
 data class Summary(
     val working: Int,
     /** Threads in the Waiting on you section. */
@@ -13,29 +13,7 @@ data class Summary(
 ) {
     val isEmpty: Boolean get() = active.isEmpty()
 
-    /** Done steps over all steps of the active sessions, for the status bar chip. */
-    val done: Int get() = active.sumOf { it.doneCount }
-    val total: Int get() = active.sumOf { it.items.size }
-
-    /**
-     * The active sessions' projects (else repository, else the thread's title) in the bar's order,
-     * each named once with "×n" when it has several sessions, cut short so several fit on one line.
-     */
-    val names: List<String>
-        get() = active.groupBy { it.group ?: it.title }.map { (name, lists) ->
-            if (lists.size > 1) "${shortTitle(name)} ×${lists.size}" else shortTitle(name)
-        }
-
-    private fun shortTitle(title: String): String {
-        val words = title.trim().split(Regex("\\s+"))
-        return if (title.length <= MAX_NAME || words.size <= 1) title.clip(MAX_NAME + 4)
-        else words.fold("") { acc, w -> if (acc.isEmpty()) w else if (acc.length + 1 + w.length <= MAX_NAME) "$acc $w" else acc } + "…"
-    }
-
     companion object {
-        /** Characters per name in the summary line. */
-        const val MAX_NAME = 18
-
         /** [lists] as shown at [nowMillis], leaving out muted sessions. */
         fun from(lists: List<TaskList>, muted: Set<String>, nowMillis: Long): Summary {
             val shown = lists.filter { it.key !in muted && (it.items.isNotEmpty() || it.fromClaudeAi) }
@@ -48,60 +26,13 @@ data class Summary(
     }
 }
 
-/**
- * The summary notification's progress bar: one block per active session, in [Summary.active]'s
- * order (waiting first), coloured by what it is doing, with a dot at how far that session is.
- */
-data class SummaryBar(val blocks: List<Kind>, val points: List<Int>) {
-    enum class Kind { Waiting, Working, Holding }
-
-    val max: Int get() = blocks.size * BLOCK
-
-    companion object {
-        const val BLOCK = 100
-
-        fun from(summary: Summary, nowMillis: Long): SummaryBar {
-            val blocks = summary.active.map { list ->
-                when {
-                    list.state == SessionState.Waiting -> Kind.Waiting
-                    LiveUpdate.holding(list, list.wakeAtMillis(nowMillis)) != null -> Kind.Holding
-                    else -> Kind.Working
-                }
-            }
-            // Kept off the block's edges, so a dot at 0 or at the end still reads as inside it.
-            val points = summary.active.mapIndexed { i, list ->
-                val part = if (list.items.isEmpty()) 0 else list.doneCount * BLOCK / list.items.size
-                i * BLOCK + part.coerceIn(BLOCK / 10, BLOCK - BLOCK / 10)
-            }
-            return SummaryBar(blocks, points)
-        }
-    }
-}
-
-/** The user's notification settings: [summary] is "One notification for all sessions",
- * [waitingAlerts] is "Alert when Claude waits" (off when the Claude app's own notifications do it). */
-data class NotifyPrefs(val summary: Boolean = false, val waitingAlerts: Boolean = true)
-
-/** Which notifications to show: one per session, or one summary plus the sessions that need you. */
+/** Which notifications to show, and how each one looks and sounds. */
 object NotificationPlan {
-    /** True when a change of the notification settings makes alerts due that the person swiped
-     * away: the waiting alerts were turned on, or the summary was left. Any other change leaves
-     * a swiped alert away. */
-    fun restores(before: NotifyPrefs, after: NotifyPrefs): Boolean =
-        (!before.waitingAlerts && after.waitingAlerts) || (before.summary && !after.summary)
-
-    /** True when [list] gets a notification of its own. In summary mode only a session waiting for
-     * you does, so it can alert, and only while those alerts are on; the rest is in the summary. */
-    fun individual(list: TaskList, muted: Set<String>, prefs: NotifyPrefs, nowMillis: Long): Boolean {
-        if (list.key in muted) return false
-        return !prefs.summary || (prefs.waitingAlerts && list.state == SessionState.Waiting)
-    }
-
     /**
      * Whether a session's notification is posted now. A plain alert ([plain]) that is no longer
      * [showing] was swiped away and stays away on a silent redraw, until there is something new to
      * say ([alert]). [restore] puts it back anyway: the app took it away itself (a Resolved that
-     * failed, a mute that was lifted) or the person changed a notification setting.
+     * failed, a mute that was lifted) or notifications were only just allowed.
      */
     fun posts(alert: Boolean, plain: Boolean, showing: Boolean, restore: Boolean): Boolean =
         alert || restore || !plain || showing
@@ -111,15 +42,14 @@ object NotificationPlan {
      * a channel of its own, named with the Claude app's word for it, so its sound, vibration and
      * pop-up can be set apart in the system settings. Needs you and Needs input make a sound, Ready
      * for review shows without one, Working is the silent Live Update. Idle, failed, resolved,
-     * completed and archived threads get no notification of their own (as in the Claude app); should
-     * one ever be posted, it goes on [SUMMARY_CHANNEL].
+     * completed and archived threads get no notification (as in the Claude app); should one ever be
+     * posted, it goes on the silent Working channel.
      */
     fun channelId(status: ThreadStatus): String = when (status) {
         ThreadStatus.NeedsYou -> "needs_you"
         ThreadStatus.NeedsInput -> "needs_input"
         ThreadStatus.ReadyForReview -> "ready_for_review"
-        ThreadStatus.Working -> "working"
-        else -> SUMMARY_CHANNEL
+        else -> "working"
     }
 
     /** The channels that make a sound: only the ones where Claude can't go on without the person. The
@@ -148,9 +78,6 @@ object NotificationPlan {
     /** The statuses with a channel of their own, in the widgets' order. */
     val CHANNEL_STATUSES = listOf(ThreadStatus.NeedsYou, ThreadStatus.NeedsInput, ThreadStatus.ReadyForReview, ThreadStatus.Working)
 
-    /** The channel of the one notification for all sessions, and of the shade's bundles. */
-    const val SUMMARY_CHANNEL = "all_sessions"
-
     /** How a session's notification looks and sounds. */
     enum class Kind {
         /** Claude needs your answer (Needs you, Needs input): a sound, the "waiting on you" colour
@@ -160,7 +87,7 @@ object NotificationPlan {
         /** A result that needs no answer right away (Ready for review): no sound, a quiet grey. */
         Quiet,
 
-        /** Everything else, and every wait while "Alert when Claude waits" is off: silent. */
+        /** Everything else: silent. */
         Progress,
     }
 
@@ -177,9 +104,9 @@ object NotificationPlan {
     fun urgent(status: ThreadStatus?): Boolean = urgency(status) >= 2
 
     /** The kind of a session's notification with [status] (coarse) and [threadStatus] (claude.ai's
-     * own). With the waiting alerts off, every one is silent. */
-    fun kind(status: LiveUpdate.Status, threadStatus: ThreadStatus, prefs: NotifyPrefs): Kind = when {
-        !prefs.waitingAlerts || status != LiveUpdate.Status.Waiting -> Kind.Progress
+     * own). */
+    fun kind(status: LiveUpdate.Status, threadStatus: ThreadStatus): Kind = when {
+        status != LiveUpdate.Status.Waiting -> Kind.Progress
         urgent(threadStatus) -> Kind.Urgent
         else -> Kind.Quiet
     }

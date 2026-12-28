@@ -48,7 +48,7 @@ screen with `uiautomator` (`scripts/emulator_ui.py`, tested in `scripts/tests/`)
   all, putting back, a selection by long press, and the message when nothing is open;
 - the sign-in page opening and closing;
 - the app-icon shortcut to the list, and that an old pinned New note shortcut still just opens the app;
-- Settings: the sections, the "Alert when Claude waits" switch, the "Notification channels" row,
+- Settings: the sections, the "Notification channels" row,
   and the theme choice being stored;
 - dark mode and the largest font size (the list, a filter, details and Settings still work) and Dutch
   as the app's language;

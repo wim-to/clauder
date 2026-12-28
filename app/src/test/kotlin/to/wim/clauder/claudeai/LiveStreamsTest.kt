@@ -73,7 +73,7 @@ class LiveStreamsTest {
         assertEquals(3 * 60_000L, LiveStreams.readEvery(connected = true, screenOn = false))
         assertEquals(60_000L, LiveStreams.readEvery(connected = false, screenOn = false))
         assertEquals(4_000L, LiveStreams.minGap(screenOn = true))
-        assertEquals(30_000L, LiveStreams.minGap(screenOn = false))
+        assertEquals(10_000L, LiveStreams.minGap(screenOn = false))
     }
 
     /** Each path opens (or not) and sends [events] with a small pause, then stays open. */

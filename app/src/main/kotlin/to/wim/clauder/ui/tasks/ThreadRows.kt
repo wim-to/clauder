@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -141,7 +140,7 @@ internal fun ThreadList(
             // Rows below a checked-off one move up, so it is clear which one left.
             Box(if (reduced) Modifier else Modifier.animateItem()) {
                 when (row) {
-                    is OpenList.Row.AllDone -> AllDone(row.working)
+                    OpenList.Row.AllDone -> AllDone()
                     is OpenList.Row.Header -> PartHeader(
                         row,
                         selecting = ctx.selection.active,
@@ -176,9 +175,9 @@ internal fun rememberNow(): Long {
     return now
 }
 
-/** Nothing is open: a big check, and whether Claude still works on something. */
+/** Nothing is open and nothing runs: a big check. */
 @Composable
-private fun AllDone(working: Int) {
+private fun AllDone() {
     Column(
         Modifier.readableWidth().padding(horizontal = 24.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -192,7 +191,7 @@ private fun AllDone(working: Int) {
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         Text(
-            if (working > 0) pluralStringResource(R.plurals.all_done_working, working, working) else stringResource(R.string.all_done_body),
+            stringResource(R.string.all_done_body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

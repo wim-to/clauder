@@ -53,12 +53,6 @@
     <string name="action_resolve">Check off</string>
     <string name="resolve_failed">Couldn’t check it off. Try again.</string>
     <string name="action_unmute">Unmute</string>
-    <string name="waiting_alert">Alert when Claude waits</string>
-    <string name="waiting_alert_setting_summary">Turn off if the Claude app already notifies you</string>
-    <plurals name="notification_inactive">
-        <item quantity="one">%d inactive session</item>
-        <item quantity="other">%d inactive sessions</item>
-    </plurals>
     <string name="shortcuts_removed">This shortcut no longer works. Remove it from your home screen.</string>
     <string name="shortcuts_signed_out">Sign in to claude.ai to use this shortcut again.</string>
     <string name="summary_nothing">Nothing running</string>
@@ -66,9 +60,6 @@
     <string name="holding_ci">Waiting on CI for PR #%d</string>
     <string name="holding_reminder">Back at %s</string>
     <string name="action_open_pr">Open PR #%d</string>
-    <string name="summary_setting">One notification for all sessions</string>
-    <string name="summary_setting_summary">Sessions that need you still get their own notification</string>
-    <string name="tile_setting">Quick Settings tile</string>
     <string name="pr_ci_running">PR #%d · CI running</string>
     <string name="pr_ci_passed">PR #%d · CI passed</string>
     <string name="pr_ci_failed">PR #%d · CI failed</string>
@@ -120,7 +111,7 @@
     <string name="claude_ai_login_title">Sign in to claude.ai</string>
     <string name="claude_ai_login_help">Sign in with the code sent to your email. Google sign-in may not work here.</string>
     <string name="claude_ai_connected">Signed in to claude.ai</string>
-    <string name="claude_ai_sync_note">While a session is working or waiting for you, Clauder follows claude.ai live, every 15 seconds, with a quiet notification. Otherwise it checks about every 15 minutes. It alerts you when Claude replies to you in a project chat.</string>
+    <string name="claude_ai_sync_note">While a session is working, or has waited for you for less than 2 hours, Clauder follows claude.ai live, with a quiet notification. Otherwise it checks about every 15 minutes. It alerts you when Claude replies to you in a project chat.</string>
     <string name="action_test_claude_ai">Test</string>
     <string name="action_sign_out">Sign out</string>
     <string name="sign_out_title">Sign out of claude.ai?</string>
@@ -208,8 +199,6 @@
     <string name="channel_needs_input_description">A Code session needs your input</string>
     <string name="channel_ready_for_review_description">A result waits for your review</string>
     <string name="channel_working_description">Live progress while Claude works</string>
-    <string name="channel_summary">All sessions</string>
-    <string name="channel_summary_description">One notification for all sessions</string>
     <string name="channel_project_chat">Project chat</string>
     <string name="channel_project_chat_description">Claude replied in a project chat</string>
     <string name="action_notification_channels">Notification channels</string>
@@ -241,10 +230,6 @@
     <string name="part_checked">Checked off</string>
     <string name="all_done_title">All checked off</string>
     <string name="all_done_body">Nothing waits on you here.</string>
-    <plurals name="all_done_working">
-        <item quantity="one">Claude is still working on %d thread. You get a notification when it needs you.</item>
-        <item quantity="other">Claude is still working on %d threads. You get a notification when one needs you.</item>
-    </plurals>
     <string name="reopen_failed">Couldn’t put it back. Try again.</string>
     <string name="shortcut_list">Still open</string>
 </resources>

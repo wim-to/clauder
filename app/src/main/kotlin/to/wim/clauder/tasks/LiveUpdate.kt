@@ -48,7 +48,7 @@ data class LiveUpdate(
     /** When finished: what Claude changed since the person last wrote. */
     val receipt: WorkReceipt? = null,
     /** A plain alert without a progress bar or status bar chip, so it can't pass for a Live Update:
-     * a session that waits for you while the summary is the one Live Update. */
+     * a thread without steps that waits for you. */
     val plain: Boolean = false,
 ) {
     enum class Holding { Ci, Run, Reminder, Helpers }
@@ -74,21 +74,14 @@ data class LiveUpdate(
      * [need] shows that instead. */
     val headline: String? get() = summary?.takeIf { status != Status.Waiting || need == null }
 
-    /** Idle and finished sessions are bundled per project in the shade, so the bundle can be
-     * folded away; live ones stay on their own to keep their progress bar. Null: not bundled. */
-    val bundle: String? get() = if (status == Status.Idle || status == Status.Done) BUNDLE_PREFIX + group.orEmpty() else null
-
     companion object {
         const val SEGMENT_LENGTH = 100
         const val DONE_TIMEOUT_MS = 3 * 60 * 1000L
         const val CODE_URL = "https://claude.ai/code"
-        const val BUNDLE_PREFIX = "inactive:"
 
         /** Null when there is nothing to show: no tasks yet, or the session closed with open
-         * tasks (then the notification goes away). With [summaryMode] on, the summary is the one
-         * Live Update, so a session that waits for you is a plain notification: it alerts and can
-         * be swiped away. */
-        fun from(session: TaskList, nowMillis: Long = System.currentTimeMillis(), summaryMode: Boolean = false): LiveUpdate? {
+         * tasks (then the notification goes away). */
+        fun from(session: TaskList, nowMillis: Long = System.currentTimeMillis()): LiveUpdate? {
             val list = session
             val wakeAt = list.wakeAtMillis(nowMillis)
             val items = list.items
@@ -108,8 +101,7 @@ data class LiveUpdate(
             }
             val finished = status == Status.Done
             // An idle session stays in the shade but isn't pinned as ongoing or promoted.
-            val plain = (summaryMode && status == Status.Waiting) || bare
-            val live = !finished && status != Status.Idle && !plain
+            val live = !finished && status != Status.Idle && !bare
             return LiveUpdate(
                 title = list.title,
                 group = list.group,
@@ -136,7 +128,7 @@ data class LiveUpdate(
                 prUrl = list.pr?.url,
                 prNumber = list.pr?.number,
                 silent = finished,
-                plain = plain,
+                plain = bare,
                 doing = list.doing.takeIf { status == Status.Tasks },
                 receipt = list.work.takeIf { finished },
                 error = status == Status.Waiting && list.error != null,

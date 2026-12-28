@@ -67,12 +67,12 @@ class OpenListTest {
     }
 
     @Test
-    fun `with nothing open it says so first, with how many threads still run`() {
+    fun `it says all is checked off only when nothing is open and nothing runs`() {
         assertEquals(
-            listOf(Row.AllDone(1), Row.Header(Part.Working, 1), Row.Thread(Part.Working, working, 0, 1)),
+            listOf(Row.Header(Part.Working, 1), Row.Thread(Part.Working, working, 0, 1)),
             OpenList.rows(OpenList.content(listOf(working))),
         )
-        assertEquals(listOf(Row.AllDone(0)), OpenList.rows(OpenList.content(emptyList())))
+        assertEquals(listOf(Row.AllDone), OpenList.rows(OpenList.content(emptyList())))
         // An idle thread is still open.
         assertTrue(OpenList.rows(OpenList.content(listOf(idle))).none { it is Row.AllDone })
     }

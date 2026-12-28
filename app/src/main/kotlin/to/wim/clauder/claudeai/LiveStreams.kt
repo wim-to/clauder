@@ -32,7 +32,7 @@ object LiveStreams {
      * battery. The first event after a quiet spell still starts a read at once; a question that comes
      * right after another change alerts up to this much later.
      */
-    const val MIN_GAP_SCREEN_OFF_MS = 30_000L
+    const val MIN_GAP_SCREEN_OFF_MS = 10_000L
 
     /** The shortest time between two reads that events start, by whether the screen is on. */
     fun minGap(screenOn: Boolean): Long = if (screenOn) MIN_GAP_MS else MIN_GAP_SCREEN_OFF_MS

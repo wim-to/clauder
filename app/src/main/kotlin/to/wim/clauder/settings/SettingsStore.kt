@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import to.wim.clauder.tasks.MuteList
 
-/** Backed up by Android (see res/xml/data_extraction_rules.xml): theme, notification style and the New issue button. */
+/** Backed up by Android (see res/xml/data_extraction_rules.xml): theme, starting with the phone and the New issue button. */
 private val Context.backedUp: DataStore<Preferences> by preferencesDataStore(
     name = "backed_up_settings",
     // A damaged file would otherwise crash the app at every start: go back to the defaults.
@@ -35,11 +35,11 @@ class SettingsStore(context: Context) {
     private object Keys {
         val theme = stringPreferencesKey("theme")
         val dynamicColor = booleanPreferencesKey("dynamic_color")
-        val summaryNotification = booleanPreferencesKey("summary_notification")
-        val waitingAlerts = booleanPreferencesKey("waiting_alerts")
         val newIssueButton = booleanPreferencesKey("new_issue_button")
         val startWithPhone = booleanPreferencesKey("start_with_phone")
         // Earlier versions kept these; they are only removed now.
+        val summaryNotification = booleanPreferencesKey("summary_notification")
+        val waitingAlerts = booleanPreferencesKey("waiting_alerts")
         val startTab = stringPreferencesKey("start_tab")
         val pinned = stringPreferencesKey("pinned_shortcuts")
         val workerUrl = stringPreferencesKey("worker_url")
@@ -55,8 +55,6 @@ class SettingsStore(context: Context) {
         Settings(
             themeMode = b[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.System,
             dynamicColor = b[Keys.dynamicColor] ?: false,
-            summaryNotification = b[Keys.summaryNotification] ?: false,
-            waitingAlerts = b[Keys.waitingAlerts] ?: true,
             newIssueButton = b[Keys.newIssueButton] ?: true,
             startWithPhone = b[Keys.startWithPhone] ?: false,
         )
@@ -66,8 +64,6 @@ class SettingsStore(context: Context) {
 
     suspend fun setTheme(mode: ThemeMode) = backedUp.edit { it[Keys.theme] = mode.name }
     suspend fun setDynamicColor(on: Boolean) = backedUp.edit { it[Keys.dynamicColor] = on }
-    suspend fun setSummaryNotification(on: Boolean) = backedUp.edit { it[Keys.summaryNotification] = on }
-    suspend fun setWaitingAlerts(on: Boolean) = backedUp.edit { it[Keys.waitingAlerts] = on }
     suspend fun setNewIssueButton(on: Boolean) = backedUp.edit { it[Keys.newIssueButton] = on }
     suspend fun setStartWithPhone(on: Boolean) = backedUp.edit { it[Keys.startWithPhone] = on }
 
@@ -84,6 +80,13 @@ class SettingsStore(context: Context) {
 
     /** Removes the tab earlier versions opened on; there is one screen now. */
     suspend fun forgetStartTab() = backedUp.edit { it.remove(Keys.startTab) }
+
+    /** Removes "One notification for all sessions" and "Alert when Claude waits": the notification
+     * channels do that now. */
+    suspend fun forgetNotificationSettings() = backedUp.edit {
+        it.remove(Keys.summaryNotification)
+        it.remove(Keys.waitingAlerts)
+    }
 
     /** Removes the list of pinned shortcuts that earlier versions kept. */
     suspend fun forgetPinned() = deviceOnly.edit { it.remove(Keys.pinned) }
