@@ -2,6 +2,25 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-28: Pull requests and Library in a floating toolbar, projects to tap on a row
+
+Wim found that the separate results page of a project made no sense any more next to the one list.
+- **The results page is gone.** A floating toolbar at the bottom (Wim's idea) switches between
+  Threads, PRs and Library, for all projects at once or for the chosen one: the project stays chosen
+  while switching. Open pull requests come first. Rejected: both as folded parts under the threads,
+  as built first, because one had to scroll past everything to reach them.
+- **The toolbar stays in view while scrolling,** as it is the only way between the three, and makes
+  room for a selection. It is drawn by the app: Material's own component can fold and offers
+  screen readers a "Collapse" that would do nothing here.
+- **A thread that is still open has its pull request and pages on its own row,** so they open in one
+  tap. A checked-off thread doesn't: its things are under PRs and Library.
+- **The project on a row is a label in its claude.ai colour with its icon, and a tap filters on it.** It
+  stays in Clauder: the filter has the Project button for claude.ai. Rows are a little taller for it.
+- **Found while going over every screen:** the details of a thread that is ready for review said "Answer
+  in Claude" with nothing to answer (now "Open in Claude"); going back from a project lost the place in
+  the list; the first read showed three loading signs at once; and the status widget cut "Waiting on
+  you" off although it fitted.
+
 ## 2026-12-28: One screen with what is still open
 
 Wim's choice, from three directions shown as mockups (a task list, cards per project, a deck to

@@ -202,11 +202,13 @@
     <string name="time_days">%dd</string>
     <string name="show_more">Show %d more</string>
     <string name="section_count">%1$s · %2$d</string>
-    <string name="tab_library">Library</string>
-    <string name="tab_prs">PRs</string>
+    <string name="view_threads">Threads</string>
+    <string name="view_library">Library</string>
+    <string name="view_prs_short">PRs</string>
     <string name="library_empty">Nothing delivered yet</string>
     <string name="library_empty_body">Files, links and artifacts that threads deliver show up here.</string>
     <string name="prs_empty">No pull requests yet</string>
+    <string name="view_prs">Pull requests</string>
     <string name="decision_recommended">Recommended</string>
     <string name="action_answer_in_claude">Answer in Claude</string>
     <string name="widget_nothing">Nothing waits on you</string>
@@ -226,7 +228,7 @@
     <string name="widget_preview_count_review" translatable="false">3</string>
     <string name="issue_new_in">New issue in %1$s</string>
     <string name="new_issue_setting">New issue button on projects</string>
-    <string name="new_issue_setting_summary">Opens an issue in the repository of the project\'s latest pull request</string>
+    <string name="new_issue_setting_summary">Opens an issue in the repository of the project’s latest pull request</string>
     <!-- The one list (28 Dec 2026) -->
     <plurals name="list_open">
         <item quantity="one">%d open</item>
@@ -238,7 +240,11 @@
     <string name="filter_count">%1$s %2$d</string>
     <string name="group_project">Project</string>
     <string name="group_issue">Issue</string>
-    <string name="group_results">Results</string>
+    <string name="filter_on">Show only this project</string>
+    <plurals name="delivered_count">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
     <string name="action_check_all">Check off all</string>
     <string name="check_off">Check off %s</string>
     <string name="put_back">Put back %s</string>

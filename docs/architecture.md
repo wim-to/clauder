@@ -196,17 +196,16 @@ push service.
   waiting statuses update the notification silently. Every other post is silent too
   (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped
   away or after a working spell never sounds by itself.
-- **Screens:** one list (`ui/tasks/TaskListScreen`), a project's results
-  (`ui/projects/ProjectResultsScreen`) and Settings (claude.ai sign-in, notifications, appearance;
+- **Screens:** one list (`ui/tasks/TaskListScreen`) and Settings (claude.ai sign-in, notifications, appearance;
   one page of grouped tiles built from `ui/theme/SettingsKit.kt` and `ui/theme/Tiles.kt`), with the
-  claude.ai sign-in page as a child of Settings. The list and the results follow the Claude app's
+  claude.ai sign-in page as a child of Settings. The list follows the Claude app's
   look (`ui/theme/Sheet.kt`): a large serif title with round icon buttons on `surfaceContainer`, and
   the content on a `surface` sheet with 28dp top corners under it; the title shrinks to one line
   while the list scrolls.
 - **The list** (`tasks/OpenList`, all of it plain Kotlin): what is still open comes first, without
   headers: Waiting on you, Ready for review, Failed, newest first in each. Then Idle with Check off
-  all, Claude is working, and Checked off (Resolved and Completed), folded until it is tapped; it
-  shows its newest five, then "Show N more". Empty parts are left out. The title counts what is open
+  all, Claude is working, and Checked off (Resolved and Completed), which is folded until it is tapped
+  (`OpenList.Part.folds`) and shows its first few rows, then "Show N more". Empty parts are left out. The title counts what is open
   ("7 open", "Nothing open"): waiting, ready for review, failed and idle threads, not the working
   ones, as there is nothing to do for those yet. With nothing open the list says so.
   `TaskListContent` only shows what it is given and forwards the taps, so the debug build's
@@ -214,13 +213,21 @@ push service.
 - **Filters** (`OpenList.groups`): under the title, "All" and one chip per claude.ai project with its
   icon and how many of its threads are open, then one per repository of plain Code sessions. The
   one that changed last comes first; how much is open doesn't move them. Tapping the chosen chip
-  again, "All" or Back clears the filter. The title follows it. With a project chosen, up to three buttons
+  again, "All" or Back clears the filter. The title follows it. A tap on the
+  project's label on a row filters on it too; the whole list keeps its place for when one comes back.
+  With a project chosen, up to two buttons
   sit under the chips: Project opens it on claude.ai (`ProjectChat.url`,
   `https://claude.ai/code/project/<id>`; the Claude app does not open project pages, so it lands in
-  the browser), Issue makes a GitHub issue (see "New issue") and Results opens the page with what
-  its threads delivered (Library: pages, artifacts, files; newest thread first, each once) and their
-  pull requests with checks and review (`tasks/ProjectLibrary`). A tap there opens the item; the
-  arrow at its end opens the thread it came from in the Claude app. Projects come from the last read (`claudeai/ProjectOverview`),
+  the browser), and Issue makes a GitHub issue (see "New issue").
+- **Pull requests and Library** (`tasks/ProjectLibrary`, `ui/tasks/DeliveredRows.kt`): the floating
+  toolbar (`ui/tasks/ViewToolbar.kt`, `OpenList.View`) shows them in place of the threads, for all
+  projects or the chosen one. The choice sits in `ClauderRoot` next to the filter: Back goes to the
+  threads first and then clears the filter, and a shortcut always opens the threads. Library holds the pages, artifacts and files the
+  threads delivered, newest thread first, each once; Pull requests has the open ones first, with checks
+  and review. A tap opens the item; the button at its end opens the thread it came from in the Claude
+  app. A thread that is still open also has them as labels on its own row: its pull request with its
+  checks, and its page or file, or how many there are ("3 results", which unfolds the row).
+- **Project looks:** projects come from the last read (`claudeai/ProjectOverview`),
   with the icon and colour picked for them in claude.ai (the channel's `icon` and `color`, mapped to
   one of Clauder's shapes and tints by `tasks/ProjectLook`: the words of the icon name pick the
   shape, unknown ones get a folder; a colour name or hex code picks the nearest tint).
@@ -232,8 +239,9 @@ push service.
   quiet is grey. The ring is decorative: the row always says the state in words.
   Rows (`ui/tasks/ThreadRows.kt`) start with a ring to tap that checks the thread off (a working
   thread shows its status ring there, a checked-off one a filled check that puts it back), then the
-  serif title with its short time ("now", "4m", "2h", "3d", then the date; `tasks/ShortTime`), the
-  project and status in words (and Muted), and what Claude asks, why it stopped or the step it is on.
+  serif title, the status in words with its short time ("now", "4m", "2h", "3d", then the date;
+  `tasks/ShortTime`) (and Muted), what Claude asks, why it stopped or the step it is on, and labels to
+  tap: the project with its icon on its colour, and what the thread delivered (above).
   Working rows have a soft glow in the primary colour
   drifting across them (`RunningGlow`, `GlowMotion`; still when animations are off). A tap opens the
   thread in the Claude app. The arrow at the end unfolds the details in place
@@ -403,7 +411,7 @@ scripts/                   Release helpers (Python/Java) and the emulator tests
   add a `ViewModel` (`androidx.lifecycle:lifecycle-viewmodel-compose`) that exposes a
   `StateFlow<UiState>` and calls into the plain-Kotlin logic. Record it in `decisions.md`.
 - **Navigation**: one top-level screen, the list (`ui/ClauderRoot.kt`), so no navigation bar.
-  Settings, the claude.ai sign-in and a project's results are child pages with a back arrow (saved
+  Settings and the claude.ai sign-in are child pages with a back arrow (saved
   flags and `BackHandler`); Back on a filtered list clears the filter first. Pages change with
   Material's shared-axis X transition, instantly when animations are off. With more screens, use
   Navigation Compose.

@@ -227,10 +227,22 @@ check_gone folded "Free, and it needs no account."
 check_tap filter "Weather app 3"
 check_text filter-title "3 open"
 check_gone filter-hides "Weekly menu"
-check_text filter-results "Results"
+check_text filter-issue "Issue"
 rotate 1
 rotate 0
 check_text rotation-keeps-filter "3 open"
+# The toolbar shows what the project delivered, and turning the phone keeps it.
+check_tap project-prs "Pull requests"
+check_text project-pr "PR #12"
+check_tap project-library "Library"
+check_text project-page "Screenshots"
+check_gone library-hides-prs "PR #12"
+rotate 1
+rotate 0
+check_text rotation-keeps-library "Screenshots"
+# Back goes to the threads first, then to every project.
+back
+check_text back-to-threads "3 open"
 back
 check_text filter-off "5 open"
 # Everything idle in one go, then the folded part with what was checked off.

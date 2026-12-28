@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,6 +63,7 @@ import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.CiState
 import to.wim.clauder.tasks.OpenList
 import to.wim.clauder.tasks.PrState
+import to.wim.clauder.tasks.ProjectLibrary
 import to.wim.clauder.tasks.ProjectLook
 import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.RowAction
@@ -76,21 +78,26 @@ import to.wim.clauder.ui.theme.tilePosition
 import to.wim.clauder.ui.theme.tintColors
 
 /* The list of the one screen: what is open on tiles, most urgent first, then what is idle, what
- * Claude works on and what was checked off. */
+ * Claude works on, what the threads delivered (DeliveredRows.kt) and what was checked off. */
 
 /** What every row shares: the selection, which row is unfolded, and what a tap or button does. */
 internal class RowContext(
     val selection: RowSelection,
     val muted: Set<String>,
-    /** Whether rows say which project they belong to (not while the list shows only one). */
-    val showProject: Boolean,
+    /** The projects and repositories rows name, by id; empty while the list shows only one. */
+    val groups: Map<String, OpenList.Group>,
     /** The key of the row that shows its details. */
     val unfolded: String?,
     val onUnfold: (TaskList) -> Unit,
+    /** Shows only this project's threads. */
+    val onFilter: (OpenList.Group) -> Unit,
     val onAction: (TaskList, RowAction) -> Unit,
     val onReopen: (TaskList) -> Unit,
     val onMute: (TaskList, Boolean) -> Unit,
-)
+) {
+    /** What the row of [list] names as its project, or null when every row has the same one. */
+    fun groupOf(list: TaskList): OpenList.Group? = OpenList.groupId(list)?.let { groups[it] }
+}
 
 /** The rows of [OpenList] in a lazy list. [top] shows above the first row, such as the buttons of
  * the chosen project. */
@@ -99,8 +106,8 @@ internal fun ThreadList(
     rows: List<OpenList.Row>,
     ctx: RowContext,
     state: LazyListState,
-    onToggleChecked: () -> Unit,
-    onShowAllChecked: () -> Unit,
+    onToggle: (OpenList.Part) -> Unit,
+    onShowAll: (OpenList.Part) -> Unit,
     onCheckAll: (List<TaskList>) -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     top: (@Composable () -> Unit)? = null,
@@ -126,17 +133,20 @@ internal fun ThreadList(
             Box(if (reduced) Modifier else Modifier.animateItem()) {
                 when (row) {
                     is OpenList.Row.AllDone -> AllDone(row.working)
+                    is OpenList.Row.Nothing -> NothingDelivered(row.view)
                     is OpenList.Row.Header -> PartHeader(
                         row,
                         selecting = ctx.selection.active,
-                        onToggle = onToggleChecked,
+                        onToggle = { onToggle(row.part) },
                         onCheckAll = {
                             onCheckAll(rows.filterIsInstance<OpenList.Row.Thread>().filter { it.part == row.part }.map { it.list })
                         },
                     )
                     is OpenList.Row.Thread -> ThreadRow(row, now, ctx, glow)
+                    is OpenList.Row.Pr -> PrRow(row, ctx)
+                    is OpenList.Row.Output -> OutputRow(row, ctx)
                     is OpenList.Row.More -> TextButton(
-                        onClick = onShowAllChecked,
+                        onClick = { onShowAll(row.part) },
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.readableWidth(),
                     ) {
@@ -196,7 +206,7 @@ private fun PartHeader(row: OpenList.Row.Header, selecting: Boolean, onToggle: (
         OpenList.Part.Checked -> stringResource(R.string.part_checked)
         OpenList.Part.Open -> return
     }
-    val folds = row.part == OpenList.Part.Checked
+    val folds = row.part.folds
     val state = stringResource(if (row.open) R.string.section_expanded else R.string.section_collapsed)
     // With large text the button drops under the title instead of squeezing it.
     FlowRow(
@@ -238,8 +248,9 @@ private fun PartHeader(row: OpenList.Row.Header, selecting: Boolean, onToggle: (
 
 /**
  * One thread on its tile. The ring in front checks it off; a tap on the text opens the thread in
- * the Claude app; the arrow at the end unfolds its details in place. Under the serif title come the
- * project, claude.ai's own word for the status and the time, then what Claude asks or reports. A
+ * the Claude app; the arrow at the end unfolds its details in place. Under the serif title come
+ * claude.ai's own word for the status and the time, what Claude asks or reports, then labels to tap:
+ * the project (which shows only that project), the pull request and the pages it delivered. A
  * working thread shows its progress ring, which is no button; a checked-off one can be put back
  * with its ring. A long press starts a selection: then a checkbox takes the ring's place, the
  * arrow steps aside and a tap selects.
@@ -284,7 +295,7 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
                     .heightIn(min = 60.dp)
                     .clip(MaterialTheme.shapes.medium)
                     .rowGestures(list, ctx.selection, onOpen = { ClaudeApp.open(context, openUrl(list)) }, onAction = ctx.onAction)
-                    .padding(start = 6.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                    .padding(start = 6.dp, end = 4.dp, top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
             ) {
                 Text(
@@ -294,7 +305,7 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
                     maxLines = if (unfolded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                metaLine(row, now, ctx.showProject, list.key in ctx.muted)?.let {
+                metaLine(row, now, list.key in ctx.muted)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = if (failed && !selected && !waiting) colors.error else quiet)
                 }
                 aboutLine(row, now)?.let {
@@ -307,6 +318,7 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
+                RowLabels(row, ctx, unfolded)
             }
             if (!selecting) {
                 val label = stringResource(R.string.details_of, list.title)
@@ -386,11 +398,29 @@ internal fun CheckRing(color: Color, modifier: Modifier = Modifier, checked: Boo
 
 private val RING = 28.dp
 
-/** "Clauder · Needs you · 3m": the project, the status where no header already says it, the time,
- * and that the thread is muted. */
+/** The labels under a row: its project and what it delivered. The details of an [unfolded] row list
+ * what it delivered themselves, and checked-off rows stay quiet. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun metaLine(row: OpenList.Row.Thread, now: Long, showProject: Boolean, muted: Boolean): String? = listOfNotNull(
-    row.list.group?.takeIf { showProject },
+private fun RowLabels(row: OpenList.Row.Thread, ctx: RowContext, unfolded: Boolean) {
+    val list = row.list
+    val group = ctx.groupOf(list)
+    val delivers = !unfolded && row.part != OpenList.Part.Checked && (list.pr != null || ProjectLibrary.delivered(list).isNotEmpty())
+    if (group == null && !delivers) {
+        Spacer(Modifier.height(9.dp))
+        return
+    }
+    // The 48dp to tap leave room around the labels, so the row needs no padding under them.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (group != null) ProjectLabel(group, enabled = !ctx.selection.active) { ctx.onFilter(group) }
+        if (delivers) DeliveredLabels(list, enabled = !ctx.selection.active, onUnfold = { ctx.onUnfold(list) })
+    }
+}
+
+/** "Needs you · 3m": the status where no header already says it, the time, and that the thread is
+ * muted. */
+@Composable
+private fun metaLine(row: OpenList.Row.Thread, now: Long, muted: Boolean): String? = listOfNotNull(
     if (row.part == OpenList.Part.Open) stringResource(statusLabelRes(row.list)) else null,
     shortTimeLabel(row.list, now),
     if (muted) stringResource(R.string.session_muted) else null,
@@ -404,7 +434,7 @@ private fun aboutLine(row: OpenList.Row.Thread, now: Long): String? = when (row.
         stepLabel(row.list),
         row.list.current?.subject ?: row.list.summary ?: activityLine(row.list, now),
     ).joinToString(" · ").ifEmpty { null }
-    OpenList.Part.Idle, OpenList.Part.Checked -> null
+    else -> null
 }
 
 /** A small label on a row: an icon, text and its colours. Not a button. */
@@ -432,7 +462,7 @@ internal fun InfoTag(tag: Tag, modifier: Modifier = Modifier) {
         modifier = modifier
             // At least 28dp, and taller when the phone's font size is set larger.
             .heightIn(min = 28.dp)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(MaterialTheme.shapes.small)
             .background(tag.container)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
@@ -440,7 +470,7 @@ internal fun InfoTag(tag: Tag, modifier: Modifier = Modifier) {
             Icon(painterResource(it), contentDescription = null, tint = tag.content, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(4.dp))
         }
-        Text(tag.text, style = MaterialTheme.typography.labelMedium, color = tag.content, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Text(tag.text, style = MaterialTheme.typography.labelMedium, color = tag.content, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
