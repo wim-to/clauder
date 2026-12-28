@@ -64,7 +64,6 @@ class DemoActivity : ComponentActivity() {
                         mute = { key, mute -> muted = if (mute) muted + key else muted - key },
                         refresh = {},
                         openSettings = {},
-                        openResults = {},
                         signIn = {},
                     ),
                 )
@@ -90,13 +89,13 @@ private object Demo {
     private const val HOME = "chan_home"
 
     val projects = listOf(
-        project(APP, "Weather app", "2026-12-28T12:00:00Z", "code"),
-        project(GARDEN, "Garden", "2026-12-28T11:00:00Z", "sun"),
-        project(HOME, "House", "2026-12-28T10:00:00Z", "home"),
+        project(APP, "Weather app", "2026-12-28T12:00:00Z", "code", "orange"),
+        project(GARDEN, "Garden", "2026-12-28T11:00:00Z", "sun", "green"),
+        project(HOME, "House", "2026-12-28T10:00:00Z", "home", "blue"),
     )
 
-    private fun project(id: String, name: String, at: String, icon: String) =
-        ProjectOverview.Project(id, name, waiting = 0, working = 0, open = 0, unread = false, lastActivityAt = at, look = ProjectLook.of(icon, null))
+    private fun project(id: String, name: String, at: String, icon: String, color: String) =
+        ProjectOverview.Project(id, name, waiting = 0, working = 0, open = 0, unread = false, lastActivityAt = at, look = ProjectLook.of(icon, color))
 
     fun threads(now: Long): List<TaskList> {
         fun thread(title: String, project: String, status: ThreadStatus, minutes: Long) = TaskList(

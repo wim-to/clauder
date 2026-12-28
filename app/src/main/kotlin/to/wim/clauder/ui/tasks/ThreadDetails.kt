@@ -40,6 +40,7 @@ import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.TaskNotifier
+import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.tasks.externalHost
 
 /**
@@ -67,7 +68,7 @@ internal fun ThreadDetails(row: OpenList.Row.Thread, now: Long, muted: Boolean, 
         // The buttons wrap when large text leaves no room beside each other.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { ClaudeApp.open(context, openUrl(list)) }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(if (list.state == SessionState.Waiting) R.string.action_answer_in_claude else R.string.session_open))
+                Text(stringResource(if (list.apiStatus.section == ThreadStatus.Section.WaitingOnYou) R.string.action_answer_in_claude else R.string.session_open))
             }
             val plain = ButtonDefaults.textButtonColors(contentColor = content)
             // A working thread has no ring to check off, so it is offered here.

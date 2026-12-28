@@ -1,7 +1,7 @@
 package to.wim.clauder.tasks
 
 /**
- * What a project's threads delivered, for its Library and Pull requests tabs: every page and
+ * What threads delivered, for the Library and Pull requests parts of the list: every page and
  * file the threads attached, and every pull request they work on, each with the thread it came
  * from. Newest thread first; something two threads share shows once, under the newer one.
  */

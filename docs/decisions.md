@@ -2,6 +2,21 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-28: Pull requests and Library in the list, projects to tap on a row
+
+Wim found that the separate results page of a project made no sense any more next to the one list.
+- **The results page is gone.** Pull requests and Library are parts of the list, under what Claude is
+  working on, for all projects at once or for the chosen one. They are folded in the whole list, which
+  is about what is open, and unfolded with a project chosen. Open pull requests come first.
+- **A thread that is still open has its pull request and pages on its own row,** so they open in one
+  tap. A checked-off thread doesn't: its things are in the two parts.
+- **The project on a row is a label in its claude.ai colour with its icon, and a tap filters on it.** It
+  stays in Clauder: the filter has the Project button for claude.ai. Rows are a little taller for it.
+- **Found while going over every screen:** the details of a thread that is ready for review said "Answer
+  in Claude" with nothing to answer (now "Open in Claude"); going back from a project lost the place in
+  the list; the first read showed three loading signs at once; and the status widget cut "Waiting on
+  you" off although it fitted.
+
 ## 2026-12-28: One screen with what is still open
 
 Wim's choice, from three directions shown as mockups (a task list, cards per project, a deck to

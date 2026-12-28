@@ -80,28 +80,75 @@ class OpenListTest {
     @Test
     fun `unfolded, checked-off threads show the newest five and then show more`() {
         val content = OpenList.content((1..8).map { list("d$it", ThreadStatus.Resolved, "2026-12-0${9 - it}T10:00:00Z") }.shuffled())
-        val rows = OpenList.rows(content, checkedOpen = true)
+        val rows = OpenList.rows(content, setOf(Part.Checked))
         assertEquals(listOf("d1", "d2", "d3", "d4", "d5"), OpenList.shownLists(rows).map { it.key })
         assertEquals(Row.Thread(Part.Checked, content.checked[4], 4, 5), rows[rows.size - 2])
-        assertEquals(Row.More(3), rows.last())
-        val every = OpenList.rows(content, checkedOpen = true, allChecked = true)
+        assertEquals(Row.More(Part.Checked, 3), rows.last())
+        val every = OpenList.rows(content, setOf(Part.Checked), whole = setOf(Part.Checked))
         assertEquals(8, OpenList.shownLists(every).size)
         assertTrue(every.none { it is Row.More })
         val five = OpenList.content(content.checked.take(5))
-        assertTrue(OpenList.rows(five, checkedOpen = true).none { it is Row.More })
+        assertTrue(OpenList.rows(five, setOf(Part.Checked)).none { it is Row.More })
+    }
+
+    private val prOpen = list("prOpen", ThreadStatus.Resolved, "2026-12-01T10:00:00Z").copy(pr = pr(1, PrState.Open))
+    private val prMerged = list("prMerged", ThreadStatus.Idle, "2026-12-02T10:00:00Z", projectId = "chan_b").copy(pr = pr(2, PrState.Merged))
+    private val page = list("page", ThreadStatus.Working).copy(outputs = listOf(OutputLink("https://claude.ai/artifact/1", "Page")))
+
+    private fun pr(number: Int, state: PrState) = PullRequest(number, "https://github.com/x/y/pull/$number", state, null)
+
+    @Test
+    fun `pull requests and the library are parts of the list, folded, before what was checked off`() {
+        val content = OpenList.content(listOf(prOpen, prMerged, page))
+        assertEquals(
+            listOf(Part.Idle, Part.Working, Part.PullRequests, Part.Library, Part.Checked),
+            OpenList.rows(content).filterIsInstance<Row.Header>().map { it.part },
+        )
+        assertTrue(OpenList.rows(content).none { it is Row.Pr || it is Row.Output })
+    }
+
+    @Test
+    fun `an open pull request comes before a newer one that is merged`() {
+        val rows = OpenList.rows(OpenList.content(listOf(prOpen, prMerged)), setOf(Part.PullRequests))
+        assertEquals(listOf(1, 2), rows.filterIsInstance<Row.Pr>().map { it.item.pr.number })
+        assertEquals(listOf(0 to 2, 1 to 2), rows.filterIsInstance<Row.Pr>().map { it.index to it.count })
+    }
+
+    @Test
+    fun `a chosen project shows what it delivered at once, three of each and then show more`() {
+        val lists = (1..5).map { n ->
+            list("t$n", ThreadStatus.Resolved).copy(pr = pr(n, PrState.Merged), outputs = listOf(OutputLink("https://claude.ai/artifact/$n", null)))
+        }
+        val first = OpenList.unfoldedAtFirst("chan_a")
+        val rows = OpenList.rows(OpenList.content(lists), first)
+        assertEquals(3, rows.count { it is Row.Pr })
+        assertEquals(3, rows.count { it is Row.Output })
+        assertEquals(listOf(Row.More(Part.PullRequests, 2), Row.More(Part.Library, 2)), rows.filterIsInstance<Row.More>())
+        val more = OpenList.rows(OpenList.content(lists), first, whole = setOf(Part.Library))
+        assertEquals(3 to 5, more.count { it is Row.Pr } to more.count { it is Row.Output })
+        assertTrue(OpenList.unfoldedAtFirst(null).isEmpty())
+    }
+
+    @Test
+    fun `what a thread delivered stays while its Undo shows`() {
+        val content = OpenList.content(emptyList(), delivered = listOf(prMerged))
+        assertEquals(0, content.openCount)
+        assertEquals(listOf(2), content.prs.map { it.pr.number })
     }
 
     @Test
     fun `select all leaves out folded threads`() {
         val content = OpenList.content(all)
         assertTrue("resolved" !in OpenList.shownLists(OpenList.rows(content)).map { it.key })
-        assertTrue("resolved" in OpenList.shownLists(OpenList.rows(content, checkedOpen = true)).map { it.key })
+        assertTrue("resolved" in OpenList.shownLists(OpenList.rows(content, setOf(Part.Checked))).map { it.key })
     }
 
     @Test
     fun `row keys are unique`() {
-        val lists = all + (1..7).map { list("b$it", ThreadStatus.Resolved) }
-        val keys = OpenList.rows(OpenList.content(lists), checkedOpen = true).map(OpenList::key)
+        val lists = all + (1..7).map {
+            list("b$it", ThreadStatus.Resolved).copy(pr = pr(it, PrState.Merged), outputs = listOf(OutputLink("https://claude.ai/artifact/$it", null)))
+        }
+        val keys = OpenList.rows(OpenList.content(lists), Part.entries.toSet()).map(OpenList::key)
         assertEquals(keys.size, keys.toSet().size)
     }
 

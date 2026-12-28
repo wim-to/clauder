@@ -68,6 +68,16 @@ class CountsBarTest {
     }
 
     @Test
+    fun `tiles without words share the room, and with words the most urgent one gets what is left`() {
+        val none = CountsBar.plan(250, counts(2, 1, 3), english)
+        assertEquals(listOf(true, true, true), CountsBar.stretched(none))
+        // Two tiles with words of different lengths: an even share cut "Waiting on you" off.
+        val two = CountsBar.plan(400, counts(2, 1, 2), english)
+        assertEquals(listOf(true, true, false), two.map { it.label })
+        assertEquals(listOf(true, false, false), CountsBar.stretched(two))
+    }
+
+    @Test
     fun `a longer number takes more room`() {
         val one = CountsBar.width(listOf(Pill(Kind.Waiting, 9, false)), english)
         val two = CountsBar.width(listOf(Pill(Kind.Waiting, 10, false)), english)

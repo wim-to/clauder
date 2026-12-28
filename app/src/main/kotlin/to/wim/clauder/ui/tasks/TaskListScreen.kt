@@ -109,7 +109,6 @@ internal class ListActions(
     val mute: suspend (String, Boolean) -> Unit,
     val refresh: () -> Unit,
     val openSettings: () -> Unit,
-    val openResults: () -> Unit,
     val signIn: () -> Unit,
 )
 
@@ -122,7 +121,6 @@ fun TaskListScreen(
     filter: String?,
     onFilter: (String?) -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenResults: () -> Unit,
     onSignIn: () -> Unit,
 ) {
     val remote by ClaudeAiSync.snapshot.collectAsState()
@@ -149,7 +147,6 @@ fun TaskListScreen(
             mute = { key, mute -> app.setMuted(key, mute) },
             refresh = { scope.launch { ClaudeAiRefresh.run(app) } },
             openSettings = onOpenSettings,
-            openResults = onOpenResults,
             signIn = onSignIn,
         ),
     )
@@ -158,8 +155,9 @@ fun TaskListScreen(
 /**
  * Everything that is still open, in one list ([OpenList]): the title counts it down, the chips
  * under it filter on a project, and every row can be checked off with its ring, opened in the
- * Claude app with a tap, or unfolded for its details. A long press starts a selection. While a
- * project is chosen, three buttons lead to its page on claude.ai, a new GitHub issue and its results.
+ * Claude app with a tap, or unfolded for its details. A tap on a row's project filters on it too.
+ * Under the threads come their pull requests, pages and files. A long press starts a selection. While
+ * a project is chosen, two buttons lead to its page on claude.ai and a new GitHub issue.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -181,13 +179,19 @@ internal fun TaskListContent(
     val groups = remember(left, projects) { OpenList.groups(left, projects) }
     val chosen = OpenList.filter(filter, groups, status.read)
     val group = groups.firstOrNull { it.id == chosen }
-    val content = remember(left, chosen) { OpenList.content(OpenList.of(left, chosen)) }
+    val content = remember(left, lists, chosen) { OpenList.content(OpenList.of(left, chosen), OpenList.of(lists, chosen)) }
 
-    var checkedOpen by rememberSaveable(chosen) { mutableStateOf(false) }
-    var allChecked by rememberSaveable(chosen) { mutableStateOf(false) }
+    // Which parts were folded or unfolded, and shown whole, per filter: kept while another one shows.
+    var openByFilter by rememberSaveable { mutableStateOf(emptyMap<String, Set<OpenList.Part>>()) }
+    var wholeByFilter by rememberSaveable { mutableStateOf(emptyMap<String, Set<OpenList.Part>>()) }
+    val openParts = openByFilter[chosen.orEmpty()] ?: OpenList.unfoldedAtFirst(chosen)
+    val wholeParts = wholeByFilter[chosen.orEmpty()].orEmpty()
     var unfolded by rememberSaveable(chosen) { mutableStateOf<String?>(null) }
-    val listState = rememberSaveable(chosen, saver = LazyListState.Saver) { LazyListState() }
-    val rows = remember(content, checkedOpen, allChecked) { OpenList.rows(content, checkedOpen, allChecked) }
+    // The whole list keeps its place while a project is looked at; a project starts at the top.
+    val wholeListState = rememberLazyListState()
+    val projectListState = rememberSaveable(chosen, saver = LazyListState.Saver) { LazyListState() }
+    val listState = if (chosen == null) wholeListState else projectListState
+    val rows = remember(content, openParts, wholeParts) { OpenList.rows(content, openParts, wholeParts) }
     val shown = remember(rows) { OpenList.shownLists(rows) }
     val selection = rememberRowSelection(shown.map { it.key })
 
@@ -221,7 +225,8 @@ internal fun TaskListContent(
             // claude.ai no longer accepts the sign-in and nothing is kept to show.
             status.needsSignIn && !hasList -> SignInAgainState(actions.signIn)
             else -> RefreshBox(
-                isRefreshing = status.refreshing,
+                // The placeholders already say that claude.ai is being read.
+                isRefreshing = status.refreshing && hasList,
                 onRefresh = actions.refresh,
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -231,16 +236,19 @@ internal fun TaskListContent(
                         RowContext(
                             selection = selection,
                             muted = muted,
-                            showProject = chosen == null,
+                            groups = if (chosen == null) groups.associateBy { it.id } else emptyMap(),
                             unfolded = unfolded,
                             onUnfold = { unfolded = if (unfolded == it.key) null else it.key },
+                            onFilter = { onFilter(it.id) },
                             onAction = rowActions.onAction,
                             onReopen = rowActions.onReopen,
                             onMute = { list, mute -> scope.launch { actions.mute(list.key, mute) } },
                         ),
                         state = listState,
-                        onToggleChecked = { checkedOpen = !checkedOpen },
-                        onShowAllChecked = { allChecked = true },
+                        onToggle = { part ->
+                            openByFilter = openByFilter + (chosen.orEmpty() to if (part in openParts) openParts - part else openParts + part)
+                        },
+                        onShowAll = { part -> wholeByFilter = wholeByFilter + (chosen.orEmpty() to wholeParts + part) },
                         onCheckAll = { rowActions.onBulk(it, RowAction.Resolve) },
                         contentPadding = padding,
                         top = if (status.needsSignIn || group != null) {
@@ -248,7 +256,7 @@ internal fun TaskListContent(
                                 Column {
                                     // What is listed is what was last read: say why, above the rows.
                                     if (status.needsSignIn) SignInAgainNotice(actions.signIn)
-                                    if (group != null) GroupButtons(group, OpenList.of(lists, group.id), newIssueButton, actions.openResults)
+                                    if (group != null) GroupButtons(group, OpenList.of(lists, group.id), newIssueButton)
                                 }
                             }
                         } else {
@@ -276,52 +284,59 @@ private fun listTitle(open: Int?): String = when (open) {
     else -> pluralStringResource(R.plurals.list_open, open, open)
 }
 
-/** "All 7", then every project with its icon and how many threads are open in it. A tap on the
- * chosen one shows everything again. */
+/** "All 7", then every project with its icon in its colour and how many threads are open in it. A tap
+ * on the chosen one shows everything again. */
 @Composable
 private fun FilterChips(groups: List<OpenList.Group>, content: Int, chosen: String?, onFilter: (String?) -> Unit) {
     // A project opened from a shortcut can be off the screen: start with its chip in view.
-    val start = remember { groups.indexOfFirst { it.id == chosen }.takeIf { it >= 1 }?.plus(1) ?: 0 }
+    val at = groups.indexOfFirst { it.id == chosen } + 1
+    val state = rememberLazyListState(remember { if (at >= 2) at else 0 })
+    // One chosen on a row can be too: bring its chip into view, also when it is only half in it.
+    LaunchedEffect(at) {
+        val layout = state.layoutInfo
+        val whole = layout.visibleItemsInfo.any {
+            it.index == at && it.offset >= layout.viewportStartOffset && it.offset + it.size <= layout.viewportEndOffset
+        }
+        if (!whole && layout.visibleItemsInfo.isNotEmpty()) state.animateScrollToItem(at)
+    }
     LazyRow(
-        state = rememberLazyListState(start),
+        state = state,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 16.dp),
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).selectableGroup(),
     ) {
-        item(key = "all") { GroupChip(stringResource(R.string.filter_all), content, null, chosen == null) { onFilter(null) } }
+        item(key = "all") { GroupChip(stringResource(R.string.filter_all), content, chosen == null) { onFilter(null) } }
         items(groups, key = { it.id }) { group ->
             val selected = group.id == chosen
-            GroupChip(group.name, group.open, group.look?.let { glyphIcon(it.glyph) } ?: R.drawable.ic_project_code, selected) {
-                onFilter(if (selected) null else group.id)
-            }
+            GroupChip(group.name, group.open, selected, icon = { GroupBadge(group, 22.dp) }) { onFilter(if (selected) null else group.id) }
         }
     }
 }
 
 @Composable
-private fun GroupChip(name: String, open: Int, @DrawableRes icon: Int?, selected: Boolean, onClick: () -> Unit) {
+private fun GroupChip(name: String, open: Int, selected: Boolean, icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(if (open > 0) stringResource(R.string.filter_count, name, open) else name, maxLines = 1) },
-        leadingIcon = icon?.let { { Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } },
+        leadingIcon = icon,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = colors.surface,
             selectedContainerColor = colors.onPrimaryContainer,
             selectedLabelColor = colors.primaryContainer,
-            selectedLeadingIconColor = colors.primaryContainer,
         ),
     )
 }
 
-/** What a chosen project offers: its page on claude.ai, a new issue in the repository of its
- * newest pull request (unless turned off in Settings), and what its threads delivered. */
+/** What a chosen project offers: its page on claude.ai, and a new issue in the repository of its
+ * newest pull request (unless turned off in Settings). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GroupButtons(group: OpenList.Group, lists: List<TaskList>, newIssueButton: Boolean, onOpenResults: () -> Unit) {
+private fun GroupButtons(group: OpenList.Group, lists: List<TaskList>, newIssueButton: Boolean) {
     val context = LocalContext.current
     val repo = remember(lists) { GitHubIssues.repos(lists).firstOrNull() }?.takeIf { newIssueButton }
+    if (group.projectId == null && repo == null) return
     // Side by side, and under each other once large text leaves no room.
     FlowRow(
         Modifier.readableWidth().padding(bottom = 12.dp),
@@ -338,18 +353,17 @@ private fun GroupButtons(group: OpenList.Group, lists: List<TaskList>, newIssueB
                 ClaudeApp.openAny(context, repo.newIssueUrl)
             }
         }
-        GroupButton(R.drawable.ic_output, stringResource(R.string.group_results), null, onOpenResults)
     }
 }
 
 /** A short label on a tonal button; screen readers hear [description], which says it in full. */
 @Composable
-private fun RowScope.GroupButton(@DrawableRes icon: Int, label: String, description: String?, onClick: () -> Unit) {
+private fun RowScope.GroupButton(@DrawableRes icon: Int, label: String, description: String, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
         contentPadding = PaddingValues(horizontal = 12.dp),
-        modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { if (description != null) contentDescription = description },
+        modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = description },
     ) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
         Spacer(Modifier.width(6.dp))

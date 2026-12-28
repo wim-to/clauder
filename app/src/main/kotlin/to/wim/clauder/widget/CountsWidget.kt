@@ -99,11 +99,10 @@ class CountsWidget : GlanceAppWidget() {
                             mapOf(CountsBar.Kind.Waiting to waiting, CountsBar.Kind.Working to working, CountsBar.Kind.Review to review),
                             CountsBar.Kind.entries.associateWith { context.getString(look(it).label).length },
                         )
-                        // Tiles with words share the room that is left; without any, all tiles do.
-                        val noWords = pills.none { it.label }
+                        val stretched = CountsBar.stretched(pills)
                         pills.forEachIndexed { i, pill ->
                             if (i > 0) Spacer(GlanceModifier.width(WidgetTiles.Gap))
-                            CountTile(context, pill, stretch = pill.label || noWords, openSessions)
+                            CountTile(context, pill, stretch = stretched[i], openSessions)
                         }
                     }
                 }

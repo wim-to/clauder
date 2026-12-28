@@ -25,21 +25,19 @@ import to.wim.clauder.claudeai.ClaudeAiRefresh
 import to.wim.clauder.settings.Settings
 import to.wim.clauder.shortcuts.AppLaunch
 import to.wim.clauder.ui.claudeai.ClaudeAiLoginScreen
-import to.wim.clauder.ui.projects.ProjectResultsScreen
 import to.wim.clauder.ui.settings.SettingsScreen
 import to.wim.clauder.ui.tasks.TaskListScreen
 import to.wim.clauder.ui.theme.rememberReducedMotion
 
 /**
  * The app is one screen: the list of everything still open ([TaskListScreen]), with a filter per
- * project. Settings, a project's results and the claude.ai sign-in page are child pages; Back on a
+ * project. Settings and the claude.ai sign-in page are child pages; Back on a
  * filtered list shows everything again. Pages change with Material's shared-axis X transition.
  * [launch] is what a shortcut or widget button asked for; [onLaunchHandled] clears it once it is open.
  */
 @Composable
 fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLaunch? = null, onLaunchHandled: () -> Unit = {}) {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
-    var showResults by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showClaudeAiLogin by rememberSaveable { mutableStateOf(false) }
 
@@ -61,7 +59,6 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
     LaunchedEffect(launch) {
         val asked = launch ?: return@LaunchedEffect
         showSettings = false
-        showResults = false
         filter = when (asked) {
             AppLaunch.Sessions -> null
             is AppLaunch.Project -> asked.projectId
@@ -71,17 +68,13 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
     // How deep the shown page is, so the transition knows whether it goes forward or back.
     val depth = when {
         showClaudeAiLogin -> 2
-        showSettings || showResults -> 1
+        showSettings -> 1
         else -> 0
     }
-    BackHandler(enabled = depth == 1) {
-        showSettings = false
-        showResults = false
-    }
+    BackHandler(enabled = depth == 1) { showSettings = false }
     val page = when {
         showClaudeAiLogin -> "login"
         showSettings -> "settings"
-        showResults -> "results"
         else -> "list"
     }
     val pages = rememberSaveableStateHolder()
@@ -110,7 +103,6 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                 onBack = { showSettings = false },
                 onConnectClaudeAi = { showClaudeAiLogin = true },
             )
-            "results" -> ProjectResultsScreen(app, filter.orEmpty(), onBack = { showResults = false })
             // Keeps its place and what is unfolded while a child page shows.
             else -> pages.SaveableStateProvider("list") {
                 // Before the list's own Back, which ends a selection first.
@@ -122,7 +114,6 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                     filter = filter,
                     onFilter = { filter = it },
                     onOpenSettings = { showSettings = true },
-                    onOpenResults = { showResults = true },
                     onSignIn = { showClaudeAiLogin = true },
                 )
             }

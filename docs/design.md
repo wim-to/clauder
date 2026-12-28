@@ -38,10 +38,16 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
 - **One screen** (2026-12-28): everything still open in one list, most urgent first, so there is no
   navigation bar. The large serif title is the count itself and goes down while you check off ("7
   open", "Nothing open"). Projects are filter chips under it with their claude.ai icon, colour and
-  count; a chosen project gets tonal buttons (Project, Issue, Results). Settings, sign-in and a
-  project's results are child pages. The look follows the Claude app: round icon buttons on
+  count; a chosen project gets tonal buttons (Project, Issue). Pull requests and Library are parts
+  of the same list, never a page of their own. Settings and sign-in are child pages. The look follows the Claude app: round icon buttons on
   `surfaceContainer`, the content on a `surface` sheet with 28dp top corners.
-- **Rows:** three places to tap, each at least 48dp: the ring at the start checks off, the row opens
+- **Labels on a row:** the project, the pull request and the pages a thread delivered are small
+  filled labels under its text, 32dp to see and 48dp to tap. The project has its own claude.ai colour
+  and icon (`ui/theme/ProjectColors.kt`); a repository is grey, and a project without a colour gets the
+  app's secondary pair. A pull request's colour follows its checks, which are always in words too. These
+  are the only place where more than the app's own colours show, so a project is recognised at a glance.
+  A label in the Pull requests part that is no button has no icon.
+- **Rows:** besides the labels, three places to tap, each at least 48dp: the ring at the start checks off, the row opens
   the thread in the Claude app, the arrow at the end unfolds the details in place. The open ring
   only marks "to do"; the state is always in words next to it. Idle and Checked off are quieter
   than what waits for you, Working rows keep their slow glow, and Checked off is folded at the end.
@@ -53,7 +59,8 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   system's widget corners), with the ring, a bold serif title (a widget has no semi-bold) and the
   lines under it on every tile; a bold serif header with a round refresh button; and a
   slim 4×1 status widget: one group of tiles side by side with ring and count for Waiting on you
-  (on the accent's container, it needs you), Working and Ready for review. Everything that can be tapped is at least 48dp. Unlike the app, the widgets take their
+  (on the accent's container, it needs you), Working and Ready for review. When there are words, the
+  first tile gets the room that is left, so "Waiting on you" is not cut off. Everything that can be tapped is at least 48dp. Unlike the app, the widgets take their
   colours from the wallpaper, like the owner's other widgets: background `system_accent2_50`
   (dark `system_accent2_800`), tiles `system_accent2_100` (dark `_700`), text `system_neutral1_900`
   (dark `_100`), secondary text `system_neutral2_700` (dark `_200`), accent for the Waiting on you

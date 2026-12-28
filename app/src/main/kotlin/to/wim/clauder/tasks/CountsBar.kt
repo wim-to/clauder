@@ -49,6 +49,15 @@ object CountsBar {
         return shown
     }
 
+    /**
+     * Which of [pills] take the room that is left. Without words all of them, evenly. With words only
+     * the first: an even share would cut the longest words off, although all of them fit together.
+     */
+    fun stretched(pills: List<Pill>): List<Boolean> {
+        val words = pills.any { it.label }
+        return pills.indices.map { !words || it == 0 }
+    }
+
     /** The estimated width of [pills] next to each other. */
     fun width(pills: List<Pill>, labelLengths: Map<Kind, Int>): Int =
         pills.sumOf { pill ->

@@ -227,10 +227,14 @@ check_gone folded "Free, and it needs no account."
 check_tap filter "Weather app 3"
 check_text filter-title "3 open"
 check_gone filter-hides "Weekly menu"
-check_text filter-results "Results"
+check_text filter-issue "Issue"
 rotate 1
 rotate 0
 check_text rotation-keeps-filter "3 open"
+# What the project delivered is in the list itself, unfolded.
+scroll_down
+check_text project-prs "Pull requests · 1"
+check_text project-library "Library · 1"
 back
 check_text filter-off "5 open"
 # Everything idle in one go, then the folded part with what was checked off.

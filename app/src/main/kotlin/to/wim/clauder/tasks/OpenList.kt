@@ -4,7 +4,8 @@ import to.wim.clauder.claudeai.ProjectOverview
 
 /**
  * What the one screen shows: everything that is still open, most urgent first, then what Claude is
- * working on and what was checked off. Open is a thread that waits for the person, is ready for
+ * working on, the pull requests and the pages and files the threads delivered, and what was
+ * checked off. Open is a thread that waits for the person, is ready for
  * review, failed or went idle: the ones to check off or open. A working thread is not counted, as
  * there is nothing to do for it yet. Archived threads are left out.
  */
@@ -12,8 +13,13 @@ object OpenList {
     /** How many checked-off threads show before "Show N more". */
     const val CHECKED_PREVIEW = 5
 
-    /** The parts of the list, top to bottom. */
-    enum class Part { Open, Idle, Working, Checked }
+    /** How many pull requests, and how many pages and files, show before "Show N more". */
+    const val DELIVERED_PREVIEW = 3
+
+    /** The parts of the list, top to bottom. The last three fold. */
+    enum class Part(val folds: Boolean = false) {
+        Open, Idle, Working, PullRequests(folds = true), Library(folds = true), Checked(folds = true),
+    }
 
     /** Something to filter on: a claude.ai project, or the repository of plain Code sessions. */
     data class Group(
@@ -33,6 +39,10 @@ object OpenList {
         val idle: List<TaskList>,
         val working: List<TaskList>,
         val checked: List<TaskList>,
+        /** Open pull requests first, then the merged and closed ones, newest thread first in each. */
+        val prs: List<ProjectLibrary.Pr> = emptyList(),
+        /** The pages and files the threads delivered, newest thread first. */
+        val outputs: List<ProjectLibrary.Output> = emptyList(),
     ) {
         val openCount: Int get() = urgent.size + idle.size
     }
@@ -44,7 +54,9 @@ object OpenList {
     fun of(lists: List<TaskList>, filter: String?): List<TaskList> =
         if (filter == null) lists else lists.filter { groupId(it) == filter }
 
-    fun content(lists: List<TaskList>): Content {
+    /** [lists] in their parts. Pull requests, pages and files come from [delivered], which also holds
+     * a thread whose Undo still shows, so that nothing it delivered comes and goes with it. */
+    fun content(lists: List<TaskList>, delivered: List<TaskList> = lists): Content {
         val layout = SessionsLayout.layout(lists)
         return Content(
             urgent = layout.of(ThreadStatus.Section.WaitingOnYou) +
@@ -53,12 +65,14 @@ object OpenList {
             idle = layout.of(ThreadStatus.Section.Idle),
             working = layout.of(ThreadStatus.Section.Working),
             checked = layout.of(ThreadStatus.Section.Resolved),
+            prs = ProjectLibrary.pullRequests(delivered).sortedBy { it.pr.state != PrState.Open },
+            outputs = ProjectLibrary.outputs(delivered),
         )
     }
 
     /**
      * The filters: every project claude.ai lists, also one with nothing open, as its page and
-     * results are reached through its filter, then the repositories of plain sessions. The one that
+     * what it delivered are reached through its filter, then the repositories of plain sessions. The one that
      * changed last comes first. How much is open doesn't move them, so a filter stays in its place
      * while its threads are checked off.
      */
@@ -85,19 +99,30 @@ object OpenList {
         /** Nothing is open; Claude still works on [working] threads. */
         data class AllDone(val working: Int) : Row
 
-        /** The title of [part] with its count. Only Checked folds ([open]). */
+        /** The title of [part] with its count. [open] is false while it is folded. */
         data class Header(val part: Part, val count: Int, val open: Boolean = true) : Row
 
         /** Thread [index] of the [count] that make one group of tiles. */
         data class Thread(val part: Part, val list: TaskList, val index: Int, val count: Int) : Row
 
-        /** "Show N more" under the newest checked-off threads. */
-        data class More(val hidden: Int) : Row
+        /** Pull request [index] of the [count] that show. */
+        data class Pr(val item: ProjectLibrary.Pr, val index: Int, val count: Int) : Row
+
+        /** Page or file [index] of the [count] that show. */
+        data class Output(val item: ProjectLibrary.Output, val index: Int, val count: Int) : Row
+
+        /** "Show N more" under the first rows of [part]. */
+        data class More(val part: Part, val hidden: Int) : Row
     }
 
-    /** The rows of [content]. The checked-off threads show only while [checkedOpen], the newest
-     * [CHECKED_PREVIEW] of them unless [allChecked]. */
-    fun rows(content: Content, checkedOpen: Boolean = false, allChecked: Boolean = false): List<Row> = buildList {
+    /** Which parts are unfolded before anything is tapped: with a project chosen, what it delivered
+     * is part of what one came for; the whole list keeps to what is open. */
+    fun unfoldedAtFirst(filter: String?): Set<Part> =
+        if (filter == null) emptySet() else setOf(Part.PullRequests, Part.Library)
+
+    /** The rows of [content]. A part that folds shows its rows only while it is in [unfolded], and
+     * only the first few of them unless it is in [whole]. */
+    fun rows(content: Content, unfolded: Set<Part> = emptySet(), whole: Set<Part> = emptySet()): List<Row> = buildList {
         fun threads(part: Part, lists: List<TaskList>) =
             lists.forEachIndexed { index, list -> add(Row.Thread(part, list, index, lists.size)) }
         if (content.openCount == 0) add(Row.AllDone(content.working.size))
@@ -110,14 +135,21 @@ object OpenList {
             add(Row.Header(Part.Working, content.working.size))
             threads(Part.Working, content.working)
         }
-        if (content.checked.isNotEmpty()) {
-            add(Row.Header(Part.Checked, content.checked.size, checkedOpen))
-            if (checkedOpen) {
-                val shown = if (allChecked) content.checked else content.checked.take(CHECKED_PREVIEW)
-                threads(Part.Checked, shown)
-                if (shown.size < content.checked.size) add(Row.More(content.checked.size - shown.size))
-            }
+        fun <T> folding(part: Part, all: List<T>, preview: Int, show: (List<T>) -> Unit) {
+            if (all.isEmpty()) return
+            add(Row.Header(part, all.size, part in unfolded))
+            if (part !in unfolded) return
+            val shown = if (part in whole) all else all.take(preview)
+            show(shown)
+            if (shown.size < all.size) add(Row.More(part, all.size - shown.size))
         }
+        folding(Part.PullRequests, content.prs, DELIVERED_PREVIEW) { prs ->
+            prs.forEachIndexed { index, pr -> add(Row.Pr(pr, index, prs.size)) }
+        }
+        folding(Part.Library, content.outputs, DELIVERED_PREVIEW) { outputs ->
+            outputs.forEachIndexed { index, output -> add(Row.Output(output, index, outputs.size)) }
+        }
+        folding(Part.Checked, content.checked, CHECKED_PREVIEW) { threads(Part.Checked, it) }
     }
 
     /** The threads [rows] show, in order: what Select all picks. */
@@ -128,7 +160,9 @@ object OpenList {
         is Row.AllDone -> "all-done"
         is Row.Header -> "header:${row.part}"
         is Row.Thread -> row.list.key
-        is Row.More -> "more"
+        is Row.Pr -> "pr:${row.item.pr.url}"
+        is Row.Output -> "output:${row.item.link.url}"
+        is Row.More -> "more:${row.part}"
     }
 
     private const val REPO_PREFIX = "repo:"
