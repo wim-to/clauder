@@ -19,7 +19,7 @@
     <string name="settings_title">Einstellungen</string>
     <string name="section_notifications">Benachrichtigungen</string>
     <string name="notifications_off">Benachrichtigungen sind aus</string>
-    <string name="notifications_off_body">Ohne sie kann Clauder den Fortschritt einer Sitzung nicht zeigen.</string>
+    <string name="notifications_off_body">Ohne sie kann Clauder dir nicht sagen, wann Claude dich braucht.</string>
     <string name="action_allow">Erlauben</string>
     <string name="live_updates_off">Live-Updates sind aus</string>
     <string name="live_updates_off_body">Der Fortschritt erscheint dann als normale Benachrichtigung, nicht oben auf dem Bildschirm.</string>
@@ -197,16 +197,9 @@
     <string name="new_issue_setting">Schaltfläche „Neues Issue“ bei Projekten</string>
     <string name="new_issue_setting_summary">Öffnet ein Issue im Repository des letzten Pull Requests des Projekts</string>
     <!-- The one list (28 Dec 2026) -->
-    <plurals name="list_open">
-        <item quantity="one">Noch %d offen</item>
-        <item quantity="other">Noch %d offen</item>
-    </plurals>
-    <string name="list_nothing_open">Nichts offen</string>
     <string name="filter_all">Alle</string>
-    <!-- A filter: a project's name and how many of its threads are open. -->
-    <string name="filter_count">%1$s %2$d</string>
-    <string name="group_project">Projekt</string>
-    <string name="group_issue">Issue</string>
+    <string name="group_project">Projekt öffnen</string>
+    <string name="group_issue">Neues Issue</string>
     <string name="filter_on">Nur dieses Projekt zeigen</string>
     <string name="action_check_all">Alle abhaken</string>
     <string name="check_off">%s abhaken</string>

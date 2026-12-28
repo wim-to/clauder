@@ -2,6 +2,25 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-28: The title is the app's name; a number shows once
+
+Wim didn't like the title counting what is open ("7 open"), as the filters already do, and asked for a
+review of the whole app with the visual UX and Material 3 skills.
+- **The title is "Clauder" on one line,** instead of a large title that shrinks. Without a count a large
+  title is only empty space: a phone now shows about one thread more, and starting a selection no
+  longer makes the list jump. The filters write the count as the parts do ("All · 7", like "Idle · 2").
+- **The Sessions widget lost its line of counts** for the same reason: each section has its count.
+- **A working thread without known steps shows a turning ring.** It was a whole ring, the same as the
+  one that checks a thread off, but it did nothing.
+- **"Project" and "Issue" became "Open project" and "New issue",** at their own width instead of across
+  the screen: they are not what the page is about.
+- **Labels on coloured rows have an outline;** an orange project almost vanished on a waiting row.
+- **Text and labels on a row run on under the arrow,** and the list uses the 16dp margin of the title,
+  filters and Settings (it had 12dp). The loading placeholders have the shape of the list.
+- **The large refresh sign only shows after a pull.** A read that starts by itself showed it over the
+  first row on top of the spinner in the button.
+- Kept: the dark chosen filter, the order of the parts and the strong colour of waiting rows.
+
 ## 2026-12-28: Three notification settings gone, 10 seconds with the screen off
 
 - **"One notification for all sessions", "Alert when Claude waits" and the "Quick Settings tile" row are

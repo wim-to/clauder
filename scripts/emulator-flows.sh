@@ -198,18 +198,18 @@ check_text portrait "Sign in to claude.ai"
 FLOW=list
 rec_start list
 open_demo
-check_text counts "6 open" 20
+check_text counts "All · 6" 20
 check_text question "Which map should the forecast screen use?"
-check_text filter-counts "Weather app 3"
+check_text filter-counts "Weather app · 3"
 # Ring: the row goes, the count drops, and Undo brings it back.
 # Undo shows for 10 s and every look at the screen takes a few, so nothing is checked in between.
 tap "Check off Pick a map provider"
 check_tap undo "Undo"
-check_text back-again "6 open"
+check_text back-again "All · 6"
 # Without Undo it stays checked off.
 check_tap check-off-seeds "Check off Order the seeds"
 check_gone undo-over "Undo" 25
-check_text stays-off "5 open"
+check_text stays-off "All · 5"
 # The arrow unfolds the details in place.
 check_tap unfold "Details of Pick a map provider"
 check_text options "Free, and it needs no account."
@@ -221,19 +221,18 @@ check_text details-check-off "Check off"
 rotate 1
 check_text landscape-keeps-details "The open map"
 rotate 0
-check_text portrait-keeps-count "5 open"
+check_text portrait-keeps-count "All · 5"
 check_tap fold "Details of Pick a map provider"
 check_gone folded "Free, and it needs no account."
 # A filter shows one project, with its buttons; Back shows everything again.
-check_tap filter "Weather app 3"
-check_text filter-title "3 open"
+check_tap filter "Weather app · 3"
 check_gone filter-hides "Weekly menu"
-check_text filter-issue "Issue"
+check_text filter-issue "New issue"
 rotate 1
 rotate 0
-check_text rotation-keeps-filter "3 open"
+check_gone rotation-keeps-filter "Weekly menu"
 back
-check_text filter-off "5 open"
+check_text filter-off "All · 5"
 # Everything idle in one go, then the folded part with what was checked off.
 scroll_down
 check_tap check-idle "Check off all"
@@ -252,7 +251,7 @@ adb shell input swipe $at $at 900
 sleep 1.5
 check_text selecting "1 selected"
 back
-check_text selection-over "6 open"
+check_text selection-over "All · 6"
 rec_stop list
 
 # ------------------------------------------------------------------ nothing open
@@ -262,7 +261,6 @@ adb shell input swipe $at $at 900
 sleep 1.5
 check_tap select-all "Select all"
 check_tap check-all "Check off"
-check_text title "Nothing open"
 check_text message "All checked off"
 
 # ------------------------------------------------------------------ the sign-in page
@@ -320,7 +318,7 @@ check_text opens "Sign in to claude.ai" 20
 check_tap settings "Settings"
 check_text settings "Notifications" 10
 open_demo
-check_text list "6 open" 20
+check_text list "All · 6" 20
 check_tap unfold "Details of Pick a map provider"
 adb shell cmd uimode night no
 sleep 2
@@ -336,10 +334,10 @@ check_tap settings "Settings"
 check_text settings "full access to your claude.ai account" 10
 check_tap back-settings "Back"
 open_demo
-check_text list "6 open" 20
+check_text list "All · 6" 20
 check_tap unfold "Details of Pick a map provider"
-check_tap filter "Weather app 3"
-check_text filter "Results"
+check_tap filter "Weather app · 3"
+check_text filter "Open project"
 adb shell settings put system font_scale 1.0
 
 # ------------------------------------------------------------------ Dutch
@@ -351,7 +349,7 @@ check_text opens "Meld je aan bij claude.ai" 20
 check_tap settings "Instellingen"
 check_text settings "Meldingen" 10
 open_demo
-check_text list "Nog 6 open" 20
+check_text list "Alles · 6" 20
 check_tap check-off "Pick a map provider afvinken"
 check_text undo "Ongedaan maken"
 adb shell cmd locale set-app-locales "$PKG" --locales ""

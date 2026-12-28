@@ -43,7 +43,7 @@ and runs `scripts/emulator-flows.sh`, which taps through the app with `adb` and 
 screen with `uiautomator` (`scripts/emulator_ui.py`, tested in `scripts/tests/`). It checks:
 
 - the app opens and asks to sign in, with the explanation and the warning, also after the phone turned;
-- the list with made-up threads: checking off with and without Undo, the count in the title, the
+- the list with made-up threads: checking off with and without Undo, the count on the filters, the
   details that unfold and stay open when the phone turns, Mute, a project filter and Back, Check off
   all, putting back, a selection by long press, and the message when nothing is open;
 - the sign-in page opening and closing;

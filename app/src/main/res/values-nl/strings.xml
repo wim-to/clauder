@@ -19,7 +19,7 @@
     <string name="settings_title">Instellingen</string>
     <string name="section_notifications">Meldingen</string>
     <string name="notifications_off">Meldingen staan uit</string>
-    <string name="notifications_off_body">Zonder meldingen kan Clauder de voortgang van een sessie niet tonen.</string>
+    <string name="notifications_off_body">Zonder meldingen kan Clauder niet laten weten dat Claude je nodig heeft.</string>
     <string name="action_allow">Toestaan</string>
     <string name="live_updates_off">Live-updates staan uit</string>
     <string name="live_updates_off_body">De voortgang verschijnt dan als gewone melding, niet bovenaan het scherm.</string>
@@ -197,16 +197,9 @@
     <string name="new_issue_setting">Knop Nieuwe issue bij projecten</string>
     <string name="new_issue_setting_summary">Opent een issue in de repository van de laatste pull request van het project</string>
     <!-- The one list (28 Dec 2026) -->
-    <plurals name="list_open">
-        <item quantity="one">Nog %d open</item>
-        <item quantity="other">Nog %d open</item>
-    </plurals>
-    <string name="list_nothing_open">Niets open</string>
     <string name="filter_all">Alles</string>
-    <!-- A filter: a project's name and how many of its threads are open. -->
-    <string name="filter_count">%1$s %2$d</string>
-    <string name="group_project">Project</string>
-    <string name="group_issue">Issue</string>
+    <string name="group_project">Project openen</string>
+    <string name="group_issue">Nieuwe issue</string>
     <string name="filter_on">Toon alleen dit project</string>
     <string name="action_check_all">Alles afvinken</string>
     <string name="check_off">%s afvinken</string>

@@ -36,20 +36,24 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   that it is done. It always sits beside the state in words. It matches the segmented Live Update
   notification.
 - **One screen** (2026-12-28): everything still open in one list, most urgent first, so there is no
-  navigation bar. The large serif title is the count itself and goes down while you check off ("7
-  open", "Nothing open"). Projects are filter chips under it with their claude.ai icon, colour and
-  count; a chosen project gets tonal buttons (Project, Issue). There is no view of pull requests or of what threads
+  navigation bar. The bar is one line with the app's name; the list starts right under the filters. A
+  number shows in one place only: what is open is counted on the filter chips ("All · 7", "Garden · 2"),
+  never in the title too. Projects are filter chips with their claude.ai icon, colour and
+  count; a chosen project gets tonal buttons at their own width (Open project, New issue). There is no view of pull requests or of what threads
   delivered: the GitHub and Claude apps have those. Settings and sign-in are child pages. The look follows the Claude app: round icon buttons on
   `surfaceContainer`, the content on a `surface` sheet with 28dp top corners.
 - **Labels on a row:** the project and the pull request are small
   filled labels under its text, 32dp to see and 48dp to tap. The project has its own claude.ai colour
   and icon (`ui/theme/ProjectColors.kt`); a repository is grey, and a project without a colour gets the
-  app's secondary pair. A pull request's colour follows its checks, which are always in words too. These
+  app's secondary pair. On a coloured row (waiting, selected) a label has a thin outline in its text colour,
+  as its own colour can be close to the row's. A pull request's colour follows its checks, which are always in words too. These
   are the only place where more than the app's own colours show, so a project is recognised at a glance.
   
 - **Rows:** besides the labels, three places to tap, each at least 48dp: the ring at the start checks off, the row opens
   the thread in the Claude app, the arrow at the end unfolds the details in place. The open ring
-  only marks "to do"; the state is always in words next to it. Idle and Checked off are quieter
+  only marks "to do", so a working thread never shows a whole ring: it has its steps, or a turning ring
+  when they aren't known. The arrow lies over the corner, so the text and labels under the title have the
+  full width. The state is always in words next to it. Idle and Checked off are quieter
   than what waits for you, Working rows keep their slow glow, and Checked off is folded at the end.
   Checking off always has Undo, and a checked-off thread can be put back. The details end with the
   same actions for every open thread: Open (or Answer) in Claude, Check off, Mute. A decision card in the
@@ -58,7 +62,8 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   grouped look: Waiting on you, Working and Ready for review, each a label over a group of tiles
   (20dp outer corners, 4dp between tiles, 2dp gaps, 8dp from the widget's edge, which has the
   system's widget corners), with the ring, a bold serif title (a widget has no semi-bold) and the
-  lines under it on every tile; a bold serif header with a round refresh button; and a
+  lines under it on every tile; a bold serif header with a round refresh button and no counts, as every
+  section has its own; and a
   slim 4×1 status widget: one group of tiles side by side with ring and count for Waiting on you
   (on the accent's container, it needs you), Working and Ready for review. When there are words, the
   first tile gets the room that is left, so "Waiting on you" is not cut off. Everything that can be tapped is at least 48dp. Unlike the app, the widgets take their
