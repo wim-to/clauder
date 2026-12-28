@@ -19,7 +19,7 @@
     <string name="settings_title">Impostazioni</string>
     <string name="section_notifications">Notifiche</string>
     <string name="notifications_off">Le notifiche sono disattivate</string>
-    <string name="notifications_off_body">Senza notifiche, Clauder non può mostrare l’avanzamento di una sessione.</string>
+    <string name="notifications_off_body">Senza notifiche, Clauder non può dirti quando Claude ha bisogno di te.</string>
     <string name="action_allow">Consenti</string>
     <string name="live_updates_off">Gli aggiornamenti in tempo reale sono disattivati</string>
     <string name="live_updates_off_body">L’avanzamento compare allora come notifica normale, non in cima allo schermo.</string>
@@ -208,17 +208,9 @@
     <string name="new_issue_setting">Pulsante Nuova issue nei progetti</string>
     <string name="new_issue_setting_summary">Apre una issue nel repository dell’ultima pull request del progetto</string>
     <!-- The one list (28 Dec 2026) -->
-    <plurals name="list_open">
-        <item quantity="one">%d aperto</item>
-        <item quantity="many">%d aperti</item>
-        <item quantity="other">%d aperti</item>
-    </plurals>
-    <string name="list_nothing_open">Niente di aperto</string>
     <string name="filter_all">Tutto</string>
-    <!-- A filter: a project's name and how many of its threads are open. -->
-    <string name="filter_count">%1$s %2$d</string>
-    <string name="group_project">Progetto</string>
-    <string name="group_issue">Issue</string>
+    <string name="group_project">Apri progetto</string>
+    <string name="group_issue">Nuova issue</string>
     <string name="filter_on">Mostra solo questo progetto</string>
     <string name="action_check_all">Spunta tutto</string>
     <string name="check_off">Spunta %s</string>

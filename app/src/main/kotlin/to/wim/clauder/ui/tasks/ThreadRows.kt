@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -50,10 +51,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -127,8 +130,8 @@ internal fun ThreadList(
         state = state,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
+            start = TileDefaults.Margin,
+            end = TileDefaults.Margin,
             top = 16.dp,
             bottom = 16.dp + contentPadding.calculateBottomPadding(),
         ),
@@ -186,7 +189,7 @@ private fun AllDone() {
         CheckRing(MaterialTheme.colorScheme.primary, Modifier.size(88.dp), checked = true, filled = false)
         Text(
             stringResource(R.string.all_done_title),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
@@ -293,51 +296,57 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
     ) {
         Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.Top) {
             RowMark(row, selecting, selected, waiting, failed, ctx)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 60.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .rowGestures(list, ctx.selection, RowActions.buttons(list, list.key in ctx.muted), onOpen = { ClaudeApp.open(context, openUrl(list)) }, onAction = ctx.onAction)
-                    .padding(start = 6.dp, end = 4.dp, top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-            ) {
-                Text(
-                    list.title,
-                    style = rowTitleStyle,
-                    color = content,
-                    maxLines = if (unfolded) Int.MAX_VALUE else 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                metaLine(row, now, list.key in ctx.muted)?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = if (failed && !selected && !waiting) colors.error else quiet)
-                }
-                aboutLine(row, now)?.let {
+            // The arrow lies over the corner: only the title and the line under it make room for it, also
+            // while selecting, so nothing wraps differently then. The rest has the full width.
+            Box(Modifier.weight(1f)) {
+                val besideArrow = Modifier.padding(end = 40.dp)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 60.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .rowGestures(list, ctx.selection, RowActions.buttons(list, list.key in ctx.muted), onOpen = { ClaudeApp.open(context, openUrl(list)) }, onAction = ctx.onAction)
+                        .padding(start = 6.dp, end = 12.dp, top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                ) {
                     Text(
-                        it,
-                        style = MaterialTheme.typography.bodyMedium,
+                        list.title,
+                        style = rowTitleStyle,
                         color = content,
                         maxLines = if (unfolded) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = besideArrow,
                     )
+                    metaLine(row, now, list.key in ctx.muted)?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = if (failed && !selected && !waiting) colors.error else quiet, modifier = besideArrow)
+                    }
+                    aboutLine(row, now)?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = content,
+                            maxLines = if (unfolded) Int.MAX_VALUE else 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                    RowLabels(list, ctx, tinted = selected || waiting)
                 }
-                RowLabels(list, ctx)
-            }
-            if (!selecting) {
-                val label = stringResource(R.string.details_of, list.title)
-                val state = stringResource(if (unfolded) R.string.section_expanded else R.string.section_collapsed)
-                IconButton(
-                    onClick = { ctx.onUnfold(list) },
-                    shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.padding(top = 6.dp).semantics { stateDescription = state },
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_expand_more),
-                        contentDescription = label,
-                        tint = quiet,
-                        modifier = Modifier.size(22.dp).rotate(if (unfolded) 180f else 0f),
-                    )
+                if (!selecting) {
+                    val label = stringResource(R.string.details_of, list.title)
+                    val state = stringResource(if (unfolded) R.string.section_expanded else R.string.section_collapsed)
+                    IconButton(
+                        onClick = { ctx.onUnfold(list) },
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp).semantics { stateDescription = state },
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_expand_more),
+                            contentDescription = label,
+                            tint = quiet,
+                            modifier = Modifier.size(22.dp).rotate(if (unfolded) 180f else 0f),
+                        )
+                    }
                 }
             }
         }
@@ -354,6 +363,7 @@ private fun RowMark(row: OpenList.Row.Thread, selecting: Boolean, selected: Bool
     Box(Modifier.padding(top = 6.dp).size(48.dp), contentAlignment = Alignment.Center) {
         when {
             selecting -> SelectionMark(selected)
+            row.part == OpenList.Part.Working && list.items.isEmpty() -> WorkingSpinner()
             row.part == OpenList.Part.Working -> StatusRingGlyph(list, RING)
             row.part == OpenList.Part.Checked -> if (RowActions.applies(list, RowAction.Reopen, muted = false)) {
                 val label = stringResource(R.string.put_back, list.title)
@@ -374,6 +384,18 @@ private fun RowMark(row: OpenList.Row.Thread, selecting: Boolean, selected: Bool
                 }
             }
         }
+    }
+}
+
+/** A working thread whose steps aren't known. A whole ring would look like the one that checks off. */
+@Composable
+private fun WorkingSpinner() {
+    val modifier = Modifier.size(RING).clearAndSetSemantics {}
+    val track = MaterialTheme.colorScheme.outlineVariant
+    if (rememberReducedMotion()) {
+        CircularProgressIndicator(progress = { 0.25f }, modifier = modifier, strokeWidth = 3.dp, trackColor = track)
+    } else {
+        CircularProgressIndicator(modifier = modifier, strokeWidth = 3.dp, trackColor = track)
     }
 }
 
@@ -405,7 +427,7 @@ private val RING = 28.dp
 /** The labels under a row: its project and its pull request, also while it is unfolded or checked off. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RowLabels(list: TaskList, ctx: RowContext) {
+private fun RowLabels(list: TaskList, ctx: RowContext, tinted: Boolean) {
     val group = ctx.groupOf(list)
     val pr = list.pr
     if (group == null && pr == null) {
@@ -414,8 +436,8 @@ private fun RowLabels(list: TaskList, ctx: RowContext) {
     }
     // The 48dp to tap leave room around the labels, so the row needs no padding under them.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (group != null) ProjectLabel(group, enabled = !ctx.selection.active) { ctx.onFilter(group) }
-        if (pr != null) PrLabel(pr, enabled = !ctx.selection.active)
+        if (group != null) ProjectLabel(group, enabled = !ctx.selection.active, outlined = tinted) { ctx.onFilter(group) }
+        if (pr != null) PrLabel(pr, enabled = !ctx.selection.active, outlined = tinted)
     }
 }
 

@@ -1,7 +1,6 @@
 package to.wim.clauder.ui.claudeai
 
-import to.wim.clauder.ui.theme.IconTooltip
-import androidx.compose.material3.IconButtonDefaults
+import to.wim.clauder.ui.theme.BackButton
 import android.graphics.Bitmap
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -13,13 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -74,13 +70,7 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.claude_ai_login_title)) },
-                navigationIcon = {
-                    IconTooltip(stringResource(R.string.action_back)) {
-                        IconButton(onClick = onDone, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
-                        }
-                    }
-                },
+                navigationIcon = { BackButton(label = stringResource(R.string.action_back), onClick = onDone) },
             )
         },
     ) { padding ->

@@ -36,6 +36,7 @@ import androidx.glance.layout.RowScope
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.text.FontFamily
 import androidx.glance.text.FontWeight
@@ -53,8 +54,6 @@ import to.wim.clauder.tasks.SessionsLayout
 import to.wim.clauder.tasks.StatusRing
 import to.wim.clauder.tasks.TaskStatus
 import to.wim.clauder.tasks.SessionBoard
-import to.wim.clauder.tasks.Summary
-import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.ui.tasks.statusLabelRes
 
@@ -73,10 +72,9 @@ class TasksWidget : GlanceAppWidget() {
             val remote by app.claudeAiLogin.snapshot.collectAsState(firstRemote)
             val sessions = RemoteThreads.rows(remote)
             val connected by app.claudeAiLogin.isConnected.collectAsState(firstClaudeAi)
-            val now = System.currentTimeMillis()
-            val (finished, active) = SessionBoard.sort(sessions).partition { SessionBoard.isInactive(it) }
+            val active = SessionBoard.sort(sessions).filterNot { SessionBoard.isInactive(it) }
             val refreshing by ClaudeAiRefresh.running.collectAsState()
-            GlanceTheme { Content(connected, active, finished, muted, refreshing) }
+            GlanceTheme { Content(connected, active, muted, refreshing) }
         }
     }
 
@@ -89,7 +87,6 @@ class TasksWidget : GlanceAppWidget() {
     private fun Content(
         connected: Boolean,
         active: List<TaskList>,
-        finished: List<TaskList>,
         muted: Set<String>,
         refreshing: Boolean,
     ) {
@@ -103,24 +100,22 @@ class TasksWidget : GlanceAppWidget() {
                 .cornerRadius(android.R.dimen.system_app_widget_background_radius)
                 .padding(WidgetTiles.Padding),
         ) {
-            // Header: the title in the serif face with what Claude is doing overall under it, and
+            // Header: the title in the serif face (the sections under it have the counts) and
             // a refresh button that reads claude.ai now, round like the app's.
             Row(GlanceModifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(
-                    GlanceModifier.defaultWeight().padding(start = WidgetTiles.Inset, end = 8.dp).clickable(actionStartActivity<MainActivity>()),
+                Box(
+                    GlanceModifier
+                        .defaultWeight()
+                        .height(WidgetTiles.Touch)
+                        .padding(start = WidgetTiles.Inset, end = 8.dp)
+                        .clickable(actionStartActivity<MainActivity>()),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
                     Text(
                         context.getString(R.string.widget_tasks_title),
                         style = TextStyle(color = WidgetPalette.text, fontSize = 22.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
                         maxLines = 1,
                     )
-                    if (connected) {
-                        Text(
-                            TaskNotifier.summaryText(context, Summary.from(active + finished, muted, now)),
-                            style = TextStyle(color = WidgetPalette.secondaryText, fontSize = 12.sp),
-                            maxLines = 1,
-                        )
-                    }
                 }
                 if (connected) {
                     if (refreshing) {

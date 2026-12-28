@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +55,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -87,6 +85,7 @@ import to.wim.clauder.ui.theme.SheetScaffold
 import to.wim.clauder.ui.theme.TileDefaults
 import to.wim.clauder.ui.theme.readableWidth
 import to.wim.clauder.ui.theme.rememberReducedMotion
+import to.wim.clauder.ui.theme.tilePosition
 
 /** What the list shows besides its rows: whether Clauder is signed in, and how the last read went. */
 internal data class ListStatus(
@@ -153,8 +152,8 @@ fun TaskListScreen(
 }
 
 /**
- * Everything that is still open, in one list ([OpenList]): the title counts it down, the chips
- * under it filter on a project, and every row can be checked off with its ring, opened in the
+ * Everything that is still open, in one list ([OpenList]): the chips above it count what is
+ * open and filter on a project, and every row can be checked off with its ring, opened in the
  * Claude app with a tap, or unfolded for its details. A tap on a row's project filters on it too.
  * A long press starts a selection. While a project is chosen, two buttons lead to its page on
  * claude.ai and a new GitHub issue.
@@ -200,9 +199,13 @@ internal fun TaskListContent(
         unfolded?.takeIf { marksRead }?.let { actions.markRead(it) }
     }
 
+    // The pull's own sign only shows for a pull: a read that starts by itself already shows in the button.
+    var pulled by remember { mutableStateOf(false) }
+    LaunchedEffect(status.refreshing) { if (!status.refreshing) pulled = false }
+
     val hasList = status.connected && (lists.isNotEmpty() || projects.isNotEmpty())
     SheetScaffold(
-        title = { Text(listTitle(content.openCount.takeIf { hasList }), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { Text(stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = if (selection.active) {
             { SelectionTopBar(shown, selection, muted, rowActions.onBulk) }
@@ -224,9 +227,11 @@ internal fun TaskListContent(
             // claude.ai no longer accepts the sign-in and nothing is kept to show.
             status.needsSignIn && !hasList -> SignInAgainState(actions.signIn)
             else -> RefreshBox(
-                // The placeholders already say that claude.ai is being read.
-                isRefreshing = status.refreshing && hasList,
-                onRefresh = actions.refresh,
+                isRefreshing = status.refreshing && hasList && pulled,
+                onRefresh = {
+                    pulled = true
+                    actions.refresh()
+                },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 when (if (hasList) null else ReadState.of(status.read, status.firstReadDone, status.refreshing)) {
@@ -273,15 +278,7 @@ internal fun TaskListContent(
     }
 }
 
-/** "7 open", counting down to "Nothing open"; the app's name while there is no list ([open] null). */
-@Composable
-private fun listTitle(open: Int?): String = when (open) {
-    null -> stringResource(R.string.app_name)
-    0 -> stringResource(R.string.list_nothing_open)
-    else -> pluralStringResource(R.plurals.list_open, open, open)
-}
-
-/** "All 7", then every project with its icon in its colour and how many threads are open in it. A tap
+/** "All · 7", then every project with its icon in its colour and how many threads are open in it. A tap
  * on the chosen one shows everything again. */
 @Composable
 private fun FilterChips(groups: List<OpenList.Group>, open: Int, chosen: String?, onFilter: (String?) -> Unit) {
@@ -316,7 +313,7 @@ private fun GroupChip(name: String, open: Int, selected: Boolean, icon: (@Compos
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(if (open > 0) stringResource(R.string.filter_count, name, open) else name, maxLines = 1) },
+        label = { Text(if (open > 0) stringResource(R.string.section_count, name, open) else name, maxLines = 1) },
         leadingIcon = icon,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = colors.surface,
@@ -334,9 +331,9 @@ private fun GroupButtons(group: OpenList.Group, lists: List<TaskList>, newIssueB
     val context = LocalContext.current
     val repo = remember(lists) { GitHubIssues.repos(lists).firstOrNull() }?.takeIf { newIssueButton }
     if (group.projectId == null && repo == null) return
-    // Side by side, and under each other once large text leaves no room.
+    // Side by side at their own width, and under each other once large text leaves no room.
     FlowRow(
-        Modifier.readableWidth().padding(bottom = 12.dp),
+        Modifier.readableWidth().fillMaxWidth().padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -355,16 +352,16 @@ private fun GroupButtons(group: OpenList.Group, lists: List<TaskList>, newIssueB
 
 /** A short label on a tonal button; screen readers hear [description], which says it in full. */
 @Composable
-private fun RowScope.GroupButton(@DrawableRes icon: Int, label: String, description: String, onClick: () -> Unit) {
+private fun GroupButton(@DrawableRes icon: Int, label: String, description: String, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = description },
+        contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+        modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = description },
     ) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-        Spacer(Modifier.width(6.dp))
-        Text(label, maxLines = 1, softWrap = false)
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(label)
     }
 }
 
@@ -456,7 +453,7 @@ internal fun RefreshButton(refreshing: Boolean, onRefresh: () -> Unit) {
     }
 }
 
-/** Placeholders shaped like session cards while claude.ai is read for the first time. Screen
+/** Placeholders shaped like the rows of the list while claude.ai is read for the first time. Screen
  * readers hear one "Loading…". With animations off they stay still. */
 @Composable
 internal fun SessionsLoading(rows: Int = 3) {
@@ -465,16 +462,16 @@ internal fun SessionsLoading(rows: Int = 3) {
     Column(
         Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(TileDefaults.Margin)
             .clearAndSetSemantics { contentDescription = label },
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        repeat(rows) {
+        repeat(rows) { index ->
             Column(
                 Modifier
                     .readableWidth()
-                    .clip(TileDefaults.GroupShape)
+                    .clip(TileDefaults.shape(tilePosition(index, rows)))
                     .background(TileDefaults.color)
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

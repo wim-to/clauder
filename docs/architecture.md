@@ -191,26 +191,25 @@ push service.
 - **Screens:** one list (`ui/tasks/TaskListScreen`) and Settings (claude.ai sign-in, notifications, appearance;
   one page of grouped tiles built from `ui/theme/SettingsKit.kt` and `ui/theme/Tiles.kt`), with the
   claude.ai sign-in page as a child of Settings. The list follows the Claude app's
-  look (`ui/theme/Sheet.kt`): a large serif title with round icon buttons on `surfaceContainer`, and
-  the content on a `surface` sheet with 28dp top corners under it; the title shrinks to one line
-  while the list scrolls.
+  look (`ui/theme/Sheet.kt`): a one-line bar with the app's name and round icon buttons on `surfaceContainer`, and
+  the content on a `surface` sheet with 28dp top corners under it.
 - **The list** (`tasks/OpenList`, all of it plain Kotlin): what is still open comes first, without
   headers: Waiting on you, Ready for review, Failed, newest first in each. Then Idle with Check off
   all, Claude is working, and Checked off (Resolved and Completed), which is folded until it is tapped
-  (`OpenList.Part.folds`) and shows its first few rows, then "Show N more". Empty parts are left out. The title counts what is open
-  ("7 open", "Nothing open"): waiting, ready for review, failed and idle threads, not the working
+  (`OpenList.Part.folds`) and shows its first few rows, then "Show N more". Empty parts are left out. What is open is counted on the filters
+  ("All · 7"): waiting, ready for review, failed and idle threads, not the working
   ones, as there is nothing to do for those yet. "All checked off" shows in the list only when nothing is open and Claude works on nothing.
   `TaskListContent` only shows what it is given and forwards the taps, so the debug build's
   `demo/DemoActivity` can show it with made-up threads (see `docs/testing.md`).
 - **Filters** (`OpenList.groups`): under the title, "All" and one chip per claude.ai project with its
   icon and how many of its threads are open, then one per repository of plain Code sessions. The
   one that changed last comes first; how much is open doesn't move them. Tapping the chosen chip
-  again, "All" or Back clears the filter. The title follows it. A tap on the
+  again, "All" or Back clears the filter. A tap on the
   project's label on a row filters on it too; the whole list keeps its place for when one comes back.
   With a project chosen, up to two buttons
-  sit under the chips: Project opens it on claude.ai (`ProjectChat.url`,
+  sit under the chips: Open project opens it on claude.ai (`ProjectChat.url`,
   `https://claude.ai/code/project/<id>`; the Claude app does not open project pages, so it lands in
-  the browser), and Issue makes a GitHub issue (see "New issue").
+  the browser), and New issue makes a GitHub issue (see "New issue").
 - **Project looks:** projects come from the last read (`claudeai/ProjectOverview`),
   with the icon and colour picked for them in claude.ai (the channel's `icon` and `color`, mapped to
   one of Clauder's shapes and tints by `tasks/ProjectLook`: the words of the icon name pick the

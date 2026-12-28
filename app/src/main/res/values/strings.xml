@@ -22,7 +22,7 @@
     <string name="settings_title">Settings</string>
     <string name="section_notifications">Notifications</string>
     <string name="notifications_off">Notifications are off</string>
-    <string name="notifications_off_body">Without them, Clauder can’t show a session’s progress.</string>
+    <string name="notifications_off_body">Without them, Clauder can’t tell you when Claude needs you.</string>
     <string name="action_allow">Allow</string>
     <string name="live_updates_off">Live updates are off</string>
     <string name="live_updates_off_body">Progress then shows as an ordinary notification, not at the top of the screen.</string>
@@ -210,16 +210,9 @@
     <string name="new_issue_setting">New issue button on projects</string>
     <string name="new_issue_setting_summary">Opens an issue in the repository of the project’s latest pull request</string>
     <!-- The one list (28 Dec 2026) -->
-    <plurals name="list_open">
-        <item quantity="one">%d open</item>
-        <item quantity="other">%d open</item>
-    </plurals>
-    <string name="list_nothing_open">Nothing open</string>
     <string name="filter_all">All</string>
-    <!-- A filter: a project's name and how many of its threads are open. -->
-    <string name="filter_count">%1$s %2$d</string>
-    <string name="group_project">Project</string>
-    <string name="group_issue">Issue</string>
+    <string name="group_project">Open project</string>
+    <string name="group_issue">New issue</string>
     <string name="filter_on">Show only this project</string>
     <string name="action_check_all">Check off all</string>
     <string name="check_off">Check off %s</string>

@@ -1,5 +1,6 @@
 package to.wim.clauder.ui.tasks
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -42,31 +43,33 @@ internal fun GroupBadge(group: OpenList.Group, size: Dp) = ProjectBadge(group.lo
 
 /** The project of a row in its own colour, with its icon. A tap shows only that project. */
 @Composable
-internal fun ProjectLabel(group: OpenList.Group, enabled: Boolean, onClick: () -> Unit) {
+internal fun ProjectLabel(group: OpenList.Group, enabled: Boolean, outlined: Boolean, onClick: () -> Unit) {
     val look = group.look ?: repositoryLook
     val colors = tintColors(look.tint)
-    RowLabel(glyphIcon(look.glyph), group.name, colors.container, colors.content, enabled, stringResource(R.string.filter_on), onClick = onClick)
+    RowLabel(glyphIcon(look.glyph), group.name, colors.container, colors.content, enabled, outlined, stringResource(R.string.filter_on), onClick = onClick)
 }
 
 /** The pull request of a thread, with its checks and review. A tap opens it. */
 @Composable
-internal fun PrLabel(pr: PullRequest, enabled: Boolean) {
+internal fun PrLabel(pr: PullRequest, enabled: Boolean, outlined: Boolean) {
     val context = LocalContext.current
     val tag = prTag(pr)
     // Its words say whether the checks passed, so they wrap with large text instead of being cut off.
-    RowLabel(R.drawable.ic_pull_request, tag.text, tag.container, tag.content, enabled, null, maxLines = 2) { ClaudeApp.openAny(context, pr.url) }
+    RowLabel(R.drawable.ic_pull_request, tag.text, tag.container, tag.content, enabled, outlined, null, maxLines = 2) { ClaudeApp.openAny(context, pr.url) }
 }
 
-/** A small label that is a button: 32dp to see and 48dp to tap. [clickLabel] tells screen readers what
+/** A small label that is a button: 32dp to see and 48dp to tap. On a coloured row it is [outlined], as
+ * its own colour can be close to the row's. [clickLabel] tells screen readers what
  * a tap does when the text alone doesn't. */
 @Composable
-private fun RowLabel(icon: Int, text: String, container: Color, content: Color, enabled: Boolean, clickLabel: String?, maxLines: Int = 1, onClick: () -> Unit) {
+private fun RowLabel(icon: Int, text: String, container: Color, content: Color, enabled: Boolean, outlined: Boolean, clickLabel: String?, maxLines: Int = 1, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = MaterialTheme.shapes.small,
         color = container,
         contentColor = content,
+        border = if (outlined) BorderStroke(1.dp, content.copy(alpha = 0.5f)) else null,
         modifier = Modifier.semantics {
             role = Role.Button
             if (clickLabel != null) onClick(clickLabel, null)
