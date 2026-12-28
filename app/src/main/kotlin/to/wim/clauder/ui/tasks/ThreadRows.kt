@@ -1,7 +1,7 @@
 package to.wim.clauder.ui.tasks
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -29,20 +30,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -53,6 +52,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -60,107 +60,92 @@ import kotlinx.coroutines.delay
 import to.wim.clauder.R
 import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.CiState
+import to.wim.clauder.tasks.OpenList
 import to.wim.clauder.tasks.PrState
-import to.wim.clauder.tasks.ProjectLibrary
 import to.wim.clauder.tasks.ProjectLook
 import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.RowAction
-import to.wim.clauder.tasks.Selection
-import to.wim.clauder.tasks.SessionsLayout
+import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.ShortTime
 import to.wim.clauder.tasks.TaskList
-import to.wim.clauder.ui.theme.IconTooltip
+import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.ui.theme.TileDefaults
 import to.wim.clauder.ui.theme.readableWidth
+import to.wim.clauder.ui.theme.rememberReducedMotion
+import to.wim.clauder.ui.theme.tilePosition
 import to.wim.clauder.ui.theme.tintColors
 
-/* The thread list the Sessions screen and a project's page share, in the Claude app's style:
- * sections that fold ("Working · 2"), and rows with the ring, the title and its time, a preview
- * line and tags for the pull request and what the thread delivered. */
+/* The list of the one screen: what is open on tiles, most urgent first, then what is idle, what
+ * Claude works on and what was checked off. */
 
-/** What every thread row shares: the selection, what a tap or button does, and whether rows say
- * which project they belong to (not on a project's own page). */
+/** What every row shares: the selection, which row is unfolded, and what a tap or button does. */
 internal class RowContext(
     val selection: RowSelection,
-    val onOpenThread: (String) -> Unit,
-    val onAction: (TaskList, RowAction) -> Unit,
+    val muted: Set<String>,
+    /** Whether rows say which project they belong to (not while the list shows only one). */
     val showProject: Boolean,
-    val muted: Set<String> = emptySet(),
+    /** The key of the row that shows its details. */
+    val unfolded: String?,
+    val onUnfold: (TaskList) -> Unit,
+    val onAction: (TaskList, RowAction) -> Unit,
+    val onReopen: (TaskList) -> Unit,
+    val onMute: (TaskList, Boolean) -> Unit,
 )
 
-/** The rows of [SessionsLayout] in a lazy list. A tap on a section's title folds it
- * ([onToggleSection]); "Show N more" calls [onShowMore]. [notice] shows above the first row. */
-@OptIn(ExperimentalFoundationApi::class)
+/** The rows of [OpenList] in a lazy list. [top] shows above the first row, such as the buttons of
+ * the chosen project. */
 @Composable
-internal fun ThreadSections(
-    rows: List<SessionsLayout.Row>,
+internal fun ThreadList(
+    rows: List<OpenList.Row>,
     ctx: RowContext,
-    onToggleSection: (SessionsLayout.Section) -> Unit,
-    onShowMore: () -> Unit,
+    state: LazyListState,
+    onToggleChecked: () -> Unit,
+    onShowAllChecked: () -> Unit,
+    onCheckAll: (List<TaskList>) -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    notice: (@Composable () -> Unit)? = null,
+    top: (@Composable () -> Unit)? = null,
 ) {
     val now = rememberNow()
+    val glow = if (rows.any { it is OpenList.Row.Thread && it.part == OpenList.Part.Working }) rememberGlowPhase() else null
+    val reduced = rememberReducedMotion()
     LazyColumn(
+        state = state,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 12.dp,
             end = 12.dp,
-            top = 8.dp,
+            top = 16.dp,
             bottom = 16.dp + contentPadding.calculateBottomPadding(),
         ),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (notice != null) item(key = "notice", contentType = "notice") { notice() }
-        items(rows, key = SessionsLayout::key, contentType = { it::class.simpleName }) { row ->
-            when (row) {
-                is SessionsLayout.Row.Header -> SectionHeader(
-                    row,
-                    first = row == rows.first(),
-                    keys = SessionsLayout.sectionKeys(rows, row.section),
-                    selection = ctx.selection,
-                    onToggle = { onToggleSection(row.section) },
-                )
-                is SessionsLayout.Row.WorkingPanel -> WorkingPanel(row.lists, now, ctx)
-                is SessionsLayout.Row.Thread -> ThreadRow(row.list, row.section, now, ctx)
-                is SessionsLayout.Row.More -> TextButton(
-                    onClick = onShowMore,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.readableWidth(),
-                ) {
-                    Text(
-                        stringResource(R.string.show_more, row.hidden),
-                        modifier = Modifier.fillMaxWidth(),
+        if (top != null) item(key = "top", contentType = "top") { top() }
+        items(rows, key = OpenList::key, contentType = { it::class.simpleName }) { row ->
+            // Rows below a checked-off one move up, so it is clear which one left.
+            Box(if (reduced) Modifier else Modifier.animateItem()) {
+                when (row) {
+                    is OpenList.Row.AllDone -> AllDone(row.working)
+                    is OpenList.Row.Header -> PartHeader(
+                        row,
+                        selecting = ctx.selection.active,
+                        onToggle = onToggleChecked,
+                        onCheckAll = {
+                            onCheckAll(rows.filterIsInstance<OpenList.Row.Thread>().filter { it.part == row.part }.map { it.list })
+                        },
                     )
+                    is OpenList.Row.Thread -> ThreadRow(row, now, ctx, glow)
+                    is OpenList.Row.More -> TextButton(
+                        onClick = onShowAllChecked,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.readableWidth(),
+                    ) {
+                        Text(stringResource(R.string.show_more, row.hidden), modifier = Modifier.fillMaxWidth())
+                    }
                 }
             }
         }
     }
-}
-
-/** Which sections are folded and whether every resolved thread shows, kept while the screen
- * turns. Every section starts open; Resolved shows its newest few until "Show N more". */
-internal class SectionFolds(collapsedText: MutableState<String>, allResolved: MutableState<Boolean>) {
-    private var text by collapsedText
-    var allResolved by allResolved
-        private set
-    val collapsed: Set<SessionsLayout.Section> get() = SessionsLayout.decode(text)
-
-    fun toggle(section: SessionsLayout.Section) {
-        text = SessionsLayout.encode(SessionsLayout.toggle(collapsed, section))
-    }
-
-    fun showAll() {
-        allResolved = true
-    }
-}
-
-@Composable
-internal fun rememberSectionFolds(key: String = ""): SectionFolds {
-    val text = rememberSaveable(key) { mutableStateOf("") }
-    val all = rememberSaveable(key) { mutableStateOf(false) }
-    return remember(text, all) { SectionFolds(text, all) }
 }
 
 /** The time, re-read every minute so "4m" moves on. */
@@ -175,235 +160,255 @@ internal fun rememberNow(): Long {
     return now
 }
 
-/**
- * A section's title and count, "Working · 2", with an arrow after it: a tap folds or opens the
- * section. Waiting on you is in the primary colour, Failed in the error colour. While rows are
- * selected, a section with rows shown ([keys]) gets a checkbox, and a tap selects all its rows.
- */
+/** Nothing is open: a big check, and whether Claude still works on something. */
 @Composable
-private fun SectionHeader(
-    row: SessionsLayout.Row.Header,
-    first: Boolean,
-    keys: List<String>,
-    selection: RowSelection,
-    onToggle: () -> Unit,
-) {
-    val selecting = selection.active && keys.isNotEmpty()
-    val label = stringResource(sectionLabelRes(row.section))
-    val color = when (row.section) {
-        SessionsLayout.Section.WaitingOnYou -> MaterialTheme.colorScheme.primary
-        SessionsLayout.Section.Failed -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+private fun AllDone(working: Int) {
+    Column(
+        Modifier.readableWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        CheckRing(MaterialTheme.colorScheme.primary, Modifier.size(88.dp), checked = true, filled = false)
+        Text(
+            stringResource(R.string.all_done_title),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+        Text(
+            if (working > 0) pluralStringResource(R.plurals.all_done_working, working, working) else stringResource(R.string.all_done_body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
+}
+
+/** A part's title and count: "Idle · 3" with Check off all, "Claude is working · 2", or
+ * "Checked off · 5", which a tap folds and unfolds. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PartHeader(row: OpenList.Row.Header, selecting: Boolean, onToggle: () -> Unit, onCheckAll: () -> Unit) {
+    val label = when (row.part) {
+        OpenList.Part.Idle -> stringResource(R.string.status_idle)
+        OpenList.Part.Working -> stringResource(R.string.part_working)
+        OpenList.Part.Checked -> stringResource(R.string.part_checked)
+        OpenList.Part.Open -> return
+    }
+    val folds = row.part == OpenList.Part.Checked
     val state = stringResource(if (row.open) R.string.section_expanded else R.string.section_collapsed)
-    Row(Modifier.readableWidth().padding(top = if (first) 0.dp else 12.dp)) {
+    // With large text the button drops under the title instead of squeezing it.
+    FlowRow(
+        Modifier.readableWidth().fillMaxWidth().padding(top = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clip(MaterialTheme.shapes.small)
-                .then(
-                    if (selecting) {
-                        Modifier.clickable(role = Role.Checkbox, onClickLabel = stringResource(R.string.select_section, label)) {
-                            selection.toggleAll(keys)
-                        }
-                    } else {
-                        Modifier.clickable(role = Role.Button, onClick = onToggle)
-                    },
-                )
-                .padding(horizontal = 8.dp)
+                .then(if (folds) Modifier.clickable(role = Role.Button, onClick = onToggle) else Modifier)
+                .padding(horizontal = 14.dp)
                 .semantics(mergeDescendants = true) {
                     heading()
-                    if (!selecting) stateDescription = state
+                    if (folds) stateDescription = state
                 },
         ) {
-            if (selecting) SectionMark(Selection.state(selection.selected, keys), Modifier.padding(end = 8.dp))
             Text(
                 stringResource(R.string.section_count, label, row.count),
                 style = MaterialTheme.typography.titleSmall,
-                color = color,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (!selecting) {
+            if (folds) {
                 Icon(
                     painterResource(R.drawable.ic_expand_more),
                     contentDescription = null,
-                    tint = color,
-                    modifier = Modifier.padding(start = 2.dp).size(20.dp).rotate(if (row.open) 0f else -90f),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 2.dp).size(20.dp).rotate(if (row.open) 180f else 0f),
                 )
             }
+        }
+        if (row.part == OpenList.Part.Idle && !selecting) {
+            TextButton(onClick = onCheckAll, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_check_all)) }
         }
     }
 }
 
-/** Everything Claude is working on, as one group of cards, each with its own slow glow. */
+/**
+ * One thread on its tile. The ring in front checks it off; a tap on the text opens the thread in
+ * the Claude app; the arrow at the end unfolds its details in place. Under the serif title come the
+ * project, claude.ai's own word for the status and the time, then what Claude asks or reports. A
+ * working thread shows its progress ring, which is no button; a checked-off one can be put back
+ * with its ring. A long press starts a selection: then a checkbox takes the ring's place, the
+ * arrow steps aside and a tap selects.
+ */
 @Composable
-private fun WorkingPanel(lists: List<TaskList>, now: Long, ctx: RowContext) {
-    val glow = rememberGlowPhase()
+private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow: State<Float>?) {
+    val list = row.list
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val selecting = ctx.selection.active
+    val selected = list.key in ctx.selection.selected
+    val waiting = list.apiStatus.section == ThreadStatus.Section.WaitingOnYou
+    val failed = list.apiStatus == ThreadStatus.Failed || list.stoppedByError
+    val unfolded = !selecting && ctx.unfolded == list.key
+    // Text and icons take the role that belongs to the row's container, so they stay readable in
+    // every theme, wallpaper colours included.
+    val container = when {
+        selected -> colors.secondaryContainer
+        waiting -> colors.primaryContainer
+        row.part == OpenList.Part.Checked -> Color.Transparent
+        else -> TileDefaults.color
+    }
+    val content = when {
+        selected -> colors.onSecondaryContainer
+        waiting -> colors.onPrimaryContainer
+        row.part == OpenList.Part.Checked -> colors.onSurfaceVariant
+        else -> colors.onSurface
+    }
+    val quiet = if (selected || waiting) content else colors.onSurfaceVariant
     Column(
         Modifier
             .readableWidth()
-            .clip(TileDefaults.GroupShape),
-        verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap),
-    ) {
-        lists.forEachIndexed { index, list ->
-            ThreadRow(
-                list,
-                SessionsLayout.Section.Working,
-                now,
-                ctx,
-                background = TileDefaults.color,
-                shape = TileDefaults.TileShape,
-                glow = RowGlow(glow, index),
-            )
-        }
-    }
-}
-
-/** The glow on a running card: the shared loop and the card's place in its group. */
-private class RowGlow(val phase: State<Float>?, val index: Int)
-
-/**
- * One thread: its ring, the serif title with its time at the end, a preview line (what Claude
- * asks, what it does now, or nothing for a quiet thread) and tags (pull request, what it
- * delivered, muted), then its buttons (Mark as read, Resolve, open in Claude). A tap opens the
- * details page, a long press starts a selection: then a checkbox takes the ring's place, the
- * buttons step aside and a tap selects the row.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ThreadRow(
-    list: TaskList,
-    section: SessionsLayout.Section,
-    now: Long,
-    ctx: RowContext,
-    background: Color = MaterialTheme.colorScheme.surface,
-    shape: Shape = MaterialTheme.shapes.large,
-    glow: RowGlow? = null,
-) {
-    val selecting = ctx.selection.active
-    val selected = list.key in ctx.selection.selected
-    val asks = section == SessionsLayout.Section.WaitingOnYou || section == SessionsLayout.Section.ReadyForReview
-    val quiet = section == SessionsLayout.Section.Idle || section == SessionsLayout.Section.Resolved
-    val container = when {
-        selected -> MaterialTheme.colorScheme.secondaryContainer
-        section == SessionsLayout.Section.WaitingOnYou -> MaterialTheme.colorScheme.primaryContainer
-        else -> background
-    }
-    // Text and icons take the role that belongs to the row's container, so they stay readable in
-    // every theme, wallpaper colours included.
-    val tinted = selected || section == SessionsLayout.Section.WaitingOnYou
-    val onContainer = when {
-        selected -> MaterialTheme.colorScheme.onSecondaryContainer
-        section == SessionsLayout.Section.WaitingOnYou -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val titleColor = if (tinted) onContainer else MaterialTheme.colorScheme.onSurface
-    val preview = previewLine(list, section, now, ctx.showProject)
-    val tags = tags(list, list.key in ctx.muted)
-    Row(
-        verticalAlignment = if (quiet && preview == null && tags.isEmpty()) Alignment.CenterVertically else Alignment.Top,
-        modifier = Modifier
-            .readableWidth()
-            .clip(shape)
+            .clip(TileDefaults.shape(tilePosition(row.index, row.count)))
             .background(container)
-            .then(if (glow != null && !selected) Modifier.runningGlow(glow.phase, glow.index) else Modifier)
-            .rowGestures(list, ctx.selection, onOpen = { ctx.onOpenThread(list.key) }, onAction = ctx.onAction)
-            .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+            .then(if (row.part == OpenList.Part.Working && !selected) Modifier.runningGlow(glow, row.index) else Modifier),
     ) {
-        val ring = if (quiet) RingSize.Compact else RingSize.Row
-        if (selecting) {
-            Box(Modifier.size(ring), contentAlignment = Alignment.Center) { SelectionMark(selected) }
-        } else {
-            StatusRingGlyph(list, ring, Modifier.padding(top = if (quiet) 0.dp else 2.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(
-            Modifier.weight(1f).padding(top = 2.dp, end = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            TitleLine(list, now, titleColor, onContainer)
-            preview?.let {
+        Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.Top) {
+            RowMark(row, selecting, selected, waiting, failed, ctx)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 60.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .rowGestures(list, ctx.selection, onOpen = { ClaudeApp.open(context, openUrl(list)) }, onAction = ctx.onAction)
+                    .padding(start = 6.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            ) {
                 Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = onContainer,
-                    maxLines = if (asks) 2 else 1,
+                    list.title,
+                    style = rowTitleStyle,
+                    color = content,
+                    maxLines = if (unfolded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                metaLine(row, now, ctx.showProject, list.key in ctx.muted)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = if (failed && !selected && !waiting) colors.error else quiet)
+                }
+                aboutLine(row, now)?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = content,
+                        maxLines = if (unfolded) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
             }
-            if (tags.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(top = 4.dp),
-                ) { tags.forEach { InfoTag(it) } }
+            if (!selecting) {
+                val label = stringResource(R.string.details_of, list.title)
+                val state = stringResource(if (unfolded) R.string.section_expanded else R.string.section_collapsed)
+                IconButton(
+                    onClick = { ctx.onUnfold(list) },
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.padding(top = 6.dp).semantics { stateDescription = state },
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_expand_more),
+                        contentDescription = label,
+                        tint = quiet,
+                        modifier = Modifier.size(22.dp).rotate(if (unfolded) 180f else 0f),
+                    )
+                }
             }
         }
-        if (!selecting) {
-            RowButtons(list, ctx.onAction, onContainer)
-            OpenInClaudeButton(list, onContainer)
+        if (unfolded) ThreadDetails(row, now, list.key in ctx.muted, content, ctx)
+    }
+}
+
+/** What stands in front of a row: the ring that checks it off, the progress of a working thread,
+ * the check of a finished one, or a checkbox while selecting. */
+@Composable
+private fun RowMark(row: OpenList.Row.Thread, selecting: Boolean, selected: Boolean, waiting: Boolean, failed: Boolean, ctx: RowContext) {
+    val list = row.list
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.padding(top = 6.dp).size(48.dp), contentAlignment = Alignment.Center) {
+        when {
+            selecting -> SelectionMark(selected)
+            row.part == OpenList.Part.Working -> StatusRingGlyph(list, RING)
+            row.part == OpenList.Part.Checked -> if (RowActions.canReopen(list)) {
+                val label = stringResource(R.string.put_back, list.title)
+                IconButton(onClick = { ctx.onReopen(list) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.semantics { contentDescription = label }) {
+                    CheckRing(colors.primary, Modifier.size(RING), checked = true)
+                }
+            } else {
+                CheckRing(colors.outline, Modifier.size(RING), checked = true, filled = false)
+            }
+            else -> {
+                val label = stringResource(R.string.check_off, list.title)
+                IconButton(
+                    onClick = { ctx.onAction(list, RowAction.Resolve) },
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.semantics { contentDescription = label },
+                ) {
+                    CheckRing(if (waiting) colors.primary else if (failed) colors.error else colors.outline, Modifier.size(RING))
+                }
+            }
         }
     }
 }
 
-/** The serif title and the short time at the end ("4m", "2h", "25 Nov"). */
+/** An empty ring to check off, or one with a check: on a [filled] circle, or only the outline. */
 @Composable
-private fun TitleLine(list: TaskList, now: Long, titleColor: Color, timeColor: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            list.title,
-            style = rowTitleStyle,
-            color = titleColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        Spacer(Modifier.weight(0.0001f).width(8.dp))
-        shortTimeLabel(list, now)?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.labelMedium,
-                color = timeColor,
-                maxLines = 1,
-                modifier = Modifier.padding(start = 8.dp),
-            )
+internal fun CheckRing(color: Color, modifier: Modifier = Modifier, checked: Boolean = false, filled: Boolean = true) {
+    val check = if (checked && filled) MaterialTheme.colorScheme.onPrimary else color
+    Canvas(modifier) {
+        val unit = size.minDimension / 28f
+        val stroke = if (checked) 2f * unit else 3f * unit
+        if (checked && filled) {
+            drawCircle(color, radius = 13f * unit)
+        } else {
+            drawCircle(color, radius = 11.5f * unit, style = Stroke(stroke))
+        }
+        if (checked) {
+            val path = Path().apply {
+                moveTo(center.x - 5f * unit, center.y + 0.4f * unit)
+                lineTo(center.x - 1.6f * unit, center.y + 3.8f * unit)
+                lineTo(center.x + 5.2f * unit, center.y - 3f * unit)
+            }
+            drawPath(path, check, style = Stroke(2.2f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }
 
-/** The line under the title: what Claude asks (waiting, ready for review), the step and what it
- * does (working), why it stopped (failed), nothing for idle and resolved threads. On the Sessions
- * screen the project's name comes first. */
+private val RING = 28.dp
+
+/** "Clauder · Needs you · 3m": the project, the status where no header already says it, the time,
+ * and that the thread is muted. */
 @Composable
-private fun previewLine(list: TaskList, section: SessionsLayout.Section, now: Long, showProject: Boolean): String? {
-    val about = when (section) {
-        SessionsLayout.Section.WaitingOnYou, SessionsLayout.Section.ReadyForReview -> list.need ?: list.summary
-        SessionsLayout.Section.Working -> listOfNotNull(
-            stepLabel(list),
-            list.current?.subject ?: list.summary ?: activityLine(list, now),
-        ).joinToString(" · ").ifEmpty { null }
-        SessionsLayout.Section.Failed -> list.summary
-        else -> null
-    }
-    val project = list.group?.takeIf { showProject }
-    return listOfNotNull(project, about).joinToString(" · ").ifEmpty { null }
+private fun metaLine(row: OpenList.Row.Thread, now: Long, showProject: Boolean, muted: Boolean): String? = listOfNotNull(
+    row.list.group?.takeIf { showProject },
+    if (row.part == OpenList.Part.Open) stringResource(statusLabelRes(row.list)) else null,
+    shortTimeLabel(row.list, now),
+    if (muted) stringResource(R.string.session_muted) else null,
+).joinToString(" · ").ifEmpty { null }
+
+/** What Claude asks or reports, or the step it is on. Idle and checked-off threads stay quiet. */
+@Composable
+private fun aboutLine(row: OpenList.Row.Thread, now: Long): String? = when (row.part) {
+    OpenList.Part.Open -> row.list.need ?: row.list.decision?.question ?: row.list.summary
+    OpenList.Part.Working -> listOfNotNull(
+        stepLabel(row.list),
+        row.list.current?.subject ?: row.list.summary ?: activityLine(row.list, now),
+    ).joinToString(" · ").ifEmpty { null }
+    OpenList.Part.Idle, OpenList.Part.Checked -> null
 }
 
 /** A small label on a row: an icon, text and its colours. Not a button. */
 internal data class Tag(@DrawableRes val icon: Int?, val text: String, val container: Color, val content: Color)
-
-@Composable
-private fun tags(list: TaskList, muted: Boolean): List<Tag> {
-    val colors = MaterialTheme.colorScheme
-    val delivered = ProjectLibrary.delivered(list).size
-    return listOfNotNull(
-        list.pr?.let { prTag(it) },
-        delivered.takeIf { it > 0 }?.let {
-            Tag(R.drawable.ic_output, pluralStringResource(R.plurals.outputs_count, it, it), colors.surfaceContainerHigh, colors.onSurfaceVariant)
-        },
-        if (muted) Tag(R.drawable.ic_notifications_off, stringResource(R.string.session_muted), colors.surfaceContainerHigh, colors.onSurfaceVariant) else null,
-    )
-}
 
 /** "#92" with its state in the tag's colour: green while checks pass or once merged, red when
  * they failed, grey while they run or for a closed one. Screen readers hear the full state. */
@@ -453,22 +458,6 @@ internal fun shortTimeLabel(millis: Long, nowMillis: Long): String = when (val t
         val locale = LocalConfiguration.current.locales[0]
         val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
         java.text.SimpleDateFormat(pattern, locale).format(java.util.Date(time.millis))
-    }
-}
-
-/** Opens the thread in the Claude app, from the end of every row. */
-@Composable
-internal fun OpenInClaudeButton(list: TaskList, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    val context = LocalContext.current
-    IconTooltip(stringResource(R.string.session_open)) {
-        IconButton(onClick = { ClaudeApp.open(context, openUrl(list)) }, shapes = IconButtonDefaults.shapes()) {
-            Icon(
-                painterResource(R.drawable.ic_open_in_new),
-                contentDescription = stringResource(R.string.session_open),
-                tint = tint,
-                modifier = Modifier.size(20.dp),
-            )
-        }
     }
 }
 

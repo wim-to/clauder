@@ -5,10 +5,10 @@ package to.wim.clauder.shortcuts
  * as the action (and project id) of the Intent that starts the main screen.
  */
 sealed interface AppLaunch {
-    /** The Sessions tab. */
+    /** The whole list. */
     data object Sessions : AppLaunch
 
-    /** One project's page. */
+    /** The list with only one project. */
     data class Project(val projectId: String) : AppLaunch
 
     companion object {
@@ -37,12 +37,12 @@ object ShortcutPlan {
     const val SESSIONS = PREFIX + "sessions"
     private const val PROJECT = PREFIX + "project."
 
-    /** Launchers show about four shortcuts: Sessions and the latest projects. */
+    /** Launchers show about four shortcuts: the list and the latest projects. */
     const val MAX_PROJECTS = 3
 
     data class ProjectShortcut(val id: String, val projectId: String, val name: String)
 
-    /** A project with when it last changed, as the Projects tab knows it. */
+    /** A project with when it last changed, as claude.ai gives it. */
     data class Candidate(val id: String, val name: String, val lastActivityMillis: Long?)
 
     /** The shortcut that leads to [launch], so the launcher can learn which ones get used. */

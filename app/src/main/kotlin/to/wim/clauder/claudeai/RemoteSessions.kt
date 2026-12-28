@@ -126,7 +126,7 @@ object RemoteSessions {
     private const val MAX_ITEMS = 30
     private const val MAX_TEXT = 120
 
-    /** A decision option's consequence is shown in full on the details page. */
+    /** A decision option's consequence is shown in full in the details. */
     private const val MAX_CONSEQUENCE = 300
 
     /** The sessions in a session list answer. */

@@ -46,7 +46,7 @@ import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tasks.TaskStatus
 import to.wim.clauder.tasks.Usage
 
-/* Pieces the Sessions screen and the Thread details page share. */
+/* Pieces the rows and their details share. */
 
 /** Where "Open in Claude" goes for [list]: its thread, or Claude Code when the link isn't Claude's. */
 internal fun openUrl(list: TaskList): String = LiveUpdate.openUrl(list)

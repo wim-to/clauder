@@ -30,6 +30,15 @@ class RowActionsTest {
     }
 
     @Test
+    fun `only a project's resolved thread can be put back`() {
+        val resolved = row(state = SessionState.Done).copy(status = ThreadStatus.Resolved, projectId = "chan_1")
+        assertTrue(RowActions.canReopen(resolved))
+        // A plain session was archived, and an open thread is still there.
+        assertFalse(RowActions.canReopen(resolved.copy(status = ThreadStatus.Completed, projectId = null)))
+        assertFalse(RowActions.canReopen(row(state = SessionState.Idle).copy(projectId = "chan_1")))
+    }
+
+    @Test
     fun `opening an unread thread marks it read, a read or missing one doesn't`() {
         assertTrue(RowActions.marksReadOnOpen(row(unread = true)))
         assertTrue(RowActions.marksReadOnOpen(row(state = SessionState.Done, unread = true)))
@@ -58,19 +67,11 @@ class RowActionsTest {
     }
 
     @Test
-    fun `a section header selects all its rows, or clears them when all are selected`() {
+    fun `select all selects every row, or clears them when all are selected`() {
         val section = listOf("a", "b")
         assertEquals(setOf("a", "b", "x"), Selection.toggleAll(setOf("a", "x"), section))
         assertEquals(setOf("x"), Selection.toggleAll(setOf("a", "b", "x"), section))
         assertEquals(setOf("x"), Selection.toggleAll(setOf("x"), emptyList()))
-    }
-
-    @Test
-    fun `a section header shows none, some or all`() {
-        assertEquals(Selection.State.None, Selection.state(setOf("x"), listOf("a", "b")))
-        assertEquals(Selection.State.Some, Selection.state(setOf("a"), listOf("a", "b")))
-        assertEquals(Selection.State.All, Selection.state(setOf("a", "b"), listOf("a", "b")))
-        assertEquals(Selection.State.None, Selection.state(setOf("a"), emptyList()))
     }
 
     @Test

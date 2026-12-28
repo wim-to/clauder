@@ -3,7 +3,7 @@ package to.wim.clauder.tasks
 /**
  * What a Live Update's status bar chip says. On a Wear OS watch the chip is all the notification
  * tray shows of a Live Update, next to the app name, so it says what the sessions are doing
- * instead of only a number. Its words are the Sessions screen's: the section and status names.
+ * instead of only a number. Its words are the Claude app's: the section and status names.
  */
 sealed interface Chip {
     /** "1 waiting on you": threads in the Waiting on you section, which matter most. */

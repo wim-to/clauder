@@ -14,15 +14,6 @@ class SettingsTest {
     }
 
     @Test
-    fun `the app opens on Projects until another tab is picked`() {
-        assertEquals(StartTab.Projects, Settings().startTab)
-        assertEquals(StartTab.Projects, StartTab.parse(null))
-        assertEquals(StartTab.Projects, StartTab.parse("Notes"))
-        assertEquals(StartTab.Sessions, StartTab.parse("Sessions"))
-        assertEquals(StartTab.Projects, StartTab.parse("Issues"))
-    }
-
-    @Test
     fun `projects show the New issue button until it is turned off`() {
         assertEquals(true, Settings().newIssueButton)
     }

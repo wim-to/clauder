@@ -88,7 +88,7 @@ data class RemoteThread(
     }
 }
 
-/** Reads claude.ai's project and thread lists, and turns them into rows for the Sessions screen. */
+/** Reads claude.ai's project and thread lists, and turns them into rows for the list. */
 object RemoteThreads {
     /** The start of every row key that comes from claude.ai. */
     const val KEY_PREFIX = TaskList.CLAUDE_AI_KEY_PREFIX
@@ -211,7 +211,7 @@ object RemoteThreads {
      * The rows claude.ai's view gives, as fetched at [fetchedAtMillis]: each project thread that
      * waits for the person or is working, and each plain Code session (not bound to a project
      * thread, not a project's own chat) that does, unless it was set aside on the phone
-     * ([dismissed]) and has no newer event since. With [includeInactive] (the Sessions screen) also
+     * ([dismissed]) and has no newer event since. With [includeInactive] (the app's list) also
      * every idle, failed, resolved or completed one; archived ones never. Newest first.
      * Notifications and widgets leave the inactive ones out.
      */
@@ -501,6 +501,21 @@ object RemoteThreads {
 
     /** The body that resolves a thread on claude.ai (see [ClaudeAi.Paths.thread]). */
     const val RESOLVE_BODY = "{\"resolved\":true}"
+
+    /** The body that puts a resolved thread back, on the same path. */
+    const val REOPEN_BODY = "{\"resolved\":false}"
+
+    /**
+     * [snapshot] with [threadId] open again: idle until the next read says what it really is, and
+     * its sessions no longer set aside.
+     */
+    fun reopened(snapshot: RemoteSnapshot, threadId: String): RemoteSnapshot {
+        val own = snapshot.threads.firstOrNull { it.id == threadId }?.sessionIds.orEmpty().map { id(it) }.toSet()
+        return snapshot.copy(
+            threads = snapshot.threads.map { if (it.id == threadId) it.copy(status = "idle") else it },
+            dismissed = snapshot.dismissed - own,
+        )
+    }
 
     /** [snapshot] with [threadId] resolved, so the row shows Done before the next read confirms it. */
     fun resolved(snapshot: RemoteSnapshot, threadId: String): RemoteSnapshot = snapshot.copy(

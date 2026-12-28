@@ -6,10 +6,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.tasks.SessionState
+import to.wim.clauder.tasks.OpenList
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.ProjectLook
 
 class ProjectOverviewTest {
+    private fun project(snapshot: RemoteSnapshot?, id: String) = ProjectOverview.projects(snapshot).firstOrNull { it.id == id }
+
+    private fun threads(snapshot: RemoteSnapshot?, id: String) = OpenList.of(RemoteThreads.rows(snapshot, includeInactive = true), id)
+
     private val quiet = RemoteProject("chan_q", "Quiet", "2026-12-02T11:00:00Z")
     private val busy = RemoteProject("chan_b", "Busy", "2026-12-01T09:00:00Z", hasUnread = true)
     private val asking = RemoteProject("chan_a", "Asking", "2026-11-30T09:00:00Z")
@@ -42,21 +47,21 @@ class ProjectOverviewTest {
 
     @Test
     fun `counts use the bound session's state, and leave resolved threads out of open`() {
-        val busyRow = ProjectOverview.project(snapshot, "chan_b")!!
+        val busyRow = project(snapshot, "chan_b")!!
         // Ready for review is counted on its own, as on the Sessions screen, not as waiting on you.
         assertEquals(0, busyRow.waiting)
         assertEquals(1, busyRow.review)
         assertEquals(1, busyRow.working)
-        assertEquals(1, ProjectOverview.project(snapshot, "chan_a")!!.waiting)
+        assertEquals(1, project(snapshot, "chan_a")!!.waiting)
         assertEquals(2, busyRow.open)
-        val quietRow = ProjectOverview.project(snapshot, "chan_q")!!
+        val quietRow = project(snapshot, "chan_q")!!
         assertEquals(0, quietRow.waiting)
         assertEquals(1, quietRow.open)
     }
 
     @Test
     fun `a project's threads are the Sessions rows of that project, with the session's steps title`() {
-        val list = ProjectOverview.threads(snapshot, "chan_b").associateBy { it.key }
+        val list = threads(snapshot, "chan_b").associateBy { it.key }
         assertEquals(setOf("claudeai:b1", "claudeai:b2", "claudeai:b3"), list.keys)
         assertEquals(ThreadStatus.Working, list.getValue("claudeai:b1").apiStatus)
         assertEquals(ThreadStatus.ReadyForReview, list.getValue("claudeai:b2").apiStatus)
@@ -72,18 +77,18 @@ class ProjectOverviewTest {
         assertTrue(byId.getValue("chan_b").unread)
         assertTrue(byId.getValue("chan_a").unread)
         assertTrue(!byId.getValue("chan_q").unread)
-        assertTrue(ProjectOverview.threads(snapshot, "chan_a").single().unread)
+        assertTrue(threads(snapshot, "chan_a").single().unread)
     }
 
     @Test
     fun `nothing without a snapshot`() {
         assertEquals(emptyList<ProjectOverview.Project>(), ProjectOverview.projects(null))
-        assertEquals(emptyList<TaskList>(), ProjectOverview.threads(null, "chan_b"))
+        assertEquals(emptyList<TaskList>(), threads(null, "chan_b"))
     }
 
     @Test
     fun `a thread row carries the thread's key and state for the row actions`() {
-        val row = ProjectOverview.threads(snapshot, "chan_a").single()
+        val row = threads(snapshot, "chan_a").single()
         assertEquals("claudeai:a1", row.key)
         assertEquals(SessionState.Waiting, row.state)
     }

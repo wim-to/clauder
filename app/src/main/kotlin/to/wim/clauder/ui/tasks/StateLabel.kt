@@ -23,14 +23,3 @@ fun statusLabelRes(status: ThreadStatus): Int = when (status) {
 /** The word for a thread's status. */
 @StringRes
 fun statusLabelRes(list: TaskList): Int = statusLabelRes(list.apiStatus)
-
-/** The title of a Sessions screen section, as the Claude app titles its thread list's sections. */
-@StringRes
-fun sectionLabelRes(section: ThreadStatus.Section): Int = when (section) {
-    ThreadStatus.Section.WaitingOnYou -> R.string.section_waiting_on_you
-    ThreadStatus.Section.Working -> R.string.status_working
-    ThreadStatus.Section.ReadyForReview -> R.string.status_ready_for_review
-    ThreadStatus.Section.Failed -> R.string.status_failed
-    ThreadStatus.Section.Idle -> R.string.status_idle
-    ThreadStatus.Section.Resolved -> R.string.status_resolved
-}

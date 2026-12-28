@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only in the debug build: the list with made-up threads, for the emulator tests
+     (scripts/emulator-flows.sh). It has no icon; adb starts it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".demo.DemoActivity"
+            android:exported="true" />
+    </application>
+</manifest>

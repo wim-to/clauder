@@ -20,11 +20,11 @@ import to.wim.clauder.ui.tasks.glyphIcon
 import to.wim.clauder.ui.theme.lightTint
 
 /**
- * The shortcuts on a long press of the app icon: Sessions and the three projects that changed
- * last (see [ShortcutPlan]). They open Clauder's own screens, never the Claude app.
+ * The shortcuts on a long press of the app icon: the whole list and the three projects that changed
+ * last (see [ShortcutPlan]), which open it filtered. They open Clauder's own screens, never the Claude app.
  */
 object AppShortcuts {
-    // The app's own pair (Clauder's primary container and its text colour), for Sessions.
+    // The app's own pair (Clauder's primary container and its text colour), for the whole list.
     private const val APP_CONTAINER = 0xFFF5DED4.toInt()
     private const val APP_CONTENT = 0xFF8A3A1C.toInt()
 
@@ -62,7 +62,7 @@ object AppShortcuts {
         val projects = ProjectOverview.projects(snapshot)
         val picked = picked(projects)
         val looks = projects.associate { it.id to it.look }
-        // Rank 0 sits next to the icon: Sessions, then the projects.
+        // Rank 0 sits next to the icon: the whole list, then the projects.
         fun project(id: String, projectId: String, name: String): ShortcutInfoCompat.Builder {
             val look = looks[projectId] ?: ProjectLook.of(null, null)
             val pair = lightTint(look.tint)
@@ -73,7 +73,7 @@ object AppShortcuts {
         }
         val shortcuts = buildList {
             add(
-                shortcut(context, ShortcutPlan.SESSIONS, context.getString(R.string.nav_sessions), R.drawable.ic_sessions, APP_CONTAINER, APP_CONTENT)
+                shortcut(context, ShortcutPlan.SESSIONS, context.getString(R.string.shortcut_list), R.drawable.ic_sessions, APP_CONTAINER, APP_CONTENT)
                     .setIntent(intent(context, AppLaunch.ACTION_SESSIONS)).setRank(0).build(),
             )
             picked.forEachIndexed { i, p ->

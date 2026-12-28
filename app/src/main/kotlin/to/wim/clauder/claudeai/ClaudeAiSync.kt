@@ -166,6 +166,18 @@ object ClaudeAiSync {
     }
 
     /**
+     * Puts the resolved project thread behind the row [key] back on claude.ai. Returns the snapshot
+     * with it open again, or null when it is no project thread, or claude.ai refused or couldn't be reached.
+     */
+    suspend fun reopen(calls: ClaudeAiCalls, organization: String?, key: String, generation: Int = this.generation): RemoteSnapshot? {
+        val current = snapshotFlow.value ?: return null
+        calls.organization = organization ?: current.organization
+        val thread = RemoteThreads.threadFor(current, key) ?: return null
+        if (!calls.patch(ClaudeAi.Paths.thread(thread.project.id, thread.id), RemoteThreads.REOPEN_BODY).ok) return null
+        return change(generation) { RemoteThreads.reopened(it, thread.id) }
+    }
+
+    /**
      * Marks the thread or plain session behind the row [key] read on claude.ai, as the Claude app
      * does when it is opened (see [ReadMarks]). Returns the snapshot with it read (to save and show),
      * or null when claude.ai doesn't list it or refused.
