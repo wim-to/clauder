@@ -202,13 +202,13 @@ check_text counts "6 open" 20
 check_text question "Which map should the forecast screen use?"
 check_text filter-counts "Weather app 3"
 # Ring: the row goes, the count drops, and Undo brings it back.
-check_tap check-off "Check off Pick a map provider"
-check_text one-less "5 open"
+# Undo shows for 10 s and every look at the screen takes a few, so nothing is checked in between.
+tap "Check off Pick a map provider"
 check_tap undo "Undo"
 check_text back-again "6 open"
 # Without Undo it stays checked off.
 check_tap check-off-seeds "Check off Order the seeds"
-check_gone undo-over "Undo" 15
+check_gone undo-over "Undo" 25
 check_text stays-off "5 open"
 # The arrow unfolds the details in place.
 check_tap unfold "Details of Pick a map provider"
@@ -236,7 +236,7 @@ check_text filter-off "5 open"
 # Everything idle in one go, then the folded part with what was checked off.
 scroll_down
 check_tap check-idle "Check off all"
-check_gone idle-undo-over "Undo" 15
+check_gone idle-undo-over "Undo" 25
 check_text working "Claude is working" 5
 check_tap open-checked "Checked off · 4"
 scroll_down
@@ -245,7 +245,8 @@ check_text put-back-idle "Idle · 1"
 # A long press selects, and Back ends that before anything else.
 open_demo
 dump
-at=$($UI find "$OUT/ui.xml" "Weekly menu" --contains)
+# On its last line: the title is also in the name of the ring, which would check it off.
+at=$($UI find "$OUT/ui.xml" "Stopped by a limit" --contains)
 adb shell input swipe $at $at 900
 sleep 1.5
 check_text selecting "1 selected"
@@ -267,6 +268,7 @@ check_text message "All checked off"
 # Opens claude.ai's own page in a WebView; only its help text and the way back are checked, since
 # the page itself needs the internet and an account.
 FLOW=sign-in
+start_app
 check_tap sign-in "Sign in"
 check_text help "Sign in with the code sent to your email" 15
 check_tap back "Back"

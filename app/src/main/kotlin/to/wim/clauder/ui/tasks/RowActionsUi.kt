@@ -202,7 +202,7 @@ internal fun rememberRowActions(
                     resources.getQuantityString(R.plurals.resolved_count, keys.size, keys.size)
                 }
                 val result = try {
-                    snackbar.showSnackbar(text, actionLabel = resources.getString(R.string.action_undo), duration = SnackbarDuration.Short)
+                    snackbar.showSnackbar(text, actionLabel = resources.getString(R.string.action_undo), duration = SnackbarDuration.Long)
                 } catch (e: CancellationException) {
                     // The screen closed before the Undo timed out: resolve them anyway.
                     outlives.launch { keys.forEach { resolve(it) } }

@@ -327,7 +327,7 @@ push service.
   comes back as a waiting row until claude.ai reports a newer event. Without an answer from claude.ai
   nothing is set aside: the row and the notification come back.
 - **Checking off, putting back and selection** (`tasks/RowActions`, `ui/tasks/RowActionsUi`): the
-  ring hides the row and shows a snackbar with Undo; Check off all does that for every idle thread
+  ring hides the row and shows a snackbar with Undo for 10 seconds; Check off all does that for every idle thread
   at once. The resolve calls (above) go out only when the snackbar times out, one per thread, so
   Undo needs no claude.ai call. **Putting back** a checked-off thread (`ClaudeAiSync.reopen`) sends
   the same call with `{"resolved":false}`. That body is a guess after the one that resolves: it has
