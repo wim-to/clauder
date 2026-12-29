@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -172,10 +174,17 @@ internal fun ThreadList(
 @Composable
 private fun KeepAtTop(state: LazyListState, first: String?, enabled: Boolean) {
     val last = remember { arrayOf(first) }
+    // While details are open or rows are selected the list holds still, and goes to its top afterwards.
+    val owed = remember { booleanArrayOf(false) }
     SideEffect {
-        if (last[0] == first) return@SideEffect
-        last[0] = first
-        if (enabled && state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
+        if (last[0] != first) {
+            last[0] = first
+            owed[0] = owed[0] || (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0)
+        }
+        if (!enabled || !owed[0]) return@SideEffect
+        owed[0] = false
+        // An offset means the person scrolled in the meantime.
+        if (state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
     }
 }
 
@@ -380,7 +389,9 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
 private fun RowMark(row: OpenList.Row.Thread, selecting: Boolean, selected: Boolean, waiting: Boolean, ctx: RowContext) {
     val list = row.list
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.padding(top = 6.dp).size(48.dp), contentAlignment = Alignment.Center) {
+    // The checkbox selects as the rest of the row does. Screen readers already hear that on the row.
+    val tap = if (selecting) Modifier.pointerInput(list.key, ctx.selection) { detectTapGestures { ctx.selection.toggle(list.key) } } else Modifier
+    Box(Modifier.padding(top = 6.dp).size(48.dp).then(tap), contentAlignment = Alignment.Center) {
         when {
             selecting -> SelectionMark(selected)
             row.part == OpenList.Part.Working && list.items.isEmpty() -> WorkingSpinner()

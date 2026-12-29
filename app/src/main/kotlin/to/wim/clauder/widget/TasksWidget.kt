@@ -144,7 +144,7 @@ class TasksWidget : GlanceAppWidget() {
             val working = layout.of(SessionsLayout.Section.Working)
             when {
                 !connected -> Message(context.getString(R.string.tasks_setup_title))
-                waiting.isEmpty() && review.isEmpty() && working.isEmpty() -> Message(context.getString(R.string.tasks_empty_title))
+                waiting.isEmpty() && review.isEmpty() && working.isEmpty() -> Message(context.getString(R.string.widget_nothing))
                 // A section is one item of the list (its label, then its group), so the group can
                 // round its outer corners around all of its tiles.
                 else -> LazyColumn {

@@ -44,6 +44,10 @@ class LiveSyncService : Service() {
     @Volatile
     private var latestStart = 0
 
+    /** How many sessions the notification last said it follows. */
+    @Volatile
+    private var following = 0
+
     /** Whether the phone is in use: with the screen off, claude.ai is read less often. */
     private val screenOn = MutableStateFlow(true)
     private val screenReceiver = object : BroadcastReceiver() {
@@ -66,7 +70,7 @@ class LiveSyncService : Service() {
         val app = application as ClauderApp
         latestStart = startId
         try {
-            startForeground(NOTIFICATION_ID, notification(this, count = 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            startForeground(NOTIFICATION_ID, notification(this, following), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } catch (e: IllegalStateException) {
             // ForegroundServiceStartNotAllowedException: Android refused it from the background.
             stopSelf()
@@ -89,7 +93,8 @@ class LiveSyncService : Service() {
             val signIn = app.claudeAiLogin.signIn()
             val followed = app.liveRows(now)
             if (signIn == null || followed.isEmpty()) break
-            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this@LiveSyncService, followed.size))
+            following = followed.size
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this@LiveSyncService, following))
             // Keep claude.ai's event streams open and wait for a status change; read anyway
             // after a few minutes, or sooner while no stream is open.
             val live = listener ?: LiveListener(

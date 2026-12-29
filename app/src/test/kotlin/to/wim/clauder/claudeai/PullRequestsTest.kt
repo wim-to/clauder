@@ -215,11 +215,12 @@ class PullRequestsTest {
     }
 
     @Test
-    fun `checks that pass again are named, so their alert can go`() {
+    fun `checks that no longer fail are named, so their alert can go`() {
         val failed = PullRequest(63, ref.url, PrState.Open, CiState.Failed, null)
-        val before = mapOf("a" to failed, "b" to failed, "c" to failed.copy(ci = CiState.Running))
-        val after = mapOf("a" to failed.copy(ci = CiState.Passed), "b" to failed, "c" to failed.copy(ci = CiState.Passed))
-        assertEquals(listOf(ref.url), PullRequests.recovered(before, after))
+        val before = mapOf("a" to failed, "b" to failed, "c" to failed.copy(ci = CiState.Running), "d" to failed)
+        val after = mapOf("a" to failed.copy(ci = CiState.Passed), "b" to failed, "c" to failed.copy(ci = CiState.Passed), "d" to failed.copy(ci = CiState.Running))
+        // "d": a fix was pushed and its checks run.
+        assertEquals(listOf(ref.url, ref.url), PullRequests.recovered(before, after))
     }
 
     @Test

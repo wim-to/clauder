@@ -211,4 +211,26 @@ class SyncIntegrityTest {
             assertEquals(emptyList<String>(), posted)
         }
     }
+
+    @Test
+    fun `a thread whose project went quiet doesn't come back as a plain session`() = runBlocking {
+        val before = first()
+        val quiet = """{"data":[{"id":"chan_1","name":"P","last_activity_at":"2026-11-20T11:00:00Z","last_message_seq":1}]}"""
+        val site = Site { if (it.startsWith("v1/code/channels?")) CallResult(200, quiet) else null }
+        val second = ClaudeAiSync.read(site, org, now + 1, before)!!
+        assertEquals(listOf("session_P"), second.sessions.map { it.id })
+        // Remembered, also after a restart, until the project is listed again.
+        val third = ClaudeAiSync.read(site, org, now + 2, RemoteThreads.snapshotFromJson(RemoteThreads.snapshotToJson(second)))!!
+        assertEquals(listOf("session_P"), third.sessions.map { it.id })
+        val back = ClaudeAiSync.read(Site(), org, now + 3, third)!!
+        assertEquals(listOf("session_A", "session_P"), back.sessions.map { it.id })
+        assertEquals(listOf("t1"), back.threads.map { it.id })
+    }
+
+    @Test
+    fun `check off of a plain session fails when the sign-in ended`() = runBlocking {
+        first()
+        val ended = CallResult(401, """{"error":{"type":"authentication_error"}}""")
+        assertNull(ClaudeAiSync.resolve(Site { if (it.startsWith("v1/code/sessions/")) ended else null }, org, "claudeai:session:session_P"))
+    }
 }

@@ -6,6 +6,7 @@ import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAi
@@ -68,15 +71,21 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
         scope.launch {
             // Not in this screen's scope: turning the phone now must not stop it halfway.
             app.scope.launch {
-                try {
+                val stored = try {
                     app.signInClaudeAi(key, ClaudeAi.organizationFrom(cookies))
+                    true
                 } catch (e: GeneralSecurityException) {
-                    // The phone's key store refused: the page closes and the app still offers to sign in.
+                    // The phone's key store refused.
+                    false
                 } catch (e: ProviderException) {
                     // The same, from the key store's own process.
+                    false
                 } catch (e: IOException) {
                     // No room to store it.
+                    false
                 }
+                // The page closes and the app still offers to sign in: say why.
+                if (!stored) withContext(Dispatchers.Main) { Toast.makeText(app, R.string.claude_ai_not_stored, Toast.LENGTH_LONG).show() }
                 ClaudeAiLogin.forgetWebLogin()
             }.join()
             onDone()

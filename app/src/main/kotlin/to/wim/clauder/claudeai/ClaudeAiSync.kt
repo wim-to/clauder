@@ -26,6 +26,9 @@ data class RemoteSnapshot(
     /** When a pull request ("pr:" + key) or a project's pull request list ("list:" + project id)
      * was last read, in epoch millis, so they are read at most every [ClaudeAiExtras.PR_REFRESH_MS]. */
     val readAt: Map<String, Long> = emptyMap(),
+    /** Sessions of threads whose project isn't listed any more (archived, quiet for a week): session id
+     * (without its kind prefix) to project id. They are no plain Code sessions. */
+    val left: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -148,7 +151,7 @@ object ClaudeAiSync {
             ?: sessionId?.let { id ->
                 val session = calls.get(ClaudeAi.Paths.session(id))
                 // Without an answer it could be a project thread: say it failed instead of guessing.
-                if (session.unanswered) return null
+                if (session.unanswered || SignInCheck.refused(session)) return null
                 plain = session.ok && RemoteThreads.projectOf(session.body) == null
                 if (session.ok) RemoteThreads.bindingOf(session.body) else null
             }
@@ -161,7 +164,10 @@ object ClaudeAiSync {
             // A plain session has no thread: archive it on claude.ai, as the Claude app's Archive
             // does. If claude.ai refuses, it is still set aside on this phone (below). A project's own chat, or
             // a session claude.ai says nothing about, is only set aside.
-            if (plain && calls.post(ClaudeAi.Paths.archiveSession(sessionId), "{}").unanswered) return null
+            if (plain) {
+                val answer = calls.post(ClaudeAi.Paths.archiveSession(sessionId), "{}")
+                if (answer.unanswered || SignInCheck.refused(answer)) return null
+            }
         }
         val sessions = thread?.sessionIds.orEmpty() + listOfNotNull(sessionId)
         return change(generation) { s ->
@@ -222,7 +228,8 @@ object ClaudeAiSync {
         val projects = RemoteThreads.projects(projectsBody, nowMillis).take(MAX_PROJECTS)
         // The chats of projects that aren't listed (archived, quiet for a week) are no Code sessions either.
         val unlisted = RemoteThreads.ownSessionIds(projectsBody) - projects.flatMap { it.ownSessionIds }.toSet()
-        val sessions = RemoteThreads.without(sessions(calls, same, nowMillis), unlisted)
+        val left = RemoteThreads.left(same, projects)
+        val sessions = RemoteThreads.without(sessions(calls, same, nowMillis), unlisted + left.keys)
         // A session that works or waits but belongs to no thread Clauder knows may be a new thread,
         // which moves no project's activity mark: read every thread list once to find it.
         val newcomers = RemoteThreads.newcomers(sessions, same?.threads.orEmpty(), projects, same?.readAt.orEmpty())
@@ -250,7 +257,7 @@ object ClaudeAiSync {
         val dismissed = RemoteThreads.stillDismissed(previous?.dismissed.orEmpty(), sessions)
         val listed = RemoteSnapshot(
             ClaudeAiExtras.carry(threads, same), nowMillis, organization, projects, sessions, dismissed,
-            pullRequests = same?.pullRequests.orEmpty(), readAt = same?.readAt.orEmpty(),
+            pullRequests = same?.pullRequests.orEmpty(), readAt = same?.readAt.orEmpty(), left = left,
         )
         val fresh = ClaudeAiExtras.read(calls, listed, nowMillis)
         return fresh.copy(readAt = fresh.readAt + threadReads)

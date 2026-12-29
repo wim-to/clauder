@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -25,12 +26,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -89,10 +92,20 @@ private fun NotificationSection(app: ClauderApp, resumes: Int) {
     var checks by remember { mutableIntStateOf(0) }
     val granted = remember(resumes, checks) { TaskNotifier.canNotify(context) }
     val promoted = remember(resumes, checks) { canPromote(context) }
+    val activity = LocalActivity.current
+    fun mayAskAgain() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+    // Whether a "no" can be the answer to a question that was really shown.
+    var explainedBefore by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         checks++
         // What waits right now shows at once, not only after its next change.
-        if (ok) scope.launch { app.redrawNotifications() } else context.startActivity(appNotificationSettings(context))
+        if (ok) {
+            scope.launch { app.redrawNotifications() }
+        } else if (!explainedBefore && !mayAskAgain()) {
+            // Android no longer shows its question: only its own page can turn them on.
+            context.startActivity(appNotificationSettings(context))
+        }
     }
 
     SettingsSection(stringResource(R.string.section_notifications)) {
@@ -103,6 +116,7 @@ private fun NotificationSection(app: ClauderApp, resumes: Int) {
             ) {
                 Button(onClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        explainedBefore = mayAskAgain()
                         launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
                         context.startActivity(appNotificationSettings(context))

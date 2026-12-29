@@ -193,5 +193,10 @@ class AlertLedgerTest {
         assertFalse(AlertLedger.newWait(failed, failed))
         // A result to review waits for its next reply.
         assertFalse(AlertLedger.newWait(working, review))
+        // A plain session has no reply time: its result shows again after a turn.
+        val plain = "claudeai:session:s1"
+        assertTrue(AlertLedger.newWait(working.copy(key = plain), review.copy(key = plain)))
+        assertFalse(AlertLedger.newWait(review.copy(key = plain), review.copy(key = plain)))
+        assertFalse(AlertLedger.newWait(null, review.copy(key = plain)))
     }
 }

@@ -8,15 +8,24 @@ import org.junit.Test
 
 class ExtrasTest {
     @Test
-    fun `a plain alert that was swiped away only comes back for news or when the app took it away`() {
-        // A silent redraw leaves a swiped plain alert alone.
-        assertFalse(NotificationPlan.posts(alert = false, plain = true, showing = false, restore = false))
-        assertTrue(NotificationPlan.posts(alert = true, plain = true, showing = false, restore = false))
-        assertTrue(NotificationPlan.posts(alert = false, plain = true, showing = true, restore = false))
+    fun `a notification that was swiped away only comes back for news or when the app took it away`() {
+        // A silent redraw leaves a swiped one alone.
+        assertFalse(NotificationPlan.posts(alert = false, showing = false, restore = false))
+        assertTrue(NotificationPlan.posts(alert = true, showing = false, restore = false))
+        assertTrue(NotificationPlan.posts(alert = false, showing = true, restore = false))
         // A Resolved that failed, a mute that was lifted, notifications allowed again.
-        assertTrue(NotificationPlan.posts(alert = false, plain = true, showing = false, restore = true))
-        // A Live Update is always kept up to date.
-        assertTrue(NotificationPlan.posts(alert = false, plain = false, showing = false, restore = false))
+        assertTrue(NotificationPlan.posts(alert = false, showing = false, restore = true))
+    }
+
+    @Test
+    fun `a Live Update shows when its steps appear and when its status changes, not for every other change`() {
+        val working = session()
+        assertTrue(NotificationPlan.newLiveUpdate(null, working))
+        assertTrue(NotificationPlan.newLiveUpdate(working.copy(tasks = emptyList(), steps = emptyList()), working))
+        assertTrue(NotificationPlan.newLiveUpdate(working, working.copy(state = SessionState.Waiting, status = ThreadStatus.ReadyForReview)))
+        // Read in the Claude app, a new one-line status: one that was swiped away stays away.
+        assertFalse(NotificationPlan.newLiveUpdate(working, working.copy(unread = true, need = "Something")))
+        assertFalse(NotificationPlan.newLiveUpdate(null, working.copy(tasks = emptyList(), steps = emptyList())))
     }
 
     @Test

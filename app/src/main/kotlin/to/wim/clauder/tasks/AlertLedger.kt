@@ -90,20 +90,24 @@ object AlertLedger {
     fun newReply(previous: TaskList?, next: TaskList): Boolean =
         previous != null &&
             next.apiStatus == ThreadStatus.ReadyForReview &&
-            !next.key.startsWith(TaskList.CLAUDE_AI_KEY_PREFIX + PLAIN_SESSION_PART) &&
+            !isPlainSession(next) &&
             next.updatedAt != previous.updatedAt
 
     /**
      * True when [next] newly waits for the person to act: it just began to, or it now asks or failed
      * on something else than [previous] did. Its notification then shows, also when [decide] says it
-     * makes no sound: a question must never go without one.
+     * makes no sound: a question must never go without one. A plain session has no reply time
+     * ([newReply]), so its result shows again after every turn it was seen working.
      */
     fun newWait(previous: TaskList?, next: TaskList): Boolean {
         val status = next.apiStatus
+        if (status == ThreadStatus.ReadyForReview) return isPlainSession(next) && previous?.state == SessionState.Running
         if (!NotificationPlan.urgent(status)) return false
         return previous?.apiStatus != status || previous.need != next.need ||
             (status == ThreadStatus.Failed && previous.updatedAt != next.updatedAt)
     }
+
+    private fun isPlainSession(list: TaskList) = list.key.startsWith(TaskList.CLAUDE_AI_KEY_PREFIX + PLAIN_SESSION_PART)
 
     /** The part of a row key that marks a plain Code session rather than a project thread. */
     private const val PLAIN_SESSION_PART = "session:"

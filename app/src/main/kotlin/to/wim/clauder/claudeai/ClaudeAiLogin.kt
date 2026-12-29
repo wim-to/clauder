@@ -14,17 +14,18 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.KeyStore
+import java.security.ProviderException
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import to.wim.clauder.tasks.AlertLedger
 import to.wim.clauder.tasks.AlertMark
-import java.security.GeneralSecurityException
-import java.security.KeyStore
-import java.security.ProviderException
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
 
 /** Never backed up (only backed_up_settings is, see res/xml/data_extraction_rules.xml). */
 private val Context.claudeAiLogin: DataStore<Preferences> by preferencesDataStore(
@@ -151,9 +152,13 @@ class ClaudeAiLogin(context: Context) {
      */
     private suspend fun editFor(signIn: SignIn, change: (MutablePreferences) -> Unit): Boolean {
         var current = false
-        store.edit {
-            current = it[sealedKey] == signIn.id
-            if (current) change(it)
+        try {
+            store.edit {
+                current = it[sealedKey] == signIn.id
+                if (current) change(it)
+            }
+        } catch (e: IOException) {
+            // No room to store it: what was read or done still counts and shows, until the app stops.
         }
         return current
     }

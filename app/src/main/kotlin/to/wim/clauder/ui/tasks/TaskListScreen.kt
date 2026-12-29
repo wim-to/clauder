@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -53,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -476,7 +478,10 @@ internal fun SessionsLoading(rows: Int = 3) {
         Modifier
             .fillMaxSize()
             .padding(TileDefaults.Margin)
-            .clearAndSetSemantics { contentDescription = label },
+            .clearAndSetSemantics { contentDescription = label }
+            // Cut off below on a low screen, instead of squeezed.
+            .clipToBounds()
+            .wrapContentHeight(Alignment.Top, unbounded = true),
         verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
