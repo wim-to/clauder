@@ -151,7 +151,6 @@
     <string name="resolved_done">Spuntato</string>
     <string name="action_undo">Annulla</string>
     <string name="action_answer">Rispondi</string>
-    <string name="thread_steps">Passaggi</string>
     <string name="step_of">Passaggio %1$d di %2$d</string>
     <string name="widget_counts_title">Stato di Clauder</string>
     <string name="widget_counts_description">Cosa ti aspetta e cosa è in corso</string>

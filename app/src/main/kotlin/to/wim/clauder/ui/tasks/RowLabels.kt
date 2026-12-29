@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -28,8 +29,8 @@ import androidx.compose.ui.unit.dp
 import to.wim.clauder.R
 import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.OpenList
-import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.ProjectLook
+import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.ui.theme.tintColors
 
 /* A thread's project and pull request, as small labels to tap on its row. */
@@ -70,7 +71,7 @@ private fun RowLabel(icon: Int, text: String, container: Color, content: Color, 
         color = container,
         contentColor = content,
         border = if (outlined) BorderStroke(1.dp, content.copy(alpha = 0.5f)) else null,
-        modifier = Modifier.semantics {
+        modifier = Modifier.roomWhenWrapped().semantics {
             role = Role.Button
             if (clickLabel != null) onClick(clickLabel, null)
         },
@@ -84,4 +85,11 @@ private fun RowLabel(icon: Int, text: String, container: Color, content: Color, 
             Text(text, style = MaterialTheme.typography.labelMedium, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+/** A one-line label has 8dp around it from its 48dp to tap; one that wrapped fills those, so it gets them here. */
+private fun Modifier.roomWhenWrapped() = layout { measurable, constraints ->
+    val label = measurable.measure(constraints)
+    val room = if (label.height > 48.dp.roundToPx()) 8.dp.roundToPx() else 0
+    layout(label.width, label.height + 2 * room) { label.place(0, room) }
 }

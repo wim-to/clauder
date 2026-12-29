@@ -1,11 +1,12 @@
 package to.wim.clauder.ui.tasks
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +44,7 @@ import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tasks.TaskStatus
 import to.wim.clauder.tasks.Usage
+import to.wim.clauder.ui.theme.arrowRotation
 
 /* Pieces the rows and their details share. */
 
@@ -52,11 +55,6 @@ internal fun openUrl(list: TaskList): String = LiveUpdate.openUrl(list)
 internal val rowTitleStyle: TextStyle
     @Composable @ReadOnlyComposable
     get() = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif)
-
-/** "12 min. ago" for when [list] last changed, in the phone's language; null when the time can't be read. */
-internal fun relativeTime(list: TaskList, nowMillis: Long): String? = list.updatedMillis()?.let {
-    DateUtils.getRelativeTimeSpanString(minOf(it, nowMillis), nowMillis, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
-}
 
 /** "Step 3 of 5" for the step Claude is on, or the next open one; null without steps. */
 @Composable
@@ -103,9 +101,6 @@ internal fun countsLabel(list: TaskList): String? = if (list.items.isEmpty()) {
     )
 }
 
-/** True when the pull request's checks or the workflow run failed, so the line shows in the error colour. */
-internal fun failed(list: TaskList): Boolean = list.pr?.ci == CiState.Failed || list.run?.state == CiState.Failed
-
 /** What goes on around the thread in one line: the reminder, the tool Claude runs or what it
  * changed, and the model. Pull requests, runs and usage have their own place. */
 @Composable
@@ -131,7 +126,7 @@ internal fun TaskDetails(tasks: List<TaskItem>) {
             Icon(
                 painterResource(R.drawable.ic_expand_more),
                 contentDescription = stringResource(if (open) R.string.section_expanded else R.string.section_collapsed),
-                modifier = Modifier.size(ButtonDefaults.IconSize).rotate(if (open) 180f else 0f),
+                modifier = Modifier.size(ButtonDefaults.IconSize).rotate(arrowRotation(open)),
             )
         }
         if (open) tasks.forEach { TaskRow(it) }
@@ -146,8 +141,12 @@ internal fun TaskRow(task: TaskItem) {
         TaskStatus.InProgress -> Triple(R.drawable.ic_circle_active, R.string.task_in_progress, MaterialTheme.colorScheme.primary)
         TaskStatus.Pending -> Triple(R.drawable.ic_circle_outline, R.string.task_pending, MaterialTheme.colorScheme.outline)
     }
+    // The marker sits in the middle of the first line, also with large text.
+    val line = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
     Row(verticalAlignment = Alignment.Top) {
-        Icon(painterResource(icon), contentDescription = stringResource(label), tint = tint, modifier = Modifier.size(20.dp))
+        Box(Modifier.heightIn(min = line), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = stringResource(label), tint = tint, modifier = Modifier.size(20.dp))
+        }
         Spacer(Modifier.width(12.dp))
         Text(
             task.subject,

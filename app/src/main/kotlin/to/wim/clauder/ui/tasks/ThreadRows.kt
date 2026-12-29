@@ -32,11 +32,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +78,8 @@ import to.wim.clauder.tasks.ShortTime
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.ThreadStatus
 import to.wim.clauder.ui.theme.TileDefaults
+import to.wim.clauder.ui.theme.Unfolding
+import to.wim.clauder.ui.theme.arrowRotation
 import to.wim.clauder.ui.theme.readableWidth
 import to.wim.clauder.ui.theme.rememberReducedMotion
 import to.wim.clauder.ui.theme.tilePosition
@@ -125,6 +130,7 @@ internal fun ThreadList(
     }
     val glow = if (glowing) rememberGlowPhase() else null
     val reduced = rememberReducedMotion()
+    val resizing = rememberResizing(ctx.unfolded)
     LazyColumn(
         state = state,
         modifier = Modifier.fillMaxSize(),
@@ -140,7 +146,8 @@ internal fun ThreadList(
         if (top != null) item(key = "top", contentType = "top") { top() }
         items(rows, key = OpenList::key, contentType = ::contentTypeOf) { row ->
             // Rows below a checked-off one move up, so it is clear which one left.
-            Box(if (reduced) Modifier else Modifier.animateItem()) {
+            // While a row unfolds the ones below follow its edge; gliding after it they would cover its details.
+            Box(if (reduced) Modifier else if (resizing) Modifier.animateItem(placementSpec = null) else Modifier.animateItem()) {
                 when (row) {
                     OpenList.Row.AllDone -> AllDone()
                     is OpenList.Row.Header -> PartHeader(row, onToggle = { onToggle(row.part) })
@@ -157,6 +164,19 @@ internal fun ThreadList(
         }
     }
 }
+
+/** True for the moment a row takes to unfold or fold, after [unfolded] changed. */
+@Composable
+private fun rememberResizing(unfolded: String?): Boolean {
+    var settled by remember { mutableStateOf(unfolded) }
+    LaunchedEffect(unfolded) {
+        delay(UNFOLD_MILLIS)
+        settled = unfolded
+    }
+    return settled != unfolded
+}
+
+private const val UNFOLD_MILLIS = 700L
 
 /** The time, re-read every minute so "4m" moves on. */
 @Composable
@@ -231,7 +251,7 @@ private fun PartHeader(row: OpenList.Row.Header, onToggle: () -> Unit) {
                     painterResource(R.drawable.ic_expand_more),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 2.dp).size(20.dp).rotate(if (row.open) 180f else 0f),
+                    modifier = Modifier.padding(start = 2.dp).size(20.dp).rotate(arrowRotation(row.open)),
                 )
             }
         }
@@ -327,13 +347,13 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
                             painterResource(R.drawable.ic_expand_more),
                             contentDescription = label,
                             tint = quiet,
-                            modifier = Modifier.size(22.dp).rotate(if (unfolded) 180f else 0f),
+                            modifier = Modifier.size(22.dp).rotate(arrowRotation(unfolded)),
                         )
                     }
                 }
             }
         }
-        if (unfolded) ThreadDetails(row, now, list.key in ctx.muted, content, ctx)
+        Unfolding(unfolded) { ThreadDetails(row, now, list.key in ctx.muted, content, ctx) }
     }
 }
 

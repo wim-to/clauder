@@ -48,7 +48,6 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   app's secondary pair. On a coloured row (waiting, selected) a label has a thin outline in its text colour,
   as its own colour can be close to the row's. A pull request's colour follows its checks, which are always in words too. These
   are the only place where more than the app's own colours show, so a project is recognised at a glance.
-  
 - **Rows:** besides the labels, three places to tap, each at least 48dp: the ring at the start checks off, the row opens
   the thread in the Claude app, the arrow at the end unfolds the details in place. The open ring
   only marks "to do", so a working thread never shows a whole ring: it has its steps, or a turning ring
@@ -76,3 +75,11 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   repository of the newest one (the GitHub app when installed), unless it is turned off under
   Settings > Appearance. The Issues tab was removed on 5 Dec 2026, Notes on 4 Dec 2026.
 - Where connected buttons get less than 112dp each (scaled with the text size: a three-way choice with large text), they use 8dp side padding and the chosen one shows only its fill, without the check, so a word never breaks in the middle ("Syst-em" before 2026-12-05). Between 112dp and 132dp each (three choices on most phones) they keep the check and use 12dp side padding, so "Systeem" stays whole (2026-12-23).
+- **Motion** (2026-12-29): movement uses the theme's expressive motion scheme and shows what changed. An
+  expand arrow swings round and the details grow out of their row, with the rows below following their
+  edge; a checked-off row leaves and the rest moves up. A short wait shows Material 3 Expressive's morphing
+  shape, 40dp (it fills the refresh button; 24dp inside a button with a label). A thread's ring and the slow
+  glow are the only things that move by themselves. With animations off, everything is simply there. The helpers are in
+  `ui/theme/Motion.kt`.
+- **Shadows:** none on the page. Tiles and the sheet stand apart by tone; only what floats over the page (the
+  Undo message, dialogs, the pull-to-refresh shape) has Material's own shadow.

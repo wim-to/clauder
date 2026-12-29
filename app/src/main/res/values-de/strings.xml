@@ -143,7 +143,6 @@
     <string name="resolved_done">Abgehakt</string>
     <string name="action_undo">Rückgängig</string>
     <string name="action_answer">Antworten</string>
-    <string name="thread_steps">Schritte</string>
     <string name="step_of">Schritt %1$d von %2$d</string>
     <string name="widget_counts_title">Clauder-Status</string>
     <string name="widget_counts_description">Was auf dich wartet und was in Arbeit ist</string>

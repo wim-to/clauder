@@ -143,7 +143,6 @@
     <string name="resolved_done">Afgevinkt</string>
     <string name="action_undo">Ongedaan maken</string>
     <string name="action_answer">Antwoorden</string>
-    <string name="thread_steps">Stappen</string>
     <string name="step_of">Stap %1$d van %2$d</string>
     <string name="widget_counts_title">Clauder-status</string>
     <string name="widget_counts_description">Wat op je wacht en wat bezig is</string>

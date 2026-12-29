@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import to.wim.clauder.tasks.StatusRing
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.ui.theme.rememberReducedMotion
@@ -107,17 +106,3 @@ private fun rememberPulse(): State<Float>? {
 private const val STROKE_FRACTION = 0.13f
 private const val GAP_DEGREES = 14f
 private const val PULSE_MILLIS = 900
-
-/** The ring sizes rows use. */
-object RingSize {
-    val Hero = 56.dp
-    val Large = 40.dp
-    val Medium = 34.dp
-    val Small = 32.dp
-
-    /** A thread row that asks, works or failed. */
-    val Row = 32.dp
-
-    /** A quiet row: idle or resolved. */
-    val Compact = 24.dp
-}

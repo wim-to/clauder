@@ -151,7 +151,6 @@
     <string name="resolved_done">Coché</string>
     <string name="action_undo">Annuler</string>
     <string name="action_answer">Répondre</string>
-    <string name="thread_steps">Étapes</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
     <string name="widget_counts_title">État de Clauder</string>
     <string name="widget_counts_description">Ce qui vous attend et ce qui est en cours</string>
