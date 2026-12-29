@@ -78,7 +78,7 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
 - **Motion** (2026-12-29): movement uses the theme's expressive motion scheme and shows what changed. An
   expand arrow swings round and the details grow out of their row, with the rows below following their
   edge; a checked-off row leaves and the rest moves up. A short wait shows Material 3 Expressive's morphing
-  shape, 40dp (it fills the refresh button; 24dp inside a button with a label). A thread's ring and the slow
+  shape, 40dp when the list is pulled down (24dp inside a button with a label). A thread's ring and the slow
   glow are the only things that move by themselves. With animations off, everything is simply there. The helpers are in
   `ui/theme/Motion.kt`.
 - **Shadows:** none on the page. Tiles and the sheet stand apart by tone; only what floats over the page (the

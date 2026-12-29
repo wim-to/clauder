@@ -2,6 +2,13 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: No refresh button in the app
+
+Wim asked to remove it. The list is read when the app opens or comes back, and
+pulling it down still reads it at once.
+- **A pull on an empty list shows the refresh sign too.** Only the button showed that read before.
+- **The widget keeps its button:** a widget can't be pulled down.
+
 ## 2026-12-29: Audit round 7: the second round without anything serious ends the audit
 
 - **Only a higher number is a new question.** When a permission prompt is answered and the earlier question still stands,
