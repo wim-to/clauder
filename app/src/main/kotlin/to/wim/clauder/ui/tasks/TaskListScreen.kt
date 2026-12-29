@@ -41,11 +41,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -105,7 +107,8 @@ internal class ListActions(
     val reopen: suspend (String) -> Boolean,
     val markRead: suspend (String) -> Unit,
     val mute: suspend (String, Boolean) -> Unit,
-    val refresh: () -> Unit,
+    /** Reads claude.ai now; false when it couldn't be read. */
+    val refresh: suspend () -> Boolean,
     val openSettings: () -> Unit,
     val signIn: () -> Unit,
 )
@@ -128,7 +131,6 @@ fun TaskListScreen(
     val connected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
     val needsSignIn by app.claudeAiLogin.needsSignIn.collectAsState(initial = false)
     val refreshing by ClaudeAiRefresh.running.collectAsState()
-    val scope = rememberCoroutineScope()
     TaskListContent(
         lists = lists,
         projects = projects,
@@ -143,7 +145,7 @@ fun TaskListScreen(
             reopen = app::reopenThread,
             markRead = { app.markRead(it) },
             mute = { key, mute -> app.setMuted(key, mute) },
-            refresh = { scope.launch { ClaudeAiRefresh.run(app) } },
+            refresh = { ClaudeAiRefresh.run(app) },
             openSettings = onOpenSettings,
             signIn = onSignIn,
         ),
@@ -203,6 +205,17 @@ internal fun TaskListContent(
     LaunchedEffect(status.refreshing) { if (!status.refreshing) pulled = false }
 
     val hasList = status.connected && (lists.isNotEmpty() || projects.isNotEmpty())
+    val currentHasList by rememberUpdatedState(hasList)
+    val currentNeedsSignIn by rememberUpdatedState(status.needsSignIn)
+    val scope = rememberCoroutineScope()
+    val failedText = stringResource(R.string.tasks_error_title)
+    val refresh: () -> Unit = {
+        scope.launch {
+            // The rows stay when claude.ai can't be read, so without a word they would look up to date. Without
+            // rows the screen itself says it, and a sign-in that ended has its own notice.
+            if (!actions.refresh() && currentHasList && !currentNeedsSignIn) snackbar.showSnackbar(failedText)
+        }
+    }
     SheetScaffold(
         title = { Text(stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -212,7 +225,7 @@ internal fun TaskListContent(
             null
         },
         actions = {
-            if (status.connected) RefreshButton(status.refreshing, actions.refresh)
+            if (status.connected) RefreshButton(status.refreshing, refresh)
             RoundIconButton(R.drawable.ic_settings_outlined, stringResource(R.string.settings_title), actions.openSettings)
         },
         header = if (hasList && groups.isNotEmpty()) {
@@ -222,14 +235,14 @@ internal fun TaskListContent(
         },
     ) { padding ->
         when {
-            !status.connected -> SignInState(actions.signIn)
+            !status.connected -> SignInState(actions.signIn, Modifier.padding(padding))
             // claude.ai no longer accepts the sign-in and nothing is kept to show.
-            status.needsSignIn && !hasList -> SignInAgainState(actions.signIn)
+            status.needsSignIn && !hasList -> SignInAgainState(actions.signIn, Modifier.padding(padding))
             else -> RefreshBox(
                 isRefreshing = status.refreshing && hasList && pulled,
                 onRefresh = {
                     pulled = true
-                    actions.refresh()
+                    refresh()
                 },
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -264,11 +277,12 @@ internal fun TaskListContent(
                         },
                     )
                     ReadState.Loading -> SessionsLoading()
-                    ReadState.Failed -> ReadFailedState(actions.refresh)
+                    ReadState.Failed -> ReadFailedState(refresh, Modifier.padding(padding))
                     ReadState.Empty -> EmptyState(
                         icon = R.drawable.ic_inbox,
                         title = stringResource(R.string.tasks_empty_title),
                         body = stringResource(R.string.tasks_empty_body),
+                        modifier = Modifier.padding(padding),
                     )
                 }
             }
@@ -336,26 +350,26 @@ private fun GroupButtons(group: OpenList.Group, lists: List<TaskList>, newIssueB
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         group.projectId?.let { id ->
-            GroupButton(R.drawable.ic_open_in_new, stringResource(R.string.group_project), stringResource(R.string.project_open, group.name)) {
+            GroupButton(R.drawable.ic_open_in_new, stringResource(R.string.group_project), group.name) {
                 ClaudeApp.open(context, ProjectChat.url(id))
             }
         }
         if (repo != null) {
-            GroupButton(R.drawable.ic_issue_add, stringResource(R.string.group_issue), stringResource(R.string.issue_new_in, repo.fullName)) {
+            GroupButton(R.drawable.ic_issue_add, stringResource(R.string.group_issue), repo.fullName) {
                 ClaudeApp.openAny(context, repo.newIssueUrl)
             }
         }
     }
 }
 
-/** A short label on a tonal button; screen readers hear [description], which says it in full. */
+/** A short label on a tonal button; screen readers also hear what it is [about]. */
 @Composable
-private fun GroupButton(@DrawableRes icon: Int, label: String, description: String, onClick: () -> Unit) {
+private fun GroupButton(@DrawableRes icon: Int, label: String, about: String, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
         contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
-        modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = description },
+        modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = "$label, $about" },
     ) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
@@ -382,7 +396,6 @@ internal fun SignInAgainState(onSignIn: () -> Unit, modifier: Modifier = Modifie
     EmptyState(
         icon = R.drawable.ic_key,
         title = stringResource(R.string.sign_in_again_title),
-        body = stringResource(R.string.sign_in_again_body),
         actionLabel = stringResource(R.string.action_sign_in_again),
         onAction = onSignIn,
         modifier = modifier,
@@ -395,6 +408,7 @@ internal fun SignInAgainNotice(onSignIn: () -> Unit) {
     Column(
         Modifier
             .readableWidth()
+            .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(TileDefaults.GroupShape)
             .background(MaterialTheme.colorScheme.errorContainer)
@@ -417,13 +431,14 @@ internal fun SignInAgainNotice(onSignIn: () -> Unit) {
 
 /** claude.ai didn't answer and there is nothing kept to show: what to check, and Retry. */
 @Composable
-internal fun ReadFailedState(onRetry: () -> Unit) {
+internal fun ReadFailedState(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     EmptyState(
         icon = R.drawable.ic_cloud_off,
         title = stringResource(R.string.tasks_error_title),
         body = stringResource(R.string.tasks_error_body),
         actionLabel = stringResource(R.string.action_retry),
         onAction = onRetry,
+        modifier = modifier,
     )
 }
 
@@ -483,26 +498,25 @@ internal fun SessionsLoading(rows: Int = 3) {
 }
 
 @Composable
-private fun PlaceholderLine(fraction: Float, height: androidx.compose.ui.unit.Dp, alpha: Float) {
+private fun PlaceholderLine(fraction: Float, height: androidx.compose.ui.unit.Dp, alpha: State<Float>?) {
     Box(
         Modifier
             .fillMaxWidth(fraction)
             .height(height)
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { this.alpha = alpha?.value ?: 1f }
             .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
     )
 }
 
-/** A slow fade between 0.5 and 1 for placeholders; 1 when the user turned animations off. */
+/** A slow fade between 0.5 and 1 for placeholders; null, so none, when the user turned animations off. */
 @Composable
-private fun placeholderAlpha(): Float {
-    if (rememberReducedMotion()) return 1f
-    val pulse by rememberInfiniteTransition(label = "placeholder").animateFloat(
+private fun placeholderAlpha(): State<Float>? {
+    if (rememberReducedMotion()) return null
+    return rememberInfiniteTransition(label = "placeholder").animateFloat(
         initialValue = 0.5f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
         label = "placeholderAlpha",
     )
-    return pulse
 }

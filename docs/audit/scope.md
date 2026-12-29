@@ -20,3 +20,6 @@ Same scope, plus Gradle unit tests and lint, gitleaks on the full history and os
 
 ## Third audit, 2026-12-23 (head 61995e2)
 Same scope. Gradle unit tests and lint ran locally (Android SDK installed in the session). The screens were drawn to pictures with Robolectric and Roborazzi in a copy of the repository outside it (nothing of that was added here); `docs/audit/screens/` holds twelve of the 104 pictures. claude.ai was not contacted. No emulator or device.
+
+## Fourth audit, 2026-12-29 (starts at head c8fd546)
+Same scope, in rounds with new reviewers each time, until two rounds in a row find nothing Critical or High. Gradle unit tests and lint ran locally; screens were drawn in a copy outside the repository. claude.ai was not contacted. No emulator or device.

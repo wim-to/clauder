@@ -24,6 +24,10 @@ object TaskNotifier {
     /** A pull request's CI failed or it was merged: also without a sound. */
     private const val CHANNEL_PRS = "pull_requests"
 
+    /** claude.ai ended the sign-in, so nothing else can alert: also without a sound. */
+    private const val CHANNEL_SIGN_IN = "sign_in"
+    private const val SIGNED_OUT_ID = 0x7c1a0101
+
     /** Channels of earlier versions, deleted from phones that still have them: workflow runs (only
      * the Worker sent those), project chat replies, the two kinds of alert ("Waiting on you" and the
      * quiet "Updates") and the progress channel that the channels per status replaced, and the one
@@ -52,6 +56,11 @@ object TaskNotifier {
                     context.getString(R.string.channel_prs),
                     importance(CHANNEL_PRS),
                 ).apply { description = context.getString(R.string.channel_prs_description) },
+                NotificationChannel(
+                    CHANNEL_SIGN_IN,
+                    context.getString(R.string.action_sign_in),
+                    importance(CHANNEL_SIGN_IN),
+                ).apply { description = context.getString(R.string.sign_in_again_title) },
             ),
         )
         OLD_CHANNELS.forEach { manager.deleteNotificationChannel(it) }
@@ -229,6 +238,32 @@ object TaskNotifier {
             // The permission was taken away between the check and the call.
         }
     }
+
+    /** Says that claude.ai ended the sign-in and Clauder stopped looking. A tap opens the app, which offers to sign in. */
+    fun showSignedOut(context: Context) {
+        if (!canNotify(context)) return
+        val open = PendingIntent.getActivity(
+            context, SIGNED_OUT_ID, Intent(context, to.wim.clauder.MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val body = context.getString(R.string.sign_in_again_body)
+        val notification = NotificationCompat.Builder(context, CHANNEL_SIGN_IN)
+            .setSmallIcon(R.drawable.ic_stat_clauder)
+            .setContentTitle(context.getString(R.string.sign_in_again_title))
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(SIGNED_OUT_ID, notification)
+        } catch (e: SecurityException) {
+            // The permission was taken away between the check and the call.
+        }
+    }
+
+    /** claude.ai accepts the sign-in after all. */
+    fun cancelSignedOut(context: Context) = NotificationManagerCompat.from(context).cancel(SIGNED_OUT_ID)
 
     private fun prAlertId(prUrl: String): Int = "pr:$prUrl".hashCode()
 

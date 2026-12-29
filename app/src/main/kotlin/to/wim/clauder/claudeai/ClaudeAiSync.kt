@@ -142,11 +142,14 @@ object ClaudeAiSync {
         calls.organization = organization ?: current.organization
         val sessionId = RemoteThreads.sessionIdOf(key)
         val thread = RemoteThreads.threadFor(current, key)
+        // Known to belong to no project: only then is there nothing but the session itself to archive.
+        var plain = false
         val target = thread?.let { it.project.id to it.id }
             ?: sessionId?.let { id ->
                 val session = calls.get(ClaudeAi.Paths.session(id))
                 // Without an answer it could be a project thread: say it failed instead of guessing.
                 if (session.unanswered) return null
+                plain = session.ok && RemoteThreads.projectOf(session.body) == null
                 if (session.ok) RemoteThreads.bindingOf(session.body) else null
             }
         if (target != null) {
@@ -156,8 +159,9 @@ object ClaudeAiSync {
             return null
         } else {
             // A plain session has no thread: archive it on claude.ai, as the Claude app's Archive
-            // does. If claude.ai refuses, it is still set aside on this phone (below).
-            if (calls.post(ClaudeAi.Paths.archiveSession(sessionId), "{}").unanswered) return null
+            // does. If claude.ai refuses, it is still set aside on this phone (below). A project's own chat, or
+            // a session claude.ai says nothing about, is only set aside.
+            if (plain && calls.post(ClaudeAi.Paths.archiveSession(sessionId), "{}").unanswered) return null
         }
         val sessions = thread?.sessionIds.orEmpty() + listOfNotNull(sessionId)
         return change(generation) { s ->
@@ -216,7 +220,9 @@ object ClaudeAiSync {
         val (organization, projectsBody) = projectList(calls, savedOrganization, onSignInRefused) ?: return null
         val same = previous?.takeIf { it.organization == organization }
         val projects = RemoteThreads.projects(projectsBody, nowMillis).take(MAX_PROJECTS)
-        val sessions = sessions(calls, same, nowMillis)
+        // The chats of projects that aren't listed (archived, quiet for a week) are no Code sessions either.
+        val unlisted = RemoteThreads.ownSessionIds(projectsBody) - projects.flatMap { it.ownSessionIds }.toSet()
+        val sessions = RemoteThreads.without(sessions(calls, same, nowMillis), unlisted)
         // A session that works or waits but belongs to no thread Clauder knows may be a new thread,
         // which moves no project's activity mark: read every thread list once to find it.
         val newcomers = RemoteThreads.newcomers(sessions, same?.threads.orEmpty(), projects, same?.readAt.orEmpty())
@@ -226,12 +232,14 @@ object ClaudeAiSync {
             val before = same?.projects?.firstOrNull { it.id == project.id }
             val kept = same?.threads.orEmpty().filter { it.project.id == project.id }
             val readAt = same?.readAt?.get(mark)
-            if (newcomers.isEmpty() && RemoteThreads.keepsThreads(before, project, readAt, nowMillis, kept)) {
+            if (newcomers.isEmpty() && RemoteThreads.keepsThreads(before, project, readAt, nowMillis, kept) &&
+                !RemoteThreads.sessionsMoved(kept, same?.sessions.orEmpty(), sessions)
+            ) {
                 threadReads[mark] = readAt!!
                 return@flatMap kept.map { it.copy(project = project) }
             }
             val answer = calls.get(ClaudeAi.Paths.threadRoots(project.id))
-            if (!answer.readable) return@flatMap kept.map { it.copy(project = project) }
+            if (!answer.hasList) return@flatMap kept.map { it.copy(project = project) }
             threadReads[mark] = nowMillis
             RemoteThreads.threads(answer.body, project)
         }
@@ -255,7 +263,7 @@ object ClaudeAiSync {
      */
     private suspend fun sessions(calls: ClaudeAiCalls, previous: RemoteSnapshot?, nowMillis: Long): List<RemoteSession> {
         val answer = calls.get(ClaudeAi.Paths.sessions())
-        if (!answer.readable) return previous?.sessions.orEmpty()
+        if (!answer.hasList) return previous?.sessions.orEmpty()
         val before = previous?.sessions.orEmpty().associateBy { it.id }
         var reads = 0
         return RemoteSessions.sessions(answer.body).map { listed ->
@@ -292,7 +300,7 @@ object ClaudeAiSync {
         }
         if (saved != null) {
             val answer = ask(saved)
-            if (answer.readable) return saved to answer.body
+            if (answer.hasList) return saved to answer.body
             if (answer.ok || answer.unanswered) return null
         }
         val orgs = calls.get(ClaudeAi.Paths.ORGANIZATIONS)
@@ -301,7 +309,7 @@ object ClaudeAiSync {
             return null
         }
         return ClaudeAi.organizations(orgs.body).filter { it != saved }.firstNotNullOfOrNull { org ->
-            ask(org).takeIf { it.readable }?.let { org to it.body }
+            ask(org).takeIf { it.hasList }?.let { org to it.body }
         }
     }
 

@@ -67,8 +67,10 @@ data class RemoteThread(
         get() = when {
             status == "resolved" -> ThreadStatus.Resolved
             status == "archived" -> ThreadStatus.Archived
-            status == FAILED_BUCKET || FAILED_BUCKET in buckets -> ThreadStatus.Failed
+            status == FAILED_BUCKET -> ThreadStatus.Failed
             status == "needs_input" || BLOCKED_BUCKET in buckets -> ThreadStatus.NeedsYou
+            // One session that failed doesn't stop the thread while another one works.
+            FAILED_BUCKET in buckets && WORKING_BUCKET !in buckets -> ThreadStatus.Failed
             status == "working" || WORKING_BUCKET in buckets -> ThreadStatus.Working
             REVIEW_BUCKET in buckets -> ThreadStatus.ReadyForReview
             status == "idle" -> ThreadStatus.Idle
@@ -116,6 +118,30 @@ object RemoteThreads {
             .sortedByDescending { p -> p.lastActivityAt?.let(::millis) ?: 0L }
     } catch (e: JSONException) {
         emptyList()
+    }
+
+    /** The project chat and overview sessions of every project in the list, also of the ones
+     * [projects] leaves out: they are no plain Code sessions. */
+    fun ownSessionIds(body: String): List<String> = try {
+        val data = JSONObject(body).optJSONArray("data") ?: JSONArray()
+        (0 until data.length()).mapNotNull { data.optJSONObject(it) }
+            .flatMap { listOfNotNull(it.text("channel_session_id"), it.text("overview_session_id")) }
+    } catch (e: JSONException) {
+        emptyList()
+    }
+
+    /** [sessions] without the ones in [ids], whatever kind prefix either has. */
+    fun without(sessions: List<RemoteSession>, ids: List<String>): List<RemoteSession> {
+        val left = ids.map { id(it) }.toSet()
+        return sessions.filter { id(it.id) !in left }
+    }
+
+    /** Whether a session of one of [threads] changed status, came or went between two session lists:
+     * the thread's own status then changed too, which moves no mark of its project. */
+    fun sessionsMoved(threads: List<RemoteThread>, before: List<RemoteSession>, now: List<RemoteSession>): Boolean {
+        val was = before.associate { id(it.id) to it.apiStatus }
+        val current = now.associate { id(it.id) to it.apiStatus }
+        return threads.flatMap { it.sessionIds }.map { id(it) }.any { was[it] != current[it] }
     }
 
     /**
@@ -456,14 +482,22 @@ object RemoteThreads {
      * (`hearth_binding`, or `created_for_hearth_channel_id` for the project). Recognised by the
      * id kinds claude.ai uses: chan_… for a project, cmsg_… for a thread. Null for a plain session.
      */
-    fun bindingOf(body: String): Pair<String, String>? = try {
-        val root = JSONObject(body)
-        val session = root.optJSONObject("response_shape") ?: root
-        val binding = session.opt("hearth_binding")
-        val channel = idsIn(binding).firstOrNull { it.startsWith(CHANNEL_ID_PREFIX) }
+    fun bindingOf(body: String): Pair<String, String>? {
+        val session = sessionOf(body) ?: return null
+        val channel = projectOf(body) ?: return null
+        val thread = idsIn(session.opt("hearth_binding")).firstOrNull { it.startsWith(THREAD_ID_PREFIX) } ?: return null
+        return channel to thread
+    }
+
+    /** The project a session was made for, from the same answer; null for a plain session. */
+    fun projectOf(body: String): String? {
+        val session = sessionOf(body) ?: return null
+        return idsIn(session.opt("hearth_binding")).firstOrNull { it.startsWith(CHANNEL_ID_PREFIX) }
             ?: session.text("created_for_hearth_channel_id")
-        val thread = idsIn(binding).firstOrNull { it.startsWith(THREAD_ID_PREFIX) }
-        if (channel != null && thread != null) channel to thread else null
+    }
+
+    private fun sessionOf(body: String): JSONObject? = try {
+        JSONObject(body).let { it.optJSONObject("response_shape") ?: it }
     } catch (e: JSONException) {
         null
     }
@@ -499,13 +533,15 @@ object RemoteThreads {
 
     /**
      * [snapshot] with [threadId] open again: idle until the next read says what it really is, and
-     * its sessions no longer set aside.
+     * its sessions no longer set aside. That read asks for its project's threads again.
      */
     fun reopened(snapshot: RemoteSnapshot, threadId: String): RemoteSnapshot {
-        val own = snapshot.threads.firstOrNull { it.id == threadId }?.sessionIds.orEmpty().map { id(it) }.toSet()
+        val thread = snapshot.threads.firstOrNull { it.id == threadId }
+        val own = thread?.sessionIds.orEmpty().map { id(it) }.toSet()
         return snapshot.copy(
-            threads = snapshot.threads.map { if (it.id == threadId) it.copy(status = "idle") else it },
+            threads = snapshot.threads.map { if (it.id == threadId) it.copy(status = "idle", buckets = emptyList()) else it },
             dismissed = snapshot.dismissed - own,
+            readAt = if (thread == null) snapshot.readAt else snapshot.readAt - (THREADS_READ_MARK + thread.project.id),
         )
     }
 

@@ -28,8 +28,9 @@ data class PullRequest(
     val autoMerge: Boolean = false,
     val queued: Boolean = false,
 ) {
-    /** It merges without anyone doing more: queued, or approved with auto-merge on. */
-    val landing: Boolean get() = state == PrState.Open && (queued || (autoMerge && review == Review.Approved))
+    /** It merges without anyone doing more: queued, or approved with auto-merge on and no failed checks,
+     * which would hold the merge back. */
+    val landing: Boolean get() = state == PrState.Open && (queued || (autoMerge && review == Review.Approved && ci != CiState.Failed))
 
     /** This one, from an answer that doesn't say everything, with the rest as in [known]. */
     fun keeping(known: PullRequest?): PullRequest = if (known == null) {

@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-29_
 
 Clauder shows the task lists of your own Claude Code sessions. It talks only to claude.ai, and
 only after you sign in to claude.ai in Settings. It has no server of its own.
@@ -21,7 +21,7 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   keeps claude.ai's "not read yet" flags and how many decisions in a thread are still open. For the
   threads and sessions it shows (working or waiting) it also reads what each thread delivered (its
   outputs), only to find its pull request, the project's pull request list and claude.ai's GitHub lookup of
-  each pull request they link to; it keeps each pull request's number, link, state, CI result and review result. It does that when the app opens or
+  each pull request they link to; it keeps each pull request's number, link, state, CI result, review result and whether it merges by itself. It does that when the app opens or
   refreshes and about every 15 minutes in the background (every minute while a
   project chat waits for Claude's answer), at most once a minute. The thread list is shown in the
   app, in the widget and in notifications, and the start of Claude's reply in a project
@@ -33,7 +33,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   The **New issue** button on a project only links to GitHub: it opens github.com (or the GitHub
   app) with that repository's address. Clauder sends nothing to GitHub itself.
   When you tap **Check off**, Clauder also asks claude.ai to resolve that thread (the thread's
-  id and project id, nothing else), the same as Resolve in the Claude app. When you open a thread or session
+  id and project id, nothing else), the same as Resolve in the Claude app. **Put back** asks it to open
+  that thread again, with the same ids. When you open a thread or session
   that claude.ai says is unread, it asks claude.ai to mark it read (for a project thread its id, its project id and the
   id of its newest message; for a plain session its id and the id of its newest event; nothing else), the same as opening it in the Claude app. For a session row it
   first asks claude.ai which thread that session belongs to; a Code session outside any project is

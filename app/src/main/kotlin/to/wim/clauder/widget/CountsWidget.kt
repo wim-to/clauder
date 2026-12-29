@@ -98,6 +98,7 @@ class CountsWidget : GlanceAppWidget() {
                             LocalSize.current.width.value.toInt(),
                             mapOf(CountsBar.Kind.Waiting to waiting, CountsBar.Kind.Working to working, CountsBar.Kind.Review to review),
                             CountsBar.Kind.entries.associateWith { context.getString(look(it).label).length },
+                            context.resources.configuration.fontScale,
                         )
                         val stretched = CountsBar.stretched(pills)
                         pills.forEachIndexed { i, pill ->

@@ -21,6 +21,10 @@ data class CallResult(val code: Int? = null, val body: String = "", val error: S
         false
     }
 
+    /** [readable], with the list every thread, project and session answer has, even when it is empty. Another
+     * object says nothing about what there is, so it must not clear what was read before. */
+    val hasList: Boolean get() = readable && org.json.JSONObject(body).let { it.has("data") || it.has("sections") }
+
     /** claude.ai itself didn't answer: no network, too busy or broken, or Cloudflare's check in front of it. */
     val unanswered: Boolean
         get() = code == null || code >= 500 || code == 408 || code == 429 || (!ok && body.trimStart().startsWith("<"))

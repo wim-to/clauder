@@ -1,7 +1,7 @@
 package to.wim.clauder.ui.claudeai
 
-import to.wim.clauder.ui.theme.BackButton
 import android.graphics.Bitmap
+import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -9,14 +9,15 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -24,19 +25,26 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAi
 import to.wim.clauder.claudeai.ClaudeAiLogin
+import to.wim.clauder.ui.theme.BackButton
 
 /**
  * claude.ai's own sign-in page. As soon as claude.ai has set its sign-in cookie, Clauder keeps an
@@ -49,6 +57,7 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
     var saved by remember { mutableStateOf(false) }
     // The page's load progress, 0 to 100; the bar under the app bar shows while it is below 100.
     var progress by remember { mutableIntStateOf(0) }
+    val page = rememberSaveable(saver = SignInPage.Saver) { SignInPage() }
     BackHandler { onDone() }
 
     fun checkCookie() {
@@ -59,7 +68,15 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
         scope.launch {
             // Not in this screen's scope: turning the phone now must not stop it halfway.
             app.scope.launch {
-                app.signInClaudeAi(key, ClaudeAi.organizationFrom(cookies))
+                try {
+                    app.signInClaudeAi(key, ClaudeAi.organizationFrom(cookies))
+                } catch (e: GeneralSecurityException) {
+                    // The phone's key store refused: the page closes and the app still offers to sign in.
+                } catch (e: ProviderException) {
+                    // The same, from the key store's own process.
+                } catch (e: IOException) {
+                    // No room to store it.
+                }
                 ClaudeAiLogin.forgetWebLogin()
             }.join()
             onDone()
@@ -74,7 +91,7 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
             )
         },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
             if (progress < 100) {
                 LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
             } else {
@@ -87,10 +104,13 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             AndroidView(
-                factory = { context -> signInWebView(context, onPage = { checkCookie() }, onProgress = { progress = it }) },
+                factory = { context ->
+                    signInWebView(context, page.state, onPage = { checkCookie() }, onProgress = { progress = it }).also { page.view = it }
+                },
                 modifier = Modifier.fillMaxSize(),
                 // Its cache would keep pages of claude.ai, and a WebView isn't freed by itself.
                 onRelease = { view ->
+                    page.view = null
                     view.stopLoading()
                     view.clearCache(true)
                     view.destroy()
@@ -106,9 +126,26 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
     }
 }
 
+/** Where the person was on the sign-in page, so that turning the phone doesn't start it over. */
+private class SignInPage(val state: Bundle? = null) {
+    var view: WebView? = null
+
+    companion object {
+        val Saver = Saver<SignInPage, Bundle>(
+            save = { page -> Bundle().also { page.view?.saveState(it) } },
+            restore = { SignInPage(it) },
+        )
+    }
+}
+
 // claude.ai's sign-in page needs JavaScript. The WebView exposes no app objects to the page
 // (no addJavascriptInterface), so lint's SetJavaScriptEnabled warning is expected here.
-private fun signInWebView(context: android.content.Context, onPage: () -> Unit, onProgress: (Int) -> Unit): WebView = WebView(context).apply {
+private fun signInWebView(
+    context: android.content.Context,
+    state: Bundle?,
+    onPage: () -> Unit,
+    onProgress: (Int) -> Unit,
+): WebView = WebView(context).apply {
     settings.javaScriptEnabled = true
     settings.domStorageEnabled = true
     CookieManager.getInstance().setAcceptCookie(true)
@@ -120,5 +157,5 @@ private fun signInWebView(context: android.content.Context, onPage: () -> Unit, 
     webChromeClient = object : WebChromeClient() {
         override fun onProgressChanged(view: WebView, newProgress: Int) = onProgress(newProgress)
     }
-    loadUrl(ClaudeAi.LOGIN_URL)
+    if (state == null || restoreState(state) == null) loadUrl(ClaudeAi.LOGIN_URL)
 }

@@ -22,6 +22,8 @@ class PhoneStartReceiver : BroadcastReceiver() {
         val pending = goAsync()
         app.scope.launch {
             try {
+                // Its notifications are back before Android may stop the app again.
+                app.started.join()
                 if (app.claudeAiLogin.isConnected.first() && !app.claudeAiLogin.needsSignIn.first()) ClaudeAiJob.scheduleSoon(app)
             } finally {
                 pending.finish()

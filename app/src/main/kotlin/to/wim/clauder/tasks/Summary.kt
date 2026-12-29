@@ -32,7 +32,8 @@ object NotificationPlan {
      * Whether a session's notification is posted now. A plain alert ([plain]) that is no longer
      * [showing] was swiped away and stays away on a silent redraw, until there is something new to
      * say ([alert]). [restore] puts it back anyway: the app took it away itself (a Resolved that
-     * failed, a mute that was lifted) or notifications were only just allowed.
+     * failed, a mute that was lifted), Android did (a restart, an update), notifications were only just
+     * allowed, or the thread newly waits ([AlertLedger.newWait]).
      */
     fun posts(alert: Boolean, plain: Boolean, showing: Boolean, restore: Boolean): Boolean =
         alert || restore || !plain || showing

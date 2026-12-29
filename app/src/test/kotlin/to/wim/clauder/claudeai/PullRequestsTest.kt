@@ -60,6 +60,8 @@ class PullRequestsTest {
         assertFalse(landing(""""review_decision":"APPROVED","auto_merge":null"""))
         assertFalse(landing(""""review_decision":"APPROVED","auto_merge_enabled":false"""))
         assertFalse(landing(""""auto_merge":{"merge_method":"squash"}"""))
+        // Failed checks hold auto-merge back: that one needs work.
+        assertFalse(landing(""""review_decision":"APPROVED","ci_status":"failure","auto_merge_enabled":true"""))
         assertFalse(PullRequests.status("""{"state":"closed","merged":true,"is_in_merge_queue":true}""", ref)!!.landing)
         val pr = PullRequests.status("""{"state":"open","auto_merge":{},"is_in_merge_queue":true}""", ref)!!
         assertEquals(pr, PullRequests.fromJson(PullRequests.toJson(pr)))
@@ -210,5 +212,43 @@ class PullRequestsTest {
         assertNull(PullRequests.threadFor(alert, listOf(other)))
         assertEquals(ref.url, PullRequests.openUrl(alert, null))
         assertEquals(ref.url, PullRequests.openUrl(alert, thread.copy(url = null)))
+    }
+
+    @Test
+    fun `checks that pass again are named, so their alert can go`() {
+        val failed = PullRequest(63, ref.url, PrState.Open, CiState.Failed, null)
+        val before = mapOf("a" to failed, "b" to failed, "c" to failed.copy(ci = CiState.Running))
+        val after = mapOf("a" to failed.copy(ci = CiState.Passed), "b" to failed, "c" to failed.copy(ci = CiState.Passed))
+        assertEquals(listOf(ref.url), PullRequests.recovered(before, after))
+    }
+
+    @Test
+    fun `a landing pull request of a session is followed too`() = runBlocking {
+        val session = RemoteSession(
+            id = "session_P", title = "Plain", status = "active", bucket = null, worker = "idle",
+            connection = "connected", statusLine = null, lastEventAt = "2026-12-02T11:00:00Z", prRef = "a/b#5",
+        )
+        val queued = PullRequest(5, "https://github.com/a/b/pull/5", PrState.Open, CiState.Passed, null, queued = true)
+        val snapshot = RemoteSnapshot(emptyList(), now, "org", sessions = listOf(session), pullRequests = mapOf("a/b#5" to queued))
+        val answers = mapOf(ClaudeAi.Paths.pullRequest("a", "b", 5) to """{"state":"closed","merged":true}""")
+        val read = ClaudeAiExtras.read(calls(answers, mutableListOf()), snapshot, now)
+        assertEquals(PrState.Merged, read.pullRequests["a/b#5"]?.state)
+    }
+
+    @Test
+    fun `closed in the project list is only believed after the lookup, and the thread's own pull request stays`() = runBlocking {
+        val thread = RemoteThread(
+            "cmsg_7", project, "Working", "working", sessionIds = listOf("cse_A"), updatedAt = "2026-12-02T11:00:00Z", prKey = "a/b#9",
+        )
+        val open = PullRequest(9, "https://github.com/a/b/pull/9", PrState.Open, CiState.Passed, null)
+        val answers = mapOf(
+            ClaudeAi.Paths.projectPullRequests("chan_1") to """{"data":[
+                {"thread_id":"cmsg_7","url":"https://github.com/a/b/pull/9","state":"closed"},
+                {"thread_id":"cmsg_7","url":"https://github.com/a/b/pull/5","state":"open"}]}""",
+        )
+        val snapshot = RemoteSnapshot(listOf(thread), now, "org", listOf(project), pullRequests = mapOf("a/b#9" to open))
+        val read = ClaudeAiExtras.read(calls(answers, mutableListOf()), snapshot, now)
+        assertEquals("a/b#9", read.threads.single().prKey)
+        assertEquals(PrState.Open, read.pullRequests["a/b#9"]?.state)
     }
 }

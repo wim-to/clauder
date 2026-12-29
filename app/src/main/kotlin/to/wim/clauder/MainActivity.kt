@@ -36,15 +36,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as ClauderApp
+        couldNotify = TaskNotifier.canNotify(this)
         if (savedInstanceState == null) launch.value = launchOf(intent)
         val askForNotifications =
             NotificationAsk.onStart(Build.VERSION.SDK_INT, TaskNotifier.canNotify(this), savedInstanceState == null)
         setContent {
             // Android's own notification popup; the answer shows up through the next resume.
-            val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-                // What waits right now shows at once, not only after its next change.
-                if (ok) app.scope.launch { app.redrawNotifications() }
-            }
+            val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
             LaunchedEffect(Unit) {
                 if (askForNotifications) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
@@ -76,8 +74,15 @@ class MainActivity : ComponentActivity() {
         AppLaunch.parse(intent?.action, intent?.getStringExtra(AppLaunch.EXTRA_PROJECT))
             ?.also { AppShortcuts.reportUsed(this, it) }
 
+    /** Whether notifications were allowed when the app was last in front. */
+    private var couldNotify = false
+
     override fun onResume() {
         super.onResume()
         resumes.intValue++
+        // Allowed in Android's settings meanwhile: what waits shows at once, not only after its next change.
+        val can = TaskNotifier.canNotify(this)
+        if (can && !couldNotify) (application as ClauderApp).run { scope.launch { redrawNotifications() } }
+        couldNotify = can
     }
 }

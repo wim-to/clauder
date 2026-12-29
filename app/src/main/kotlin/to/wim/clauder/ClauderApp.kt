@@ -2,7 +2,9 @@ package to.wim.clauder
 
 import android.app.Application
 import android.content.Intent
+import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +34,7 @@ import to.wim.clauder.claudeai.SignIn
 import to.wim.clauder.settings.SettingsStore
 import to.wim.clauder.shortcuts.AppShortcuts
 import to.wim.clauder.tasks.AlertLedger
+import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tile.ClauderTileService
 import to.wim.clauder.widget.Widgets
@@ -43,6 +46,10 @@ class ClauderApp : Application() {
     /** For work that outlives a screen, such as reading claude.ai in the background. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** Done once what the last read showed, and its notifications, are back after a start. */
+    lateinit var started: Job
+        private set
+
     override fun onCreate() {
         super.onCreate()
         TaskNotifier.createChannels(this)
@@ -52,8 +59,10 @@ class ClauderApp : Application() {
         scope.launch { store.forgetNotes() }
         scope.launch { store.forgetStartTab() }
         scope.launch { store.forgetNotificationSettings() }
-        scope.launch {
+        started = scope.launch {
             restoreSnapshot()
+            // Android takes every notification away at a restart and an update: put them back, without a sound.
+            if (store.notificationsCleared(notificationStamp())) redrawNotifications()
             if (claudeAiLogin.isConnected.first() && !claudeAiLogin.needsSignIn.first()) ClaudeAiJob.schedule(this@ClauderApp)
         }
         // Redraw the widgets when something they show changes in the app.
@@ -72,6 +81,19 @@ class ClauderApp : Application() {
         }
     }
 
+    /** Differs after every restart of the phone and every update of the app. */
+    private fun notificationStamp(): String {
+        val boots = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, 0)
+        return "$boots/${packageManager.getPackageInfo(packageName, 0).lastUpdateTime}"
+    }
+
+    /** Runs [work]; false when this phone couldn't store the result (full storage), instead of stopping the app. */
+    private suspend fun stored(work: suspend () -> Boolean): Boolean = try {
+        work()
+    } catch (e: IOException) {
+        false
+    }
+
     /** Puts back what the last read showed. A sign-out or sign-in in the meantime wins ([ClaudeAiSync.generation]). */
     private suspend fun restoreSnapshot(generation: Int = ClaudeAiSync.generation) {
         ClaudeAiSync.restore(claudeAiLogin.snapshot.first(), generation)
@@ -85,18 +107,20 @@ class ClauderApp : Application() {
      * Mark resolved: resolves the thread behind [key] on claude.ai (as the Claude app's own Resolve
      * does). True when it worked; the row then shows Done right away.
      */
-    suspend fun resolveThread(key: String): Boolean {
-        val (generation, stored) = currentSignIn()
-        val signIn = stored ?: return false
+    suspend fun resolveThread(key: String): Boolean = stored {
+        val (generation, current) = currentSignIn()
+        val signIn = current ?: return@stored false
         restoreSnapshot(generation)
-        ClaudeAiSync.resolve(ClaudeAiClient(signIn.sessionKey), signIn.organization, key, generation) ?: return false
-        return account.withLock {
+        // Before it is resolved: a plain session's row is gone after that.
+        val pr = prUrlOf(key)
+        ClaudeAiSync.resolve(ClaudeAiClient(signIn.sessionKey), signIn.organization, key, generation) ?: return@stored false
+        account.withLock {
             if (!claudeAiLogin.saveSnapshot(signIn)) return@withLock false
             // Resolved: when it waits again, that is a new wait and alerts.
             val marks = claudeAiLogin.alertMarks()
             if (key in marks) claudeAiLogin.saveAlertMarks(signIn, marks - key)
             TaskNotifier.cancel(this, key)
-            cancelPrAlert(key)
+            pr?.let { TaskNotifier.cancelPrAlert(this, it) }
             Widgets.updateTasks(this)
             ClauderTileService.refresh(this)
             true
@@ -104,26 +128,31 @@ class ClauderApp : Application() {
     }
 
     /** Puts the checked-off thread behind [key] back on claude.ai. True when it worked. */
-    suspend fun reopenThread(key: String): Boolean {
-        val (generation, stored) = currentSignIn()
-        val signIn = stored ?: return false
+    suspend fun reopenThread(key: String): Boolean = stored {
+        val (generation, current) = currentSignIn()
+        val signIn = current ?: return@stored false
         restoreSnapshot(generation)
-        ClaudeAiSync.reopen(ClaudeAiClient(signIn.sessionKey), signIn.organization, key, generation) ?: return false
-        return account.withLock { claudeAiLogin.saveSnapshot(signIn) }
+        ClaudeAiSync.reopen(ClaudeAiClient(signIn.sessionKey), signIn.organization, key, generation) ?: return@stored false
+        account.withLock {
+            if (!claudeAiLogin.saveSnapshot(signIn)) return@withLock false
+            Widgets.updateTasks(this)
+            ClauderTileService.refresh(this)
+            true
+        }
     }
 
     /**
      * Marks the thread or session behind [key] read on claude.ai, as opening it in the Claude app
      * does. True when it worked.
      */
-    suspend fun markRead(key: String): Boolean {
-        val (generation, stored) = currentSignIn()
-        val signIn = stored ?: return false
+    suspend fun markRead(key: String): Boolean = stored {
+        val (generation, current) = currentSignIn()
+        val signIn = current ?: return@stored false
         restoreSnapshot(generation)
-        ClaudeAiSync.markRead(ClaudeAiClient(signIn.sessionKey), signIn.organization, key, generation) ?: return false
-        if (!claudeAiLogin.saveSnapshot(signIn)) return false
+        ClaudeAiSync.markRead(ClaudeAiClient(signIn.sessionKey), signIn.organization, key, generation) ?: return@stored false
+        if (!claudeAiLogin.saveSnapshot(signIn)) return@stored false
         Widgets.updateTasks(this)
-        return true
+        true
     }
 
     /** Mutes or unmutes the session behind [key] and redraws its notification. */
@@ -132,7 +161,7 @@ class ClauderApp : Application() {
         val list = board().firstOrNull { it.key == key }
         if (muted || list == null) {
             TaskNotifier.cancel(this, key)
-            if (muted) cancelPrAlert(key)
+            if (muted) prUrlOf(key)?.let { TaskNotifier.cancelPrAlert(this, it) }
         } else {
             // Also when it was a plain alert, which the mute took away.
             TaskNotifier.apply(this, list, all, alert = false, restore = true)
@@ -140,11 +169,9 @@ class ClauderApp : Application() {
         ClauderTileService.refresh(this)
     }
 
-    /** Takes away the alert about the pull request of the thread behind [key]. */
-    private fun cancelPrAlert(key: String) {
-        RemoteThreads.rows(ClaudeAiSync.snapshot.value, includeInactive = true)
-            .firstOrNull { it.key == key }?.pr?.let { TaskNotifier.cancelPrAlert(this, it.url) }
-    }
+    /** The link of the pull request of the thread behind [key]. */
+    private fun prUrlOf(key: String): String? =
+        RemoteThreads.rows(ClaudeAiSync.snapshot.value, includeInactive = true).firstOrNull { it.key == key }?.pr?.url
 
     /** Puts the notification of the session behind [key] back without a sound, after the app took it away itself. */
     suspend fun restoreNotification(key: String) = account.withLock {
@@ -235,7 +262,7 @@ class ClauderApp : Application() {
                     throw e
                 } catch (e: Exception) {
                     // Storage that is full, a launcher or widget host that refuses: this read is
-                    // lost, the next one tries again. Uncaught it would stop the app, every 15 minutes.
+                    // lost, the next one starts from what it showed. Uncaught it would stop the app, every 15 minutes.
                 } finally {
                     reading = null
                 }
@@ -259,12 +286,15 @@ class ClauderApp : Application() {
     /**
      * claude.ai no longer accepts [signIn], or this phone can no longer read the stored one (null): remember it
      * (the screens then show "Sign in again") and stop reading in the background. What was read
-     * before stays on screen until the person signs in again or signs out.
+     * before stays on screen until the person signs in again or signs out. A notification says so, as no
+     * thread can alert any more, and "Working" goes, which nothing would update.
      */
     private suspend fun signInRefused(signIn: SignIn?) = account.withLock {
         if (!claudeAiLogin.markRefused(signIn)) return@withLock
         ClaudeAiJob.cancel(this)
         stopService(Intent(this, LiveSyncService::class.java))
+        board().filter { it.state == SessionState.Running }.forEach { TaskNotifier.cancel(this, it.key) }
+        TaskNotifier.showSignedOut(this)
     }
 
     private suspend fun readClaudeAi(minGapMillis: Long) {
@@ -293,7 +323,10 @@ class ClauderApp : Application() {
         val current = account.withLock {
             if (!claudeAiLogin.saveSnapshot(signIn)) return@withLock false
             // claude.ai answered a read the person asked for: the sign-in works after all.
-            if (claudeAiLogin.markAccepted(signIn)) ClaudeAiJob.schedule(this)
+            if (claudeAiLogin.markAccepted(signIn)) {
+                ClaudeAiJob.schedule(this)
+                TaskNotifier.cancelSignedOut(this)
+            }
             showRemoteChanges(signIn, before, snapshot)
             // Launchers limit how often shortcuts change, so only when the latest projects did.
             if (AppShortcuts.changed(before, snapshot)) AppShortcuts.update(this, snapshot)
@@ -317,9 +350,13 @@ class ClauderApp : Application() {
         // CI that failed or a merge since the last read, with the title of the row that links to it.
         if (before != null) {
             PullRequests.alerts(before.pullRequests, after.pullRequests).forEach { alert ->
-                val row = PullRequests.threadFor(alert, RemoteThreads.rows(after, includeInactive = true) + RemoteThreads.rows(before, includeInactive = true))
-                if (row == null || row.key !in store.muted.first()) TaskNotifier.showPrAlert(this, alert, row)
+                val known = RemoteThreads.rows(before, includeInactive = true)
+                val row = PullRequests.threadFor(alert, RemoteThreads.rows(after, includeInactive = true) + known)
+                // One that was already checked off stays quiet, as a muted one does.
+                val checkedOff = row != null && known.any { it.key == row.key && it.isFinished }
+                if (!checkedOff && (row == null || row.key !in store.muted.first())) TaskNotifier.showPrAlert(this, alert, row)
             }
+            PullRequests.recovered(before.pullRequests, after.pullRequests).forEach { TaskNotifier.cancelPrAlert(this, it) }
         }
         val changes = RemoteThreads.changes(earlier, board)
         if (changes.shown.isEmpty() && changes.gone.isEmpty()) {
@@ -335,17 +372,23 @@ class ClauderApp : Application() {
         val now = System.currentTimeMillis()
         // Which threads made a sound when, so one that keeps going back and forth makes one.
         val marks = claudeAiLogin.alertMarks().toMutableMap()
-        val states = RemoteThreads.rows(after, includeInactive = true).associate { it.key to it.state }
+        val all = RemoteThreads.rows(after, includeInactive = true).associateBy { it.key }
         changes.gone.forEach {
             TaskNotifier.cancel(this, it)
-            AlertLedger.left(marks[it], states[it])?.let { m -> marks[it] = m }
+            AlertLedger.left(marks[it], all[it]?.state)?.let { m -> marks[it] = m }
+            // Resolved in the Claude app: the alert about its pull request goes too.
+            all[it]?.takeIf { row -> row.isFinished }?.pr?.let { pr -> TaskNotifier.cancelPrAlert(this, pr.url) }
         }
         changes.shown.forEach { (previous, list) ->
             val (sound, mark) = AlertLedger.decide(previous, list, marks[list.key], now)
             marks[list.key] = mark
             // A new reply to a result shows up again on the quiet "Ready for review" channel.
             val reply = AlertLedger.newReply(previous, list)
-            TaskNotifier.apply(this, list, muted, alert = before != null && (sound || reply))
+            TaskNotifier.apply(
+                this, list, muted,
+                alert = before != null && (sound || reply),
+                restore = before == null || AlertLedger.newWait(previous, list),
+            )
         }
         claudeAiLogin.saveAlertMarks(signIn, AlertLedger.prune(marks, now))
         widgetDrawnMillis = now
