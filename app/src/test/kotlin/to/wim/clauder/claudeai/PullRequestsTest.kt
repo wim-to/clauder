@@ -13,6 +13,7 @@ import to.wim.clauder.tasks.PullRequest
 import to.wim.clauder.tasks.Review
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.tasks.ThreadStatus
 
 class PullRequestsTest {
     private val ref = PrRef("wimvdon", "clauder", 63)
@@ -48,6 +49,25 @@ class PullRequestsTest {
 
         assertNull(PullRequests.status("""{"title":"no state"}""", ref))
         assertNull(PullRequests.status("not json", ref))
+    }
+
+    @Test
+    fun `a pull request lands once it is queued, or approved with auto-merge on`() {
+        fun landing(fields: String) = PullRequests.status("""{"state":"open",$fields}""", ref)!!.landing
+        assertTrue(landing(""""review_decision":"APPROVED","auto_merge":{"merge_method":"squash"}"""))
+        assertTrue(landing(""""reviewDecision":"APPROVED","auto_merge_enabled":true"""))
+        assertTrue(landing(""""mergeQueueEntry":{"position":1}"""))
+        assertFalse(landing(""""review_decision":"APPROVED","auto_merge":null"""))
+        assertFalse(landing(""""review_decision":"APPROVED","auto_merge_enabled":false"""))
+        assertFalse(landing(""""auto_merge":{"merge_method":"squash"}"""))
+        assertFalse(PullRequests.status("""{"state":"closed","merged":true,"is_in_merge_queue":true}""", ref)!!.landing)
+        val pr = PullRequests.status("""{"state":"open","auto_merge":{},"is_in_merge_queue":true}""", ref)!!
+        assertEquals(pr, PullRequests.fromJson(PullRequests.toJson(pr)))
+    }
+
+    @Test
+    fun `the checks' summary is read from the project list's own field`() {
+        assertEquals(CiState.Passed, PullRequests.status("""{"state":"open","ci_rollup_state":"SUCCESS"}""", ref)?.ci)
     }
 
     @Test
@@ -137,6 +157,31 @@ class PullRequestsTest {
         // The page the thread delivered is the Claude app's: Clauder doesn't keep it.
         assertFalse("artifact/x" in RemoteThreads.snapshotToJson(read))
         assertEquals(read.readAt, restored?.readAt)
+    }
+
+    @Test
+    fun `the project list doesn't hide what only the lookup says`() = runBlocking {
+        val thread = RemoteThread(
+            "cmsg_7", project, "Done", "idle", sessionIds = listOf("cse_A"), updatedAt = "2026-12-02T11:00:00Z", buckets = listOf("review_ready"),
+        )
+        val answers = mapOf(
+            ClaudeAi.Paths.projectPullRequests("chan_1") to
+                """{"data":[{"thread_id":"cmsg_7","repo":"a/b","number":5,"state":"open","ci_rollup_state":"SUCCESS"}]}""",
+            ClaudeAi.Paths.pullRequest("a", "b", 5) to """{"state":"open","review_decision":"APPROVED","auto_merge":{"merge_method":"squash"}}""",
+        )
+        fun status(s: RemoteSnapshot) = RemoteThreads.rows(s, includeInactive = true).single().apiStatus
+        val first = ClaudeAiExtras.read(calls(answers, mutableListOf()), RemoteSnapshot(listOf(thread), now, "org", listOf(project)), now)
+        assertEquals(ThreadStatus.Landing, status(first))
+        // The list alone, a minute later while the lookup doesn't answer, changes nothing.
+        val listOnly = answers - ClaudeAi.Paths.pullRequest("a", "b", 5)
+        val second = ClaudeAiExtras.read(calls(listOnly, mutableListOf()), first, now + 61_000)
+        assertEquals(ThreadStatus.Landing, status(second))
+        // A landing pull request is followed under an idle thread too, until it is merged.
+        val idle = second.copy(threads = second.threads.map { it.copy(buckets = emptyList()) })
+        val merged = answers + (ClaudeAi.Paths.pullRequest("a", "b", 5) to """{"state":"closed","merged":true}""")
+        val third = ClaudeAiExtras.read(calls(merged, mutableListOf()), idle, now + 122_000)
+        assertEquals(ThreadStatus.Idle, status(third))
+        assertEquals(PrState.Merged, third.pullRequests["a/b#5"]?.state)
     }
 
     @Test

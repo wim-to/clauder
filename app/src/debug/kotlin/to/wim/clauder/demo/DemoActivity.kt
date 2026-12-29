@@ -20,6 +20,7 @@ import to.wim.clauder.tasks.DecisionOption
 import to.wim.clauder.tasks.PrState
 import to.wim.clauder.tasks.ProjectLook
 import to.wim.clauder.tasks.PullRequest
+import to.wim.clauder.tasks.Review
 import to.wim.clauder.tasks.TaskItem
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.TaskStatus
@@ -126,6 +127,9 @@ private object Demo {
             thread("Proofread the texts", APP, ThreadStatus.Idle, 1500).copy(summary = "The French and German texts are proofread."),
             thread("Watering schedule", GARDEN, ThreadStatus.Idle, 3000).copy(summary = "Three double entries are merged."),
             thread("Faster start", APP, ThreadStatus.Working, 1).copy(steps = steps(2, "Measure", "Find the slow part", "Write tests", "Fix", "Check")),
+            thread("Dark icons", APP, ThreadStatus.Landing, 90).copy(
+                pr = PullRequest(11, "https://github.com/example/weather/pull/11", PrState.Open, CiState.Running, Review.Approved, autoMerge = true),
+            ),
             thread("Compost guide", GARDEN, ThreadStatus.Resolved, 5000),
         )
     }

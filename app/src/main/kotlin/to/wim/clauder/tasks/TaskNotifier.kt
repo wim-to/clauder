@@ -65,6 +65,7 @@ object TaskNotifier {
     private fun channelDescriptionRes(status: ThreadStatus): Int = when (status) {
         ThreadStatus.NeedsYou -> R.string.channel_needs_you_description
         ThreadStatus.NeedsInput -> R.string.channel_needs_input_description
+        ThreadStatus.Failed -> R.string.channel_failed_description
         ThreadStatus.ReadyForReview -> R.string.channel_ready_for_review_description
         else -> R.string.channel_working_description
     }
@@ -143,6 +144,7 @@ object TaskNotifier {
     /** The Claude app's notification title for a thread that waits on the person, or null. */
     fun askTitleRes(update: LiveUpdate): Int? = when (update.ask) {
         LiveUpdate.Ask.Input -> R.string.notify_needs_input
+        LiveUpdate.Ask.Failed -> R.string.notify_failed
         null -> null
     }
 
@@ -306,6 +308,7 @@ object TaskNotifier {
         buttons.forEach { button ->
             when (button) {
                 NotificationPlan.Button.Answer -> builder.addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_answer), answer)
+                NotificationPlan.Button.Open -> builder.addAction(R.drawable.ic_open_in_new, context.getString(R.string.session_open), answer)
                 NotificationPlan.Button.OpenPr -> prUrl?.let {
                     builder.addAction(R.drawable.ic_open_in_new, context.getString(R.string.action_open_pr, prNumber ?: 0), linkIntent(context, id * 31 + 2, it))
                 }
@@ -400,7 +403,12 @@ object TaskNotifier {
         }
         update.group?.let { builder.setSortKey(it) }
         update.timeoutMs?.let { builder.setTimeoutAfter(it) }
-        val buttons = NotificationPlan.buttons(asks = ask != null, hasPr = update.prUrl != null, open = update.status != LiveUpdate.Status.Done)
+        val buttons = NotificationPlan.buttons(
+            asks = ask != null,
+            hasPr = update.prUrl != null,
+            open = update.status != LiveUpdate.Status.Done,
+            failed = update.ask == LiveUpdate.Ask.Failed,
+        )
         addButtons(context, builder, buttons, key, open, update.prUrl, update.prNumber)
 
         if (update.plain || Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) {

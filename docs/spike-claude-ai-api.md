@@ -64,7 +64,7 @@ calls them and reports what comes back (`claudeai/Probe.kt`).
 | Working | `working`, or `session_activity.working` |
 | Waiting for you | `needs_input`, `thread_waits_on_live_prompt`, or `session_requires_action` |
 | Done | `resolved` / `thread_resolved` (also a resolve by hand) |
-| Failed | `failed`, or `session_activity.ended = failed` |
+| Failed (under Waiting on you) | `failed`, or `session_activity.ended = failed` |
 | Inactive | `idle` |
 | Gone | `thread_deleted`, `archived` |
 

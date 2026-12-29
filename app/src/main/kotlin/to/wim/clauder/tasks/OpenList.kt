@@ -4,16 +4,17 @@ import to.wim.clauder.claudeai.ProjectOverview
 
 /**
  * What the one screen shows: everything that is still open, most urgent first, then what Claude is
- * working on and what was checked off. Open is a thread that waits for the person, is ready for
- * review, failed or went idle: the ones to check off or open. A working thread is not counted, as
- * there is nothing to do for it yet. Archived threads are left out.
+ * working on, what GitHub is about to merge and what was checked off. Open is a thread that waits
+ * for the person (one that failed included), is ready for review or went idle: the ones to check
+ * off or open. A working or landing thread is not counted, as there is nothing to do for it yet.
+ * Archived threads are left out.
  */
 object OpenList {
     /** How many checked-off threads show before "Show N more". */
     const val CHECKED_PREVIEW = 5
 
     /** The parts of the threads, top to bottom. The last one folds. */
-    enum class Part(val folds: Boolean = false) { Open, Idle, Working, Checked(folds = true) }
+    enum class Part(val folds: Boolean = false) { Open, Idle, Working, Landing, Checked(folds = true) }
 
     /** Something to filter on: a claude.ai project, or the repository of plain Code sessions. */
     data class Group(
@@ -28,10 +29,11 @@ object OpenList {
 
     /** The threads of the list, newest first in each status. */
     data class Content(
-        /** Waiting on you, then ready for review, then failed. */
+        /** Waiting on you, then ready for review. */
         val urgent: List<TaskList>,
         val idle: List<TaskList>,
         val working: List<TaskList>,
+        val landing: List<TaskList>,
         val checked: List<TaskList>,
     ) {
         val openCount: Int get() = urgent.size + idle.size
@@ -49,10 +51,10 @@ object OpenList {
         val layout = SessionsLayout.layout(lists)
         return Content(
             urgent = layout.of(ThreadStatus.Section.WaitingOnYou) +
-                layout.of(ThreadStatus.Section.ReadyForReview) +
-                layout.of(ThreadStatus.Section.Failed),
+                layout.of(ThreadStatus.Section.ReadyForReview),
             idle = layout.of(ThreadStatus.Section.Idle),
             working = layout.of(ThreadStatus.Section.Working),
+            landing = layout.of(ThreadStatus.Section.Landing),
             checked = layout.of(ThreadStatus.Section.Resolved),
         )
     }
@@ -83,7 +85,7 @@ object OpenList {
         asked?.takeIf { id -> !read || groups.any { it.id == id } }
 
     sealed interface Row {
-        /** Nothing is open and Claude works on nothing, so the list would be blank. */
+        /** Nothing is open, Claude works on nothing and nothing is landing, so the list would be blank. */
         data object AllDone : Row
 
         /** The title of [part] with its count. [open] is false while it is folded. */
@@ -101,7 +103,7 @@ object OpenList {
     fun rows(content: Content, unfolded: Set<Part> = emptySet(), whole: Set<Part> = emptySet()): List<Row> = buildList {
         fun threads(part: Part, lists: List<TaskList>) =
             lists.forEachIndexed { index, list -> add(Row.Thread(part, list, index, lists.size)) }
-        if (content.openCount == 0 && content.working.isEmpty()) add(Row.AllDone)
+        if (content.openCount == 0 && content.working.isEmpty() && content.landing.isEmpty()) add(Row.AllDone)
         threads(Part.Open, content.urgent)
         if (content.idle.isNotEmpty()) {
             add(Row.Header(Part.Idle, content.idle.size))
@@ -110,6 +112,10 @@ object OpenList {
         if (content.working.isNotEmpty()) {
             add(Row.Header(Part.Working, content.working.size))
             threads(Part.Working, content.working)
+        }
+        if (content.landing.isNotEmpty()) {
+            add(Row.Header(Part.Landing, content.landing.size))
+            threads(Part.Landing, content.landing)
         }
         if (content.checked.isNotEmpty()) {
             val open = Part.Checked in unfolded

@@ -71,10 +71,9 @@ object ClaudeAiExtras {
             if (!answer.ok) return@forEach
             val listed = PullRequests.listed(answer.body)
             listed.forEach { entry ->
-                entry.pr?.let {
-                    prs[entry.ref.key] = it
-                    readAt["pr:${entry.ref.key}"] = nowMillis
-                }
+                // The list says less than the lookup below (no review, no auto-merge), so it only updates
+                // what it knows and doesn't take the lookup's place.
+                entry.pr?.let { prs[entry.ref.key] = it.keeping(prs[entry.ref.key]) }
             }
             threads = threads.map { t ->
                 if (t.project.id != projectId) return@map t
@@ -91,8 +90,10 @@ object ClaudeAiExtras {
                 snapshot.sessions.filter { id(it.id) !in taken && (it.state == SessionState.Waiting || it.state == SessionState.Running) }
                     .mapNotNull { it.prRef }
             ).distinct()
+        // Also one that is landing under a thread that went idle, to see it merge.
+        val landing = threads.mapNotNull { it.prKey }.filter { prs[it]?.landing == true }
         var prReads = 0
-        wanted.forEach { key ->
+        (wanted + landing).distinct().forEach { key ->
             val known = prs[key]
             if (known != null && known.state != PrState.Open) return@forEach
             if (nowMillis - (readAt["pr:$key"] ?: 0) in 0 until PR_REFRESH_MS || prReads >= MAX_PR_READS) return@forEach

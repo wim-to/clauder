@@ -56,14 +56,15 @@ data class LiveUpdate(
     enum class Status { Tasks, Idle, Waiting, Done }
 
     /** What a waiting thread asks for, as the Claude app's notification titles put it. */
-    enum class Ask { Input }
+    enum class Ask { Input, Failed }
 
-    /** "Claude needs your input" for a thread that needs you or a session that needs input; null
-     * when it doesn't wait on the person's answer. */
+    /** "Claude needs your input" for a thread that needs you or a session that needs input, "Claude
+     * ran into an error" for one that failed; null when it doesn't wait on the person's answer. */
     val ask: Ask?
         get() = when {
             status != Status.Waiting -> null
-            threadStatus == ThreadStatus.NeedsYou || threadStatus == ThreadStatus.NeedsInput -> Ask.Input
+            asks(threadStatus) -> Ask.Input
+            threadStatus == ThreadStatus.Failed -> Ask.Failed
             else -> null
         }
 
@@ -134,6 +135,9 @@ data class LiveUpdate(
                 error = status == Status.Waiting && list.error != null,
             )
         }
+
+        /** Whether Claude asks something in a thread with [status]; one that failed waits too, but asks nothing. */
+        fun asks(status: ThreadStatus): Boolean = status == ThreadStatus.NeedsYou || status == ThreadStatus.NeedsInput
 
         /** What keeps a session working while no turn runs, most telling first. */
         fun holding(list: TaskList, wakeAtMillis: Long?): Holding? = when {

@@ -11,9 +11,9 @@ push service.
   `ClauderApp.board()` is `RemoteThreads.rows(snapshot)`, the last read kept by `claudeai/ClaudeAiSync`.
 - **Rows:** only sessions that need attention are rows. That is each project thread that waits for
   you or works, and each plain Code session (not bound to a project thread, not a project's own
-  chat or overview) that does. A row's key always starts with `claudeai:` (`claudeai:<thread id>`, or
+  chat or overview) that does. A thread that failed waits for you. A row's key always starts with `claudeai:` (`claudeai:<thread id>`, or
   `claudeai:session:<session id>` for a plain session). The app's list also has idle,
-  failed, resolved and completed threads (`includeInactive`); archived ones never show.
+  landing, resolved and completed threads (`includeInactive`); archived ones never show.
 - **Status** (`tasks/ThreadStatus`): every row carries one status, read literally from one
   claude.ai field and named with the word the Claude app itself shows for that value. The screens,
   the widgets, the status bar chip, the summary, the notification channels and the alerts all read
@@ -31,6 +31,13 @@ push service.
   - A **plain Code session** (the Claude app's session filter): `status` archived is Archived, else
     its `status_bucket`: `blocked` is Needs input, `review_ready` Ready for review, `working`
     Working, `completed` Completed, `failed` Failed, and no bucket Idle.
+  - **Landing** is the one status that needs a second answer: a thread or session that would be Ready
+    for review or Idle, while its pull request is in the merge queue, or approved with auto-merge on
+    (`PullRequest.landing`). That is how the Claude app groups it. The field names for auto-merge and
+    the queue are GitHub's and not yet seen in claude.ai's answer: without them nothing is ever landing.
+  - The groups are those of a project's Overview in the Claude app
+    ([documented here](https://code.claude.com/docs/en/claude-projects)): Waiting on you (a question, an
+    approval or an error), Working, Ready for review, Landing, Idle and Resolved.
   - Each status has a coarse `SessionState` (who acts next: Waiting, Running, Idle, Done, Ended)
     and a section (`ThreadStatus.Section`).
 - **Steps, tasks and summary** (`claudeai/RemoteSessions`): for each Code session that is active
@@ -161,9 +168,9 @@ push service.
   Claude is on or asks.
 - **A channel per status:** every status that gets a notification has its own channel, named with
   the Claude app's word (`NotificationPlan.channelId`, `TaskNotifier.createChannels`): Needs you
-  (`needs_you`) and Needs input (`needs_input`) at default importance (sound), Ready for review
+  (`needs_you`), Needs input (`needs_input`) and Failed (`failed`) at default importance (sound), Ready for review
   (`ready_for_review`) and Working (`working`, the Live Updates) at low importance (in the shade,
-  no sound). Idle, failed, resolved, completed and archived threads get no notification of their
+  no sound). Idle, landing, resolved, completed and archived threads get no notification of their
   own, as in the Claude app. Next to those, all without a sound: "Project chat" (`project_chat`), "Pull requests" (`pull_requests`) and "Live
   connection" (minimum importance). **The rule** (`NotificationPlan.sounds`): a channel sounds only when
   Claude can't go on without the person. A finished result, a reply, a merge and a failed CI are news;
@@ -172,7 +179,8 @@ push service.
   Settings has one "Notification channels" row that opens Clauder's notification settings, where
   each channel's sound, vibration and pop-up can be set. Needs-action and FYI also look different
   (`NotificationPlan.Kind`): Needs you and Needs input are titled "Claude needs your input", tinted
-  in the "waiting on you" colour and have an Answer button; Ready for review keeps the thread's
+  in the "waiting on you" colour and have an Answer button; Failed is titled "Claude ran into an error", in the same colour, with an Open
+  button; Ready for review keeps the thread's
   title with "Ready for review" in the header, is tinted grey and has no Answer button. A new reply
   in a thread that is Ready for review (its `last_reply_at` moved, `AlertLedger.newReply`) posts
   its notification again, also after it was swiped away; plain sessions, which have no reply time,
@@ -181,9 +189,9 @@ push service.
   are deleted. Whether it
   sounds is decided per thread by `AlertLedger`, which remembers (device-only, `alert_marks` in the
   claude.ai sign-in store) the status each thread last alerted with and since when it works. A
-  thread alerts when it first waits (Needs you or Needs input, which sound; Ready for review alerts on
+  thread alerts when it first waits (Needs you, Needs input or Failed, which sound; Ready for review alerts on
   its silent channel), and again only after it worked for 2 minutes in one go (a real new turn), when it waits more urgently
-  than when it last alerted (a question after a result), after it was resolved, or 6 hours after its last alert. Short
+  than when it last alerted (a question after a result), when it fails after a question or asks after an error, after it was resolved, or 6 hours after its last alert. Short
   wakes that go Working and back, idle flaps, a new reply in a waiting thread and a switch between
   waiting statuses update the notification silently. Every other post is silent too
   (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped
@@ -194,11 +202,11 @@ push service.
   look (`ui/theme/Sheet.kt`): a one-line bar with the app's name and round icon buttons on `surfaceContainer`, and
   the content on a `surface` sheet with 28dp top corners under it.
 - **The list** (`tasks/OpenList`, all of it plain Kotlin): what is still open comes first, without
-  headers: Waiting on you, Ready for review, Failed, newest first in each. Then Idle with Check off
-  all, Claude is working, and Checked off (Resolved and Completed), which is folded until it is tapped
+  headers: Waiting on you (threads that failed included), then Ready for review, newest first in each. Then Idle,
+  Claude is working, Landing, and Checked off (Resolved and Completed), which is folded until it is tapped
   (`OpenList.Part.folds`) and shows its first few rows, then "Show N more". Empty parts are left out. What is open is counted on the filters
-  ("All · 7"): waiting, ready for review, failed and idle threads, not the working
-  ones, as there is nothing to do for those yet. "All checked off" shows in the list only when nothing is open and Claude works on nothing.
+  ("All · 7"): waiting, ready for review and idle threads, not the working or landing
+  ones, as there is nothing to do for those yet. "All checked off" shows in the list only when nothing is open, working or landing.
   `TaskListContent` only shows what it is given and forwards the taps, so the debug build's
   `demo/DemoActivity` can show it with made-up threads (see `docs/testing.md`).
 - **Filters** (`OpenList.groups`): under the title, "All" and one chip per claude.ai project with its
@@ -278,7 +286,7 @@ push service.
   Settings opens, and opens Clauder when tapped. Settings offers to add it on Android 13 and later.
 - **Widgets (Glance):** `widget/TasksWidget` shows the sections Waiting on you, Working
   and Ready for review sections (`SessionsLayout`), under a bold serif header with the same summary
-  line as the tile and a round refresh button. Failed, idle and resolved
+  line as the tile and a round refresh button. Idle, landing and resolved
   threads stay in the app (only "No sessions right now" when nothing is left). Each section is its
   label and one group of tiles (`TileGroup` in `widget/WidgetParts`: 20dp outer corners, 4dp
   between tiles, 2dp gaps), one tile per thread: its status ring, bold serif title, what Claude
@@ -326,8 +334,7 @@ push service.
   comes back as a waiting row until claude.ai reports a newer event. Without an answer from claude.ai
   nothing is set aside: the row and the notification come back.
 - **Checking off, putting back and selection** (`tasks/RowActions`, `ui/tasks/RowActionsUi`): the
-  ring hides the row and shows a snackbar with Undo for 10 seconds; Check off all does that for every idle thread
-  at once. The resolve calls (above) go out only when the snackbar times out, one per thread, so
+  ring hides the row and shows a snackbar with Undo for 10 seconds. The resolve calls (above) go out only when the snackbar times out, one per thread, so
   Undo needs no claude.ai call. **Putting back** a checked-off thread (`ClaudeAiSync.reopen`) sends
   the same call with `{"resolved":false}`. That body is a guess after the one that resolves: it has
   not been seen from the Claude app. If claude.ai refuses it, the row stays checked off and the app

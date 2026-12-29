@@ -15,7 +15,8 @@ import org.json.JSONObject
  * - it worked for at least [WORK_MS] in one go since its last alert (a real new turn, such as one
  *   the person started by replying);
  * - it now waits more urgently than when it last alerted (see [NotificationPlan.urgency]): a
- *   question after a result to review, or a permission after either;
+ *   question after a result to review;
+ * - it stopped on an error after a question, or asks something after an error;
  * - or its last alert is older than [RENOTIFY_MS].
  */
 data class AlertMark(
@@ -56,7 +57,7 @@ object AlertLedger {
                 val alert = !stillWaiting && (
                     m.status == null ||
                         worked ||
-                        NotificationPlan.urgency(status) > NotificationPlan.urgency(m.status) ||
+                        (NotificationPlan.urgent(status) && status != m.status) ||
                         nowMillis - m.atMillis >= RENOTIFY_MS
                     )
                 alert to if (alert) AlertMark(status, nowMillis) else m.copy(workingSince = null)

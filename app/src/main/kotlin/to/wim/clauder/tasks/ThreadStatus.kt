@@ -13,6 +13,8 @@ package to.wim.clauder.tasks
  * - [ReadyForReview] "Ready for review": a bound session's bucket review_ready.
  * - [Idle] "Idle": `thread_status` idle.
  * - [Failed] "Failed": `thread_status` failed, or a bound session's bucket failed.
+ * - [Landing] "Landing": would be Ready for review or Idle, but its pull request is queued to merge,
+ *   or approved with auto-merge on ([PullRequest.landing]).
  * - [Resolved] "Resolved": `thread_status` resolved.
  * - [Archived] "Archived": `thread_status` archived.
  *
@@ -33,7 +35,13 @@ enum class ThreadStatus(val state: SessionState, val section: Section?) {
     ReadyForReview(SessionState.Waiting, Section.ReadyForReview),
     Working(SessionState.Running, Section.Working),
     Idle(SessionState.Idle, Section.Idle),
-    Failed(SessionState.Ended, Section.Failed),
+
+    /** Claude stopped on an error and goes on once the person writes: the Claude app files it under
+     * Waiting on you. */
+    Failed(SessionState.Waiting, Section.WaitingOnYou),
+
+    /** GitHub merges it by itself: nothing for the person or Claude to do. */
+    Landing(SessionState.Idle, Section.Landing),
     Resolved(SessionState.Done, Section.Resolved),
     Completed(SessionState.Done, Section.Resolved),
 
@@ -42,10 +50,10 @@ enum class ThreadStatus(val state: SessionState, val section: Section?) {
     ;
 
     /**
-     * The sections threads are counted in, named as the Claude app names its thread
-     * list's sections: Waiting on you, Working, Ready for review, Failed, Idle and Resolved.
+     * The groups of a project's Overview in the Claude app
+     * (https://code.claude.com/docs/en/claude-projects).
      */
-    enum class Section { WaitingOnYou, Working, ReadyForReview, Failed, Idle, Resolved }
+    enum class Section { WaitingOnYou, Working, ReadyForReview, Landing, Idle, Resolved }
 
     companion object {
         /** The status for a row that only says its coarse [state] (one made before claude.ai's own

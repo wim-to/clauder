@@ -178,7 +178,7 @@ class ClaudeAiTest {
                 "v1/code/sessions/session_1?omit_bound_device=true",
                 "v1/code/sessions/session_1/events?limit=50&sort_order=desc&exclude_types=stream_event&exclude_types=tool_progress&exclude_types=keep_alive",
                 "v1/code/sessions/session_1/events/stream",
-                "v1/code/github/pull-request?repo=wimvdon%2Fclauder&number=63",
+                "v1/code/github/pull-request?repo=wim-to%2Fclauder&number=63",
             ),
             asked,
         )

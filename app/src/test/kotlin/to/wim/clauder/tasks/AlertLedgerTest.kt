@@ -85,6 +85,23 @@ class AlertLedgerTest {
     }
 
     @Test
+    fun `an error after a question alerts, and a question after an error, but neither twice`() {
+        val question = row(ThreadStatus.NeedsYou, "Which one?")
+        val failed = row(ThreadStatus.Failed)
+        val result = sounds(
+            question to 0,
+            working to minute,
+            failed to minute + 20_000,
+            failed to 2 * minute,
+            working to 3 * minute,
+            failed to 3 * minute + 20_000,
+            working to 4 * minute,
+            question to 4 * minute + 20_000,
+        )
+        assertEquals(listOf(true, false, true, false, false, false, false, true), result)
+    }
+
+    @Test
     fun `a new reply to review is one with a later reply time`() {
         val later = review.copy(updatedAt = "2026-12-03T10:05:00Z")
         assertTrue(AlertLedger.newReply(review, later))

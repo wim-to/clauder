@@ -95,15 +95,17 @@ class ExtrasTest {
     @Test
     fun `every status that notifies has a channel of its own`() {
         val ids = NotificationPlan.CHANNEL_STATUSES.map { NotificationPlan.channelId(it) }
-        assertEquals(listOf("needs_you", "needs_input", "ready_for_review", "working"), ids)
+        assertEquals(listOf("needs_you", "needs_input", "failed", "ready_for_review", "working"), ids)
         assertEquals("working", NotificationPlan.channelId(ThreadStatus.Idle))
         assertEquals("working", NotificationPlan.channelId(ThreadStatus.Resolved))
+        assertEquals("working", NotificationPlan.channelId(ThreadStatus.Landing))
     }
 
     @Test
-    fun `only the channels where Claude waits for an answer make a sound`() {
+    fun `only the channels where Claude can't go on without the person make a sound`() {
         assertTrue(NotificationPlan.sounds("needs_you"))
         assertTrue(NotificationPlan.sounds("needs_input"))
+        assertTrue(NotificationPlan.sounds("failed"))
         listOf("ready_for_review", "working", "pull_requests", "project_chat")
             .forEach { assertFalse(it, NotificationPlan.sounds(it)) }
     }
@@ -115,6 +117,8 @@ class ExtrasTest {
         assertEquals(listOf(NotificationPlan.Button.Answer) + both, NotificationPlan.buttons(asks = true, hasPr = true, open = true))
         assertEquals(listOf(NotificationPlan.Button.OpenPr) + both, NotificationPlan.buttons(asks = false, hasPr = true, open = true))
         assertEquals(both, NotificationPlan.buttons(asks = false, hasPr = false, open = true))
+        // After an error there is nothing to answer.
+        assertEquals(listOf(NotificationPlan.Button.Open) + both, NotificationPlan.buttons(asks = true, hasPr = true, open = true, failed = true))
         // A merged pull request of a thread that is already checked off only opens.
         assertEquals(listOf(NotificationPlan.Button.OpenPr), NotificationPlan.buttons(asks = false, hasPr = true, open = false))
     }

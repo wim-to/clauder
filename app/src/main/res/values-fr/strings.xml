@@ -15,7 +15,7 @@
     <string name="action_open_settings">Ouvrir les paramètres</string>
     <string name="tasks_empty_title">Aucune session en ce moment</string>
     <string name="tasks_empty_body">Les sessions en cours ou qui vous attendent sur claude.ai apparaissent ici.</string>
-    <string name="session_open">Ouvrir dans Claude</string>
+    <string name="session_open">Ouvrir</string>
     <string name="settings_title">Paramètres</string>
     <string name="section_notifications">Notifications</string>
     <string name="notifications_off">Les notifications sont désactivées</string>
@@ -161,11 +161,13 @@
     <string name="status_working">En cours</string>
     <string name="status_idle">Inactif</string>
     <string name="status_failed">Échec</string>
+    <string name="status_landing">Fusion en attente</string>
     <string name="status_resolved">Coché</string>
     <string name="status_completed">Terminé</string>
     <string name="status_archived">Archivé</string>
     <string name="section_waiting_on_you">Vous attend</string>
     <string name="notify_needs_input">Claude a besoin de votre réponse</string>
+    <string name="notify_failed">Claude a rencontré une erreur</string>
     <plurals name="chip_review">
         <item quantity="one">%d prêt pour relecture</item>
         <item quantity="other">%d prêts pour relecture</item>
@@ -194,11 +196,11 @@
     <string name="show_more">Afficher %d de plus</string>
     <string name="section_count">%1$s · %2$d</string>
     <string name="decision_recommended">Recommandé</string>
-    <string name="action_answer_in_claude">Répondre dans Claude</string>
     <string name="widget_nothing">Rien ne vous attend</string>
     <string name="status_needs_input">Saisie requise</string>
     <string name="channel_needs_you_description">Un fil de projet attend votre réponse</string>
     <string name="channel_needs_input_description">Une session Code a besoin de votre saisie</string>
+    <string name="channel_failed_description">Claude s’est arrêté sur une erreur et ne peut pas continuer sans vous</string>
     <string name="channel_ready_for_review_description">Un résultat attend votre relecture</string>
     <string name="channel_working_description">Progression en direct pendant que Claude travaille</string>
     <string name="channel_project_chat">Chat du projet</string>
@@ -212,7 +214,6 @@
     <string name="group_project">Ouvrir le projet</string>
     <string name="group_issue">Nouvelle issue</string>
     <string name="filter_on">Afficher seulement ce projet</string>
-    <string name="action_check_all">Tout cocher</string>
     <string name="check_off">Cocher %s</string>
     <string name="action_put_back">Rouvrir</string>
     <string name="put_back">Rouvrir %s</string>

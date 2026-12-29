@@ -29,37 +29,41 @@ class OpenListTest {
     private val failed = list("failed", ThreadStatus.Failed, "2026-12-02T16:00:00Z", projectId = "chan_b")
     private val idle = list("idle", ThreadStatus.Idle, "2026-12-02T17:00:00Z")
     private val working = list("working", ThreadStatus.Working, "2026-12-02T18:00:00Z")
+    private val landing = list("landing", ThreadStatus.Landing)
     private val resolved = list("resolved", ThreadStatus.Resolved)
     private val archived = list("archived", ThreadStatus.Archived)
-    private val all = listOf(archived, resolved, working, idle, failed, review, waitNew, waitOld)
+    private val all = listOf(archived, resolved, landing, working, idle, failed, review, waitNew, waitOld)
 
     @Test
-    fun `what waits comes first, then what to review, then what failed`() {
+    fun `what waits comes first, one that failed included, then what to review`() {
         val content = OpenList.content(all)
-        assertEquals(listOf("waitNew", "waitOld", "review", "failed"), content.urgent.map { it.key })
+        assertEquals(listOf("failed", "waitNew", "waitOld", "review"), content.urgent.map { it.key })
         assertEquals(listOf("idle"), content.idle.map { it.key })
         assertEquals(listOf("working"), content.working.map { it.key })
+        assertEquals(listOf("landing"), content.landing.map { it.key })
         assertEquals(listOf("resolved"), content.checked.map { it.key })
     }
 
     @Test
     fun `the count leaves out threads Claude works on and checked-off ones`() {
         assertEquals(5, OpenList.content(all).openCount)
-        assertEquals(0, OpenList.content(listOf(working, resolved, archived)).openCount)
+        assertEquals(0, OpenList.content(listOf(working, landing, resolved, archived)).openCount)
     }
 
     @Test
     fun `open threads have no header, the other parts do, and checked-off ones start folded`() {
         assertEquals(
             listOf(
-                Row.Thread(Part.Open, waitNew, 0, 4),
-                Row.Thread(Part.Open, waitOld, 1, 4),
-                Row.Thread(Part.Open, review, 2, 4),
-                Row.Thread(Part.Open, failed, 3, 4),
+                Row.Thread(Part.Open, failed, 0, 4),
+                Row.Thread(Part.Open, waitNew, 1, 4),
+                Row.Thread(Part.Open, waitOld, 2, 4),
+                Row.Thread(Part.Open, review, 3, 4),
                 Row.Header(Part.Idle, 1),
                 Row.Thread(Part.Idle, idle, 0, 1),
                 Row.Header(Part.Working, 1),
                 Row.Thread(Part.Working, working, 0, 1),
+                Row.Header(Part.Landing, 1),
+                Row.Thread(Part.Landing, landing, 0, 1),
                 Row.Header(Part.Checked, 1, open = false),
             ),
             OpenList.rows(OpenList.content(all)),
@@ -72,6 +76,7 @@ class OpenListTest {
             listOf(Row.Header(Part.Working, 1), Row.Thread(Part.Working, working, 0, 1)),
             OpenList.rows(OpenList.content(listOf(working))),
         )
+        assertTrue(OpenList.rows(OpenList.content(listOf(landing))).none { it is Row.AllDone })
         assertEquals(listOf(Row.AllDone), OpenList.rows(OpenList.content(emptyList())))
         // An idle thread is still open.
         assertTrue(OpenList.rows(OpenList.content(listOf(idle))).none { it is Row.AllDone })

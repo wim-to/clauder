@@ -78,12 +78,12 @@ object PullRequests {
             raw == "open" -> PrState.Open
             else -> return null
         }
-        return PullRequest(ref.number, ref.url, state, ci(o), review(o))
+        return PullRequest(ref.number, ref.url, state, ci(o), review(o), autoMerge(o), queued(o))
     }
 
     private val CI_KEYS = listOf(
         "ci_status", "ciStatus", "checks_status", "checksStatus", "check_status", "checkStatus", "checks_state",
-        "status_check_rollup", "statusCheckRollup", "combined_status", "combinedStatus", "ci",
+        "status_check_rollup", "statusCheckRollup", "combined_status", "combinedStatus", "ci_rollup_state", "ci",
     )
     private val RUN_LISTS = listOf("checks", "check_runs", "checkRuns", "statuses", "status_checks")
 
@@ -122,6 +122,16 @@ object PullRequests {
         "pending", "queued", "in_progress", "running", "expected", "waiting", "requested" -> CiState.Running
         else -> null
     }
+
+    /** Whether auto-merge is on: GitHub names an object that is null while it is off. */
+    private fun autoMerge(o: JSONObject): Boolean =
+        listOf("auto_merge", "autoMerge", "auto_merge_request", "autoMergeRequest", "auto_merge_enabled", "autoMergeEnabled").any { set(o, it) }
+
+    /** Whether the pull request waits in GitHub's merge queue. */
+    private fun queued(o: JSONObject): Boolean =
+        listOf("merge_queue_entry", "mergeQueueEntry", "is_in_merge_queue", "isInMergeQueue", "in_merge_queue").any { set(o, it) }
+
+    private fun set(o: JSONObject, key: String): Boolean = o.opt(key).let { it is JSONObject || it == true }
 
     private fun review(o: JSONObject): Review? = when ((o.text("review_decision") ?: o.text("reviewDecision"))?.lowercase()) {
         "approved" -> Review.Approved
@@ -208,6 +218,8 @@ object PullRequests {
         .put("state", pr.state.name)
         .put("ci", pr.ci?.name ?: JSONObject.NULL)
         .put("review", pr.review?.name ?: JSONObject.NULL)
+        .put("autoMerge", pr.autoMerge)
+        .put("queued", pr.queued)
 
     fun fromJson(o: JSONObject): PullRequest? {
         val url = o.text("url")?.takeIf { it.startsWith("https://github.com/") } ?: return null
@@ -216,6 +228,8 @@ object PullRequests {
             o.optInt("number"), url, state,
             CiState.entries.firstOrNull { it.name == o.optString("ci") },
             Review.entries.firstOrNull { it.name == o.optString("review") },
+            autoMerge = o.optBoolean("autoMerge"),
+            queued = o.optBoolean("queued"),
         )
     }
 

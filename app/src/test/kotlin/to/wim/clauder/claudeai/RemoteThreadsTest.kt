@@ -7,6 +7,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import to.wim.clauder.tasks.ThreadStatus
+import to.wim.clauder.tasks.PrState
+import to.wim.clauder.tasks.PullRequest
+import to.wim.clauder.tasks.Review
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskItem
 import to.wim.clauder.tasks.TaskList
@@ -241,6 +244,45 @@ class RemoteThreadsTest {
         val rows = RemoteThreads.rows(listOf(thread("idle", "cse_9").copy(buckets = listOf("review_ready"))), now, listOf(session("session_9", "review_ready")))
         assertEquals(listOf("claudeai:t9"), rows.map { it.key })
         assertEquals(ThreadStatus.ReadyForReview, rows.single().apiStatus)
+    }
+
+    @Test
+    fun `a failed thread waits on the person, also in notifications and widgets`() {
+        val rows = RemoteThreads.rows(listOf(thread("failed", "session_9")), now)
+        assertEquals(listOf(ThreadStatus.Failed), rows.map { it.apiStatus })
+        assertEquals(SessionState.Waiting, rows.single().state)
+    }
+
+    @Test
+    fun `a finished thread whose pull request merges by itself is landing`() {
+        val pr = PullRequest(5, "https://github.com/a/b/pull/5", PrState.Open, null, Review.Approved, autoMerge = true)
+        fun status(threadStatus: String, bucket: String?, pr: PullRequest) = RemoteThreads.rows(
+            listOf(thread(threadStatus, "session_9").copy(buckets = listOfNotNull(bucket), prKey = "a/b#5")), now,
+            pullRequests = mapOf("a/b#5" to pr), includeInactive = true,
+        ).single().apiStatus
+        assertEquals(ThreadStatus.Landing, status("idle", "review_ready", pr))
+        assertEquals(ThreadStatus.Landing, status("idle", null, pr))
+        assertEquals(ThreadStatus.ReadyForReview, status("idle", "review_ready", pr.copy(autoMerge = false)))
+        // While Claude works or asks, that comes first, and a merged one is done.
+        assertEquals(ThreadStatus.Working, status("working", null, pr))
+        assertEquals(ThreadStatus.NeedsYou, status("needs_input", null, pr))
+        assertEquals(ThreadStatus.Resolved, status("resolved", null, pr))
+        assertEquals(ThreadStatus.Idle, status("idle", null, pr.copy(state = PrState.Merged)))
+        // Nothing to do, so no notification and no place in the widgets.
+        val board = RemoteThreads.rows(
+            listOf(thread("idle", "session_9").copy(buckets = listOf("review_ready"), prKey = "a/b#5")), now, pullRequests = mapOf("a/b#5" to pr),
+        )
+        assertEquals(emptyList<TaskList>(), board)
+    }
+
+    @Test
+    fun `a plain session whose pull request merges by itself is landing too`() {
+        val pr = PullRequest(5, "https://github.com/a/b/pull/5", PrState.Open, null, queued = true)
+        val rows = RemoteThreads.rows(
+            emptyList(), now, listOf(plain("session_p", "2026-12-03T10:00:00Z").copy(prRef = "a/b#5")),
+            pullRequests = mapOf("a/b#5" to pr), includeInactive = true,
+        )
+        assertEquals(listOf(ThreadStatus.Landing), rows.map { it.apiStatus })
     }
 
     @Test

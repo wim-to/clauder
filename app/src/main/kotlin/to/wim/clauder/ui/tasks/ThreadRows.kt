@@ -115,7 +115,6 @@ internal fun ThreadList(
     state: LazyListState,
     onToggle: (OpenList.Part) -> Unit,
     onShowAll: (OpenList.Part) -> Unit,
-    onCheckAll: (List<TaskList>) -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     top: (@Composable () -> Unit)? = null,
 ) {
@@ -144,14 +143,7 @@ internal fun ThreadList(
             Box(if (reduced) Modifier else Modifier.animateItem()) {
                 when (row) {
                     OpenList.Row.AllDone -> AllDone()
-                    is OpenList.Row.Header -> PartHeader(
-                        row,
-                        selecting = ctx.selection.active,
-                        onToggle = { onToggle(row.part) },
-                        onCheckAll = {
-                            onCheckAll(rows.filterIsInstance<OpenList.Row.Thread>().filter { it.part == row.part }.map { it.list })
-                        },
-                    )
+                    is OpenList.Row.Header -> PartHeader(row, onToggle = { onToggle(row.part) })
                     is OpenList.Row.Thread -> ThreadRow(row, now, ctx, glow)
                     is OpenList.Row.More -> TextButton(
                         onClick = { onShowAll(row.part) },
@@ -203,25 +195,20 @@ private fun AllDone() {
     }
 }
 
-/** A part's title and count: "Idle · 3" with Check off all, "Claude is working · 2", or
+/** A part's title and count: "Idle · 3", "Claude is working · 2", "Landing · 1", or
  * "Checked off · 5", which a tap folds and unfolds. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PartHeader(row: OpenList.Row.Header, selecting: Boolean, onToggle: () -> Unit, onCheckAll: () -> Unit) {
+private fun PartHeader(row: OpenList.Row.Header, onToggle: () -> Unit) {
     val label = when (row.part) {
         OpenList.Part.Idle -> stringResource(R.string.status_idle)
         OpenList.Part.Working -> stringResource(R.string.part_working)
+        OpenList.Part.Landing -> stringResource(R.string.status_landing)
         OpenList.Part.Checked -> stringResource(R.string.part_checked)
         OpenList.Part.Open -> return
     }
     val folds = row.part.folds
     val state = stringResource(if (row.open) R.string.section_expanded else R.string.section_collapsed)
-    // With large text the button drops under the title instead of squeezing it.
-    FlowRow(
-        Modifier.readableWidth().fillMaxWidth().padding(top = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
+    Box(Modifier.readableWidth().fillMaxWidth().padding(top = 12.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -248,9 +235,6 @@ private fun PartHeader(row: OpenList.Row.Header, selecting: Boolean, onToggle: (
                 )
             }
         }
-        if (row.part == OpenList.Part.Idle && !selecting) {
-            TextButton(onClick = onCheckAll, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_check_all)) }
-        }
     }
 }
 
@@ -270,7 +254,6 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
     val selecting = ctx.selection.active
     val selected = list.key in ctx.selection.selected
     val waiting = list.apiStatus.section == ThreadStatus.Section.WaitingOnYou
-    val failed = list.apiStatus == ThreadStatus.Failed || list.stoppedByError
     val unfolded = !selecting && ctx.unfolded == list.key
     // Text and icons take the role that belongs to the row's container, so they stay readable in
     // every theme, wallpaper colours included.
@@ -295,7 +278,7 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
             .then(if (row.part == OpenList.Part.Working && !selected) Modifier.runningGlow(glow, row.index) else Modifier),
     ) {
         Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.Top) {
-            RowMark(row, selecting, selected, waiting, failed, ctx)
+            RowMark(row, selecting, selected, waiting, ctx)
             // The arrow lies over the corner: only the title and the line under it make room for it, also
             // while selecting, so nothing wraps differently then. The rest has the full width.
             Box(Modifier.weight(1f)) {
@@ -318,7 +301,7 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
                         modifier = besideArrow,
                     )
                     metaLine(row, now, list.key in ctx.muted)?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = if (failed && !selected && !waiting) colors.error else quiet, modifier = besideArrow)
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = quiet, modifier = besideArrow)
                     }
                     aboutLine(row, now)?.let {
                         Text(
@@ -357,7 +340,7 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
 /** What stands in front of a row: the ring that checks it off, the progress of a working thread,
  * the check of a finished one, or a checkbox while selecting. */
 @Composable
-private fun RowMark(row: OpenList.Row.Thread, selecting: Boolean, selected: Boolean, waiting: Boolean, failed: Boolean, ctx: RowContext) {
+private fun RowMark(row: OpenList.Row.Thread, selecting: Boolean, selected: Boolean, waiting: Boolean, ctx: RowContext) {
     val list = row.list
     val colors = MaterialTheme.colorScheme
     Box(Modifier.padding(top = 6.dp).size(48.dp), contentAlignment = Alignment.Center) {
@@ -380,7 +363,7 @@ private fun RowMark(row: OpenList.Row.Thread, selecting: Boolean, selected: Bool
                     shapes = IconButtonDefaults.shapes(),
                     modifier = Modifier.semantics { contentDescription = label },
                 ) {
-                    CheckRing(if (waiting) colors.primary else if (failed) colors.error else colors.outline, Modifier.size(RING))
+                    CheckRing(if (waiting) colors.primary else colors.outline, Modifier.size(RING))
                 }
             }
         }

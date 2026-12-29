@@ -44,8 +44,8 @@ screen with `uiautomator` (`scripts/emulator_ui.py`, tested in `scripts/tests/`)
 
 - the app opens and asks to sign in, with the explanation and the warning, also after the phone turned;
 - the list with made-up threads: checking off with and without Undo, the count on the filters, the
-  details that unfold and stay open when the phone turns, Mute, a project filter and Back, Check off
-  all, putting back, a selection by long press, and the message when nothing is open;
+  details that unfold and stay open when the phone turns, Mute, a project filter and Back, the
+  parts under the open threads, putting back, a selection by long press, and the message when nothing is open;
 - the sign-in page opening and closing;
 - the app-icon shortcut to the list, and that an old pinned New note shortcut still just opens the app;
 - Settings: the sections, the "Notification channels" row,

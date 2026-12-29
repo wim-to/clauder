@@ -104,13 +104,13 @@ object Probe {
         lines += sessionLines(calls, threadSessionId)
         lines += line("pull request", calls.get(ClaudeAi.Paths.pullRequest(PROBE_OWNER, PROBE_REPO, PROBE_PR))) { body ->
             val pr = PullRequests.status(body, PrRef(PROBE_OWNER, PROBE_REPO, PROBE_PR))
-            describeObject(body) + ", read: state=${pr?.state ?: "no"} ci=${pr?.ci ?: "no"} review=${pr?.review ?: "no"}"
+            describeObject(body) + ", read: state=${pr?.state ?: "no"} ci=${pr?.ci ?: "no"} review=${pr?.review ?: "no"} landing=${pr?.landing ?: "no"}"
         }
         return lines.joinToString("\n")
     }
 
     /** A public pull request of Clauder's own repository, so the lookup has something real to find. */
-    const val PROBE_OWNER = "wimvdon"
+    const val PROBE_OWNER = "wim-to"
     const val PROBE_REPO = "clauder"
     const val PROBE_PR = 63
 

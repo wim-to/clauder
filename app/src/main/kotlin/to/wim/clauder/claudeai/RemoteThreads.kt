@@ -207,7 +207,7 @@ object RemoteThreads {
      * waits for the person or is working, and each plain Code session (not bound to a project
      * thread, not a project's own chat) that does, unless it was set aside on the phone
      * ([dismissed]) and has no newer event since. With [includeInactive] (the app's list) also
-     * every idle, failed, resolved or completed one; archived ones never. Newest first.
+     * every idle, landing, resolved or completed one; archived ones never. Newest first.
      * Notifications and widgets leave the inactive ones out.
      */
     fun rows(
@@ -222,7 +222,7 @@ object RemoteThreads {
         val sessionById = sessions.associateBy { id(it.id) }
         val added = threads
             .map { t -> t to t.sessionIds.mapNotNull { sessionById[id(it)] } }
-            .map { (t, bound) -> Triple(t, bound, threadStatus(t)) }
+            .map { (t, bound) -> Triple(t, bound, landing(threadStatus(t), pullRequests[t.prKey ?: bound.firstOrNull()?.prRef])) }
             .filter { (_, _, status) -> shows(status ?: ThreadStatus.Idle, includeInactive) }
             .map { (t, bound, status) ->
                 val session = bound.firstOrNull()
@@ -245,14 +245,15 @@ object RemoteThreads {
         val plain = sessions
             .filter { id(it.id) !in taken }
             .filter { dismissed[id(it.id)] == null || dismissed[id(it.id)] != (it.lastEventAt ?: "") }
-            .filter { shows(it.apiStatus, includeInactive) }
-            .map { s ->
+            .map { s -> s to (landing(s.apiStatus, pullRequests[s.prRef]) ?: ThreadStatus.Idle) }
+            .filter { (_, status) -> shows(status, includeInactive) }
+            .map { (s, status) ->
                 TaskList(
                     key = KEY_PREFIX + SESSION_KEY_PART + s.id,
                     title = s.stepsTitle ?: s.title ?: s.id,
                     url = sessionUrl(s.id),
-                    state = s.state,
-                    status = s.apiStatus,
+                    state = status.state,
+                    status = status,
                     seq = 0,
                     updatedAt = s.lastEventAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
                     tasks = s.todos,
@@ -265,6 +266,11 @@ object RemoteThreads {
 
     /** The status a project thread's row shows: the thread's own ([RemoteThread.apiStatus]). */
     fun threadStatus(thread: RemoteThread): ThreadStatus? = thread.apiStatus
+
+    /** Landing for a thread with nothing left to do but have its pull request [pr] merged by GitHub;
+     * otherwise [status], as claude.ai gave it. */
+    private fun landing(status: ThreadStatus?, pr: PullRequest?): ThreadStatus? =
+        if (pr?.landing == true && (status == ThreadStatus.ReadyForReview || status == ThreadStatus.Idle)) ThreadStatus.Landing else status
 
     /** The coarse state of [threadStatus]. */
     fun threadState(thread: RemoteThread): SessionState? = threadStatus(thread)?.state
