@@ -117,7 +117,7 @@ internal fun Modifier.rowGestures(
         }
 }
 
-/** The checkbox that takes a row's ring place while a selection is going. The row handles the tap. */
+/** The checkbox that takes a row's ring place while a selection is going. RowMark handles the tap. */
 @Composable
 internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
     Checkbox(checked = selected, onCheckedChange = null, modifier = modifier)

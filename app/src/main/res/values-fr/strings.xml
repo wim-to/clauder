@@ -110,13 +110,14 @@
     <string name="claude_ai_login_title">Se connecter à claude.ai</string>
     <string name="claude_ai_login_help">Connectez-vous avec le code reçu par e-mail. La connexion Google risque de ne pas fonctionner ici.</string>
     <string name="claude_ai_connected">Connecté à claude.ai</string>
-    <string name="claude_ai_sync_note">Tant qu’une session travaille, ou vous attend depuis moins de 2 heures, Clauder suit claude.ai en direct, avec une notification discrète. Sinon, il consulte environ toutes les 15 minutes. Vous êtes averti quand Claude vous répond dans une discussion de projet.</string>
+    <string name="claude_ai_sync_note">Tant qu’une session travaille, ou vous attend depuis moins de 2 heures, Clauder suit claude.ai en direct, avec une notification discrète. Sinon, il consulte environ toutes les 15 minutes. Vous êtes averti quand Claude vous répond dans un chat de projet.</string>
     <string name="action_test_claude_ai">Tester</string>
     <string name="action_sign_out">Se déconnecter</string>
     <string name="sign_out_title">Se déconnecter de claude.ai ?</string>
     <string name="sign_out_body">Clauder oublie votre connexion et ce qu’il a lu sur claude.ai.</string>
     <string name="claude_ai_testing">Test en cours, environ 20 secondes…</string>
     <string name="claude_ai_unreadable">La connexion n’est plus lisible sur ce téléphone. Déconnectez-vous, puis reconnectez-vous.</string>
+    <string name="claude_ai_not_stored">Ce téléphone n’a pas pu enregistrer la connexion. Libérez de l’espace et réessayez.</string>
     <string name="claude_ai_report_help">Copiez ce rapport dans le fil Claude qui l’a demandé. Il ne contient que des noms de champs, des nombres et des codes d’état.</string>
     <string name="activity_blocked">Le mode auto a bloqué une étape : %1$s</string>
     <string name="activity_blocked_plain">Le mode auto a bloqué une étape</string>

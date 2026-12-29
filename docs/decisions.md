@@ -2,6 +2,16 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Audit round 2: what you swipe away stays away
+
+New reviewers found nothing serious. The choices in the fixes:
+- **A swiped notification stays away,** also one with steps. It used to return at any change, such as reading the
+  thread. A new status, question or result brings it back.
+- **"CI failed" goes as soon as a fix runs,** not only once it passed: by then the alert is out of date.
+- **A thread whose project was archived or went quiet for a week is gone,** instead of returning as a loose
+  session with a new alert.
+- **A phone with full storage** no longer stops the app: Clauder goes on with what it has in memory.
+
 ## 2026-12-29: A question never stays without a notification (fourth audit, round 1)
 
 Fresh reviewers looked at the whole app after the changes below. Two serious problems, both fixed:

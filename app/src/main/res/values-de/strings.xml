@@ -110,6 +110,7 @@
     <string name="sign_out_body">Clauder vergisst deine Anmeldung und was es von claude.ai gelesen hat.</string>
     <string name="claude_ai_testing">Wird getestet, das dauert etwa 20 Sekunden…</string>
     <string name="claude_ai_unreadable">Die Anmeldung lässt sich auf diesem Telefon nicht mehr lesen. Melde dich ab und wieder an.</string>
+    <string name="claude_ai_not_stored">Dieses Telefon konnte die Anmeldung nicht speichern. Gib Speicherplatz frei und versuch es noch einmal.</string>
     <string name="claude_ai_report_help">Kopiere diesen Bericht in den Claude-Thread, der danach gefragt hat. Er enthält nur Feldnamen, Anzahlen und Statuscodes.</string>
     <string name="activity_blocked">Der Automodus hat einen Schritt blockiert: %1$s</string>
     <string name="activity_blocked_plain">Der Automodus hat einen Schritt blockiert</string>
@@ -201,13 +202,13 @@
     <string name="group_issue">Neues Issue</string>
     <string name="filter_on">Nur dieses Projekt zeigen</string>
     <string name="check_off">%s abhaken</string>
-    <string name="action_put_back">Zurücksetzen</string>
-    <string name="put_back">%s zurücksetzen</string>
+    <string name="action_put_back">Wieder öffnen</string>
+    <string name="put_back">%s wieder öffnen</string>
     <string name="details_of">Details zu %s</string>
     <string name="part_working">Claude arbeitet</string>
     <string name="part_checked">Abgehakt</string>
     <string name="all_done_title">Alles abgehakt</string>
     <string name="all_done_body">Hier wartet nichts mehr auf dich.</string>
-    <string name="reopen_failed">Zurücksetzen hat nicht geklappt. Versuch es noch einmal.</string>
+    <string name="reopen_failed">Wieder öffnen hat nicht geklappt. Versuch es noch einmal.</string>
     <string name="shortcut_list">Noch offen</string>
 </resources>

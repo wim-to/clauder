@@ -29,14 +29,20 @@ data class Summary(
 /** Which notifications to show, and how each one looks and sounds. */
 object NotificationPlan {
     /**
-     * Whether a session's notification is posted now. A plain alert ([plain]) that is no longer
+     * Whether a session's notification is posted now. One that is no longer
      * [showing] was swiped away and stays away on a silent redraw, until there is something new to
      * say ([alert]). [restore] puts it back anyway: the app took it away itself (a Resolved that
      * failed, a mute that was lifted), Android did (a restart, an update), notifications were only just
-     * allowed, or the thread newly waits ([AlertLedger.newWait]).
+     * allowed, the thread newly waits ([AlertLedger.newWait]) or its Live Update is new ([newLiveUpdate]).
      */
-    fun posts(alert: Boolean, plain: Boolean, showing: Boolean, restore: Boolean): Boolean =
-        alert || restore || !plain || showing
+    fun posts(alert: Boolean, showing: Boolean, restore: Boolean): Boolean = alert || restore || showing
+
+    /**
+     * True when the thread's steps show up for the first time, or it has them and changed status. Any other
+     * change only updates a notification that is still there, so one that was swiped away stays away.
+     */
+    fun newLiveUpdate(previous: TaskList?, next: TaskList): Boolean =
+        next.items.isNotEmpty() && (previous == null || previous.items.isEmpty() || previous.apiStatus != next.apiStatus)
 
     /**
      * The notification channel of each claude.ai status: every status that gets a notification has

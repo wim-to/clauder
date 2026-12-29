@@ -46,7 +46,7 @@
     <string name="tasks_toggle">Attività (%1$d/%2$d)</string>
     <string name="widget_tasks_title">Sessioni di Claude</string>
     <string name="widget_tasks_description">Le tue sessioni attive e il loro avanzamento</string>
-    <string name="session_muted">Silenziata</string>
+    <string name="session_muted">Silenziato</string>
     <string name="action_mute">Silenzia</string>
     <string name="action_resolve">Spunta</string>
     <string name="resolve_failed">Impossibile spuntarlo. Riprova.</string>
@@ -117,6 +117,7 @@
     <string name="sign_out_body">Clauder dimentica il tuo accesso e ciò che ha letto su claude.ai.</string>
     <string name="claude_ai_testing">Prova in corso, circa 20 secondi…</string>
     <string name="claude_ai_unreadable">L’accesso non è più leggibile su questo telefono. Esci e accedi di nuovo.</string>
+    <string name="claude_ai_not_stored">Il telefono non ha potuto salvare l’accesso. Libera spazio e riprova.</string>
     <string name="claude_ai_report_help">Copia questo resoconto nel thread di Claude che lo ha chiesto. Contiene solo nomi di campi, conteggi e codici di stato.</string>
     <string name="activity_blocked">La modalità automatica ha bloccato un passaggio: %1$s</string>
     <string name="activity_blocked_plain">La modalità automatica ha bloccato un passaggio</string>

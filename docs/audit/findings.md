@@ -179,3 +179,26 @@ Not drawn: the two widgets, dialogs and sheets, and anything under the system ba
 | CL-87 | Network | No growing pause after "too many requests" | Low | CONFIRMED (code path) | claudeai/ClaudeAiSync.kt | OPEN (see CL-55) |
 
 Count: 0 Critical, 2 High, 9 Medium, 8 Low; 18 fixed, 1 open.
+
+## Fourth audit, 2026-12-29, round 2 (head 37f4746, new reviewers)
+
+| ID | Area | Title | Severity | Evidence | Where | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| CL-88 | Notifications | "CI failed" stayed after a fix, as the checks run before they pass (CL-80 was half fixed) | Medium | CONFIRMED (test) | claudeai/PullRequests.kt | FIXED |
+| CL-89 | Notifications | After a restart with an ended sign-in, "Working" came back and the sign-in notice did not | Medium | CONFIRMED (code path) | ClauderApp.kt | FIXED |
+| CL-90 | Functional | Full storage could stop the app at start, and lost that read's alerts | Medium | CONFIRMED (code path) | settings/SettingsStore.kt, claudeai/ClaudeAiLogin.kt | FIXED |
+| CL-91 | Sync | A waiting thread of a project that left the list came back as a loose session and alerted again | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-92 | Notifications | A new result of a plain session could go without a notification | Medium | CONFIRMED (test) | tasks/AlertLedger.kt | FIXED |
+| CL-93 | Notifications | A swiped notification of a thread with steps came back at any change | Medium | CONFIRMED (test) | tasks/Summary.kt | FIXED |
+| CL-94 | Screens | Tapping the checkbox did nothing while selecting | Medium | CONFIRMED (picture) | ui/tasks/ThreadRows.kt | FIXED |
+| CL-95 | Screens | A new urgent row stayed above the screen after folding details | Low | CONFIRMED (picture) | ui/tasks/ThreadRows.kt | FIXED |
+| CL-96 | Sync | Check off of a plain session claimed success with an ended sign-in | Low | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-97 | Notifications | The pull request alert of an idle thread stayed after it was resolved in the Claude app | Low | CONFIRMED (code path) | ClauderApp.kt | FIXED |
+| CL-98 | Notifications | Notifications turned on again while Clauder was closed were not put back; "Following Claude live" lost its count | Low | CONFIRMED (code path) | ClauderApp.kt, claudeai/LiveSyncService.kt | FIXED |
+| CL-99 | Screens | Third placeholder squeezed in landscape; a refusal in Settings opened Android's settings at once; a sign-in that could not be stored said nothing | Low | CONFIRMED (picture, code path) | ui/ | FIXED |
+| CL-100 | Texts | German "Zurücksetzen" reads as reset; Spanish and Italian "Muted" had the wrong gender; the widget said there were no threads while idle ones existed | Low | CONFIRMED (read) | res/values-*, widget/TasksWidget.kt | FIXED |
+| CL-101 | Screens | The sign-in page has no Retry of its own when offline | Low | CONFIRMED (code path) | ui/claudeai/ClaudeAiLoginScreen.kt | OPEN |
+| CL-102 | Screens | With large text nothing shows that the project filters scroll, when their names fill the width exactly | Low | CONFIRMED (picture) | ui/tasks/TaskListScreen.kt | OPEN |
+| CL-103 | Lifecycle | Signing out in the moment the live service starts could stop the app | Low | SUSPECTED | claudeai/LiveSyncService.kt | OPEN |
+
+Count: 0 Critical, 0 High, 7 Medium, 9 Low; 13 fixed, 3 open. CL-61: the page returns to where it was after rotation; text typed on it may be gone (not tried on a phone).

@@ -46,7 +46,7 @@
     <string name="tasks_toggle">Tareas (%1$d/%2$d)</string>
     <string name="widget_tasks_title">Sesiones de Claude</string>
     <string name="widget_tasks_description">Tus sesiones activas y su progreso</string>
-    <string name="session_muted">Silenciada</string>
+    <string name="session_muted">Silenciado</string>
     <string name="action_mute">Silenciar</string>
     <string name="action_resolve">Marcar</string>
     <string name="resolve_failed">No se pudo marcar. Inténtalo de nuevo.</string>
@@ -117,6 +117,7 @@
     <string name="sign_out_body">Clauder olvida tu inicio de sesión y lo que leyó en claude.ai.</string>
     <string name="claude_ai_testing">Probando, tarda unos 20 segundos…</string>
     <string name="claude_ai_unreadable">La sesión ya no se puede leer en este teléfono. Cierra sesión y vuelve a iniciarla.</string>
+    <string name="claude_ai_not_stored">Este teléfono no pudo guardar la sesión. Libera espacio e inténtalo de nuevo.</string>
     <string name="claude_ai_report_help">Copia este informe en el hilo de Claude que lo pidió. Solo contiene nombres de campos, recuentos y códigos de estado.</string>
     <string name="activity_blocked">El modo automático bloqueó un paso: %1$s</string>
     <string name="activity_blocked_plain">El modo automático bloqueó un paso</string>

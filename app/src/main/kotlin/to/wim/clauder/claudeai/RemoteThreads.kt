@@ -136,6 +136,13 @@ object RemoteThreads {
         return sessions.filter { id(it.id) !in left }
     }
 
+    /** [RemoteSnapshot.left] for a read that listed [projects], after [previous]. */
+    fun left(previous: RemoteSnapshot?, projects: List<RemoteProject>): Map<String, String> {
+        val listed = projects.map { it.id }.toSet()
+        val bound = previous?.threads.orEmpty().flatMap { t -> t.sessionIds.map { id(it) to t.project.id } }
+        return (previous?.left.orEmpty() + bound).filterValues { it !in listed }
+    }
+
     /** Whether a session of one of [threads] changed status, came or went between two session lists:
      * the thread's own status then changed too, which moves no mark of its project. */
     fun sessionsMoved(threads: List<RemoteThread>, before: List<RemoteSession>, now: List<RemoteSession>): Boolean {
@@ -381,6 +388,7 @@ object RemoteThreads {
         .put("dismissed", JSONObject(snapshot.dismissed))
         .put("pullRequests", JSONObject().apply { snapshot.pullRequests.forEach { (k, v) -> put(k, PullRequests.toJson(v)) } })
         .put("readAt", JSONObject(snapshot.readAt))
+        .put("left", JSONObject(snapshot.left))
         .put(
             "threads",
             JSONArray(
@@ -444,7 +452,9 @@ object RemoteThreads {
         val prs = prsObject.keys().asSequence().toList().mapNotNull { k -> prsObject.optJSONObject(k)?.let(PullRequests::fromJson)?.let { k to it } }.toMap()
         val readAtObject = o.optJSONObject("readAt") ?: JSONObject()
         val readAt = readAtObject.keys().asSequence().associateWith { readAtObject.optLong(it) }
-        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions, dismissed, prs, readAt)
+        val leftObject = o.optJSONObject("left") ?: JSONObject()
+        val left = leftObject.keys().asSequence().associateWith { leftObject.optString(it) }
+        RemoteSnapshot(threads, o.getLong("fetchedAt"), o.optString("organization"), projects, sessions, dismissed, prs, readAt, left)
     } catch (e: JSONException) {
         null
     }

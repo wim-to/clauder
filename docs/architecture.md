@@ -65,7 +65,8 @@ push service.
   `has_unread` changed, or that has an unread thread, has its thread list read again even when its
   activity marks didn't move (`RemoteThreads.keepsThreads`), because reading a thread in the Claude
   app clears its flag without moving them. The same goes for a project with a thread whose session
-  changed status, came or went (`RemoteThreads.sessionsMoved`).
+  changed status, came or went (`RemoteThreads.sessionsMoved`). When a project leaves the list, the sessions of its threads are
+  remembered (`RemoteSnapshot.left`), so they don't come back as plain Code sessions.
   A new thread doesn't move them either: when the session list has a working or waiting session that
   no known thread has, every thread list is read once to find it (`RemoteThreads.newcomers`; the
   `unbound:` mark in `readAt` stops a plain Code session from causing that again). A row counts as changed for its
@@ -87,7 +88,7 @@ push service.
   (`pull_requests`, no sound); it opens the thread, with the same buttons as the thread's own
   notification, or without a thread the pull request. A muted thread gets none, and checking off or
   muting the
-  thread takes it away, as do resolving it in the Claude app and checks that pass again. A landing pull
+  thread takes it away, as do resolving it in the Claude app and checks that no longer fail (a fix runs or passed). A landing pull
   request is followed to its merge, also under an idle thread or a plain session. "Closed" in the
   project's list is only believed once the lookup says it wasn't merged.
 - **Fields kept for later:** `TaskList` also has `run`, `wakeAt`, `helpers`, `tokens`,
@@ -149,8 +150,9 @@ push service.
   signing in shows what waits without a sound. A question or an error that is new
   (`AlertLedger.newWait`) always shows its notification, also when the ledger keeps it silent. Android
   takes all notifications away at a restart and an update; at the next start of the app they come
-  back without a sound (`ClauderApp.notificationStamp`), and so they do when notifications are
-  allowed again.
+  back without a sound (`ClauderApp.restoreClearedNotifications`), and so they do when notifications are
+  allowed again. One that was swiped away stays away until the thread changes status or has something
+  new to say (`NotificationPlan.posts`, `newLiveUpdate`).
 - **Project chat replies** (`claudeai/ProjectChat`): each read also reads the project chat
   (`timeline`) of every project whose `last_timeline_seq` changed, and alerts on the quiet "Project chat"
   channel (`project_chat`) when Claude posted a top-level message after the person's latest
@@ -193,7 +195,8 @@ push service.
   title with "Ready for review" in the header, is tinted grey and has no Answer button. A new reply
   in a thread that is Ready for review (its `last_reply_at` moved, `AlertLedger.newReply`) posts
   its notification again, also after it was swiped away; plain sessions, which have no reply time,
-  don't count.
+  don't
+  count; theirs shows again after each turn Clauder saw them work.
   The channels of earlier versions (`waiting`, `updates`, `task_progress`, `chat_replies`, `runs`, `all_sessions`)
   are deleted. Whether it
   sounds is decided per thread by `AlertLedger`, which remembers (device-only, `alert_marks` in the

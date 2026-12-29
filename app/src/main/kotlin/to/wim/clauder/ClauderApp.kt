@@ -6,6 +6,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,6 +35,7 @@ import to.wim.clauder.claudeai.SignIn
 import to.wim.clauder.settings.SettingsStore
 import to.wim.clauder.shortcuts.AppShortcuts
 import to.wim.clauder.tasks.AlertLedger
+import to.wim.clauder.tasks.NotificationPlan
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tile.ClauderTileService
@@ -44,7 +46,12 @@ class ClauderApp : Application() {
     val claudeAiLogin: ClaudeAiLogin by lazy { ClaudeAiLogin(this) }
 
     /** For work that outlives a screen, such as reading claude.ai in the background. */
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e ->
+            // A phone without room to store something (a sign-out, a flag) is no reason to stop the app.
+            if (e !is IOException) Thread.currentThread().run { uncaughtExceptionHandler?.uncaughtException(this, e) }
+        },
+    )
 
     /** Done once what the last read showed, and its notifications, are back after a start. */
     lateinit var started: Job
@@ -61,8 +68,7 @@ class ClauderApp : Application() {
         scope.launch { store.forgetNotificationSettings() }
         started = scope.launch {
             restoreSnapshot()
-            // Android takes every notification away at a restart and an update: put them back, without a sound.
-            if (store.notificationsCleared(notificationStamp())) redrawNotifications()
+            restoreClearedNotifications()
             if (claudeAiLogin.isConnected.first() && !claudeAiLogin.needsSignIn.first()) ClaudeAiJob.schedule(this@ClauderApp)
         }
         // Redraw the widgets when something they show changes in the app.
@@ -81,10 +87,16 @@ class ClauderApp : Application() {
         }
     }
 
-    /** Differs after every restart of the phone and every update of the app. */
+    /** Android takes every notification away at a restart, an update and when they are turned off: puts
+     * them back without a sound. */
+    suspend fun restoreClearedNotifications() {
+        if (store.notificationsCleared(notificationStamp())) redrawNotifications()
+    }
+
+    /** Differs after every restart of the phone, every update of the app and every change of the permission. */
     private fun notificationStamp(): String {
         val boots = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, 0)
-        return "$boots/${packageManager.getPackageInfo(packageName, 0).lastUpdateTime}"
+        return "$boots/${packageManager.getPackageInfo(packageName, 0).lastUpdateTime}/${TaskNotifier.canNotify(this)}"
     }
 
     /** Runs [work]; false when this phone couldn't store the result (full storage), instead of stopping the app. */
@@ -182,7 +194,10 @@ class ClauderApp : Application() {
     /** Posts every notification again as it should be now, without a sound, once notifications
      * are allowed. */
     suspend fun redrawNotifications() = account.withLock {
-        TaskNotifier.applyAll(this, board(), store.muted.first())
+        // Once claude.ai ended the sign-in nothing updates "Working" any more, and the notice about it belongs there.
+        val ended = claudeAiLogin.needsSignIn.first()
+        TaskNotifier.applyAll(this, board().filter { !ended || it.state != SessionState.Running }, store.muted.first())
+        if (ended) TaskNotifier.showSignedOut(this)
     }
 
     /**
@@ -359,7 +374,12 @@ class ClauderApp : Application() {
             PullRequests.recovered(before.pullRequests, after.pullRequests).forEach { TaskNotifier.cancelPrAlert(this, it) }
         }
         val changes = RemoteThreads.changes(earlier, board)
-        if (changes.shown.isEmpty() && changes.gone.isEmpty()) {
+        val all = RemoteThreads.rows(after, includeInactive = true).associateBy { it.key }
+        val allBefore = RemoteThreads.rows(before, includeInactive = true).associateBy { it.key }
+        // Resolved in the Claude app, also from idle: the alert about its pull request goes too.
+        val finished = all.values.filter { it.isFinished && allBefore[it.key]?.isFinished == false }
+        finished.forEach { row -> row.pr?.let { TaskNotifier.cancelPrAlert(this, it.url) } }
+        if (changes.shown.isEmpty() && changes.gone.isEmpty() && finished.isEmpty()) {
             // The widget counts the minutes a session waits, so it is drawn again now and then.
             val now = System.currentTimeMillis()
             if (board.isNotEmpty() && now - widgetDrawnMillis !in 0 until WIDGET_AGE_MS) {
@@ -372,22 +392,19 @@ class ClauderApp : Application() {
         val now = System.currentTimeMillis()
         // Which threads made a sound when, so one that keeps going back and forth makes one.
         val marks = claudeAiLogin.alertMarks().toMutableMap()
-        val all = RemoteThreads.rows(after, includeInactive = true).associateBy { it.key }
-        changes.gone.forEach {
-            TaskNotifier.cancel(this, it)
+        changes.gone.forEach { TaskNotifier.cancel(this, it) }
+        (changes.gone + finished.map { it.key }).forEach {
             AlertLedger.left(marks[it], all[it]?.state)?.let { m -> marks[it] = m }
-            // Resolved in the Claude app: the alert about its pull request goes too.
-            all[it]?.takeIf { row -> row.isFinished }?.pr?.let { pr -> TaskNotifier.cancelPrAlert(this, pr.url) }
         }
         changes.shown.forEach { (previous, list) ->
             val (sound, mark) = AlertLedger.decide(previous, list, marks[list.key], now)
             marks[list.key] = mark
             // A new reply to a result shows up again on the quiet "Ready for review" channel.
-            val reply = AlertLedger.newReply(previous, list)
+            val reply = AlertLedger.newReply(allBefore[list.key], list)
             TaskNotifier.apply(
                 this, list, muted,
                 alert = before != null && (sound || reply),
-                restore = before == null || AlertLedger.newWait(previous, list),
+                restore = before == null || AlertLedger.newWait(previous, list) || NotificationPlan.newLiveUpdate(previous, list),
             )
         }
         claudeAiLogin.saveAlertMarks(signIn, AlertLedger.prune(marks, now))

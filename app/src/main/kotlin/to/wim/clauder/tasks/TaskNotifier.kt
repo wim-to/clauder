@@ -318,8 +318,8 @@ object TaskNotifier {
             return
         }
         if (!canNotify(context)) return
-        // A plain alert the person swiped away stays away until there is something new to say.
-        if (!NotificationPlan.posts(alert, update.plain, showing = !update.plain || isShowing(context, idFor(list.key)), restore = restore)) return
+        // One the person swiped away stays away until there is something new to say.
+        if (!NotificationPlan.posts(alert, showing = isShowing(context, idFor(list.key)), restore = restore)) return
         try {
             manager.notify(idFor(list.key), build(context, update, list.key, alert, NotificationPlan.kind(update.status, update.threadStatus), StatusRing.of(list)))
         } catch (e: SecurityException) {

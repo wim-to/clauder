@@ -3,6 +3,7 @@ package to.wim.clauder.settings
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -10,10 +11,18 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import to.wim.clauder.tasks.MuteList
+
+/** Stores a change. When the phone has no room for it, the value stays as it was: no reason to stop the app. */
+private suspend fun DataStore<Preferences>.save(change: suspend (MutablePreferences) -> Unit): Preferences = try {
+    edit(change)
+} catch (e: IOException) {
+    data.first()
+}
 
 /** Backed up by Android (see res/xml/data_extraction_rules.xml): theme, starting with the phone and the New issue button. */
 private val Context.backedUp: DataStore<Preferences> by preferencesDataStore(
@@ -63,16 +72,16 @@ class SettingsStore(context: Context) {
 
     suspend fun current(): Settings = settings.first()
 
-    suspend fun setTheme(mode: ThemeMode) = backedUp.edit { it[Keys.theme] = mode.name }
-    suspend fun setDynamicColor(on: Boolean) = backedUp.edit { it[Keys.dynamicColor] = on }
-    suspend fun setNewIssueButton(on: Boolean) = backedUp.edit { it[Keys.newIssueButton] = on }
-    suspend fun setStartWithPhone(on: Boolean) = backedUp.edit { it[Keys.startWithPhone] = on }
+    suspend fun setTheme(mode: ThemeMode) = backedUp.save { it[Keys.theme] = mode.name }
+    suspend fun setDynamicColor(on: Boolean) = backedUp.save { it[Keys.dynamicColor] = on }
+    suspend fun setNewIssueButton(on: Boolean) = backedUp.save { it[Keys.newIssueButton] = on }
+    suspend fun setStartWithPhone(on: Boolean) = backedUp.save { it[Keys.startWithPhone] = on }
 
     /** Removes what the Clauder Worker needed (its address, token, this phone's push token) and
      * the sessions it sent, which earlier versions kept. */
     suspend fun forgetWorker() {
-        backedUp.edit { it.remove(Keys.workerUrl) }
-        deviceOnly.edit {
+        backedUp.save { it.remove(Keys.workerUrl) }
+        deviceOnly.save {
             it.remove(Keys.token)
             it.remove(Keys.registeredFcmToken)
             it.remove(Keys.sessions)
@@ -80,33 +89,34 @@ class SettingsStore(context: Context) {
     }
 
     /** Removes the tab earlier versions opened on; there is one screen now. */
-    suspend fun forgetStartTab() = backedUp.edit { it.remove(Keys.startTab) }
+    suspend fun forgetStartTab() = backedUp.save { it.remove(Keys.startTab) }
 
     /** Removes "One notification for all sessions" and "Alert when Claude waits": the notification
      * channels do that now. */
-    suspend fun forgetNotificationSettings() = backedUp.edit {
+    suspend fun forgetNotificationSettings() = backedUp.save {
         it.remove(Keys.summaryNotification)
         it.remove(Keys.waitingAlerts)
     }
 
     /** Removes the list of pinned shortcuts that earlier versions kept. */
-    suspend fun forgetPinned() = deviceOnly.edit { it.remove(Keys.pinned) }
+    suspend fun forgetPinned() = deviceOnly.save { it.remove(Keys.pinned) }
 
     val muted: Flow<Set<String>> = deviceOnly.data.map { it[Keys.muted].orEmpty() }
 
     /** Mutes or unmutes one session and returns all that are muted now. One edit, so two buttons
      * pressed at the same time can't undo each other. */
-    suspend fun setMuted(key: String, muted: Boolean): Set<String> = deviceOnly.edit {
+    suspend fun setMuted(key: String, muted: Boolean): Set<String> = deviceOnly.save {
         val before = it[Keys.muted].orEmpty()
         it[Keys.muted] = if (muted) MuteList.mute(before, key) else MuteList.unmute(before, key)
     }[Keys.muted].orEmpty()
 
-    suspend fun clearMuted() = deviceOnly.edit { it.remove(Keys.muted) }
+    suspend fun clearMuted() = deviceOnly.save { it.remove(Keys.muted) }
 
-    /** True when [stamp] is another than at the last start: the phone restarted or the app was updated. */
+    /** True when [stamp] is another than the last time: the phone restarted, the app was updated or
+     * notifications were turned on or off. */
     suspend fun notificationsCleared(stamp: String): Boolean {
         var changed = false
-        deviceOnly.edit {
+        deviceOnly.save {
             changed = it[Keys.notificationStamp] != stamp
             it[Keys.notificationStamp] = stamp
         }
@@ -115,7 +125,7 @@ class SettingsStore(context: Context) {
 
     /** Removes the notes that earlier versions kept, and which project got them last. */
     suspend fun forgetNotes() {
-        backedUp.edit { it.remove(Keys.notes) }
-        deviceOnly.edit { it.remove(Keys.notesSync) }
+        backedUp.save { it.remove(Keys.notes) }
+        deviceOnly.save { it.remove(Keys.notesSync) }
     }
 }
