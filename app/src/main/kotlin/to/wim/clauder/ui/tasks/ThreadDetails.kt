@@ -28,11 +28,11 @@ import androidx.compose.ui.unit.dp
 import to.wim.clauder.R
 import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.Decision
+import to.wim.clauder.tasks.LiveUpdate
 import to.wim.clauder.tasks.OpenList
 import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.TaskNotifier
-import to.wim.clauder.tasks.ThreadStatus
 
 /**
  * What a row shows once it is unfolded, under its own text: the options of a decision, Claude's
@@ -44,7 +44,7 @@ import to.wim.clauder.tasks.ThreadStatus
 internal fun ThreadDetails(row: OpenList.Row.Thread, now: Long, muted: Boolean, content: Color, ctx: RowContext) {
     val context = LocalContext.current
     val list = row.list
-    val quiet = row.part == OpenList.Part.Idle || row.part == OpenList.Part.Checked
+    val quiet = row.part == OpenList.Part.Idle || row.part == OpenList.Part.Landing || row.part == OpenList.Part.Checked
     Column(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -58,7 +58,7 @@ internal fun ThreadDetails(row: OpenList.Row.Thread, now: Long, muted: Boolean, 
         // The buttons wrap when large text leaves no room beside each other.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { ClaudeApp.open(context, openUrl(list)) }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(if (list.apiStatus.section == ThreadStatus.Section.WaitingOnYou) R.string.action_answer_in_claude else R.string.session_open))
+                Text(stringResource(if (LiveUpdate.asks(list.apiStatus)) R.string.action_answer else R.string.session_open))
             }
             val plain = ButtonDefaults.textButtonColors(contentColor = content)
             RowActions.buttons(list, muted).forEach { action ->

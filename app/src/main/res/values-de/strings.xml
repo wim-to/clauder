@@ -15,7 +15,7 @@
     <string name="action_open_settings">Zu den Einstellungen</string>
     <string name="tasks_empty_title">Gerade keine Sitzungen</string>
     <string name="tasks_empty_body">Sitzungen, die auf claude.ai laufen oder auf dich warten, erscheinen hier.</string>
-    <string name="session_open">In Claude öffnen</string>
+    <string name="session_open">Öffnen</string>
     <string name="settings_title">Einstellungen</string>
     <string name="section_notifications">Benachrichtigungen</string>
     <string name="notifications_off">Benachrichtigungen sind aus</string>
@@ -153,11 +153,13 @@
     <string name="status_working">Arbeitet</string>
     <string name="status_idle">Inaktiv</string>
     <string name="status_failed">Fehlgeschlagen</string>
+    <string name="status_landing">Wird zusammengeführt</string>
     <string name="status_resolved">Abgehakt</string>
     <string name="status_completed">Abgeschlossen</string>
     <string name="status_archived">Archiviert</string>
     <string name="section_waiting_on_you">Wartet auf dich</string>
     <string name="notify_needs_input">Claude braucht deine Eingabe</string>
+    <string name="notify_failed">Bei Claude ist ein Fehler aufgetreten</string>
     <plurals name="chip_review">
         <item quantity="one">%d bereit zur Prüfung</item>
         <item quantity="other">%d bereit zur Prüfung</item>
@@ -183,11 +185,11 @@
     <string name="show_more">%d weitere anzeigen</string>
     <string name="section_count">%1$s · %2$d</string>
     <string name="decision_recommended">Empfohlen</string>
-    <string name="action_answer_in_claude">In Claude antworten</string>
     <string name="widget_nothing">Nichts wartet auf dich</string>
     <string name="status_needs_input">Eingabe nötig</string>
     <string name="channel_needs_you_description">Ein Projekt-Thread wartet auf deine Antwort</string>
     <string name="channel_needs_input_description">Eine Code-Sitzung braucht deine Eingabe</string>
+    <string name="channel_failed_description">Claude hat wegen eines Fehlers angehalten und kommt ohne dich nicht weiter</string>
     <string name="channel_ready_for_review_description">Ein Ergebnis wartet auf deine Prüfung</string>
     <string name="channel_working_description">Live-Fortschritt, während Claude arbeitet</string>
     <string name="channel_project_chat">Projekt-Chat</string>
@@ -201,7 +203,6 @@
     <string name="group_project">Projekt öffnen</string>
     <string name="group_issue">Neues Issue</string>
     <string name="filter_on">Nur dieses Projekt zeigen</string>
-    <string name="action_check_all">Alle abhaken</string>
     <string name="check_off">%s abhaken</string>
     <string name="action_put_back">Zurücksetzen</string>
     <string name="put_back">%s zurücksetzen</string>

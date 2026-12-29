@@ -20,7 +20,8 @@ class ThreadStatusTest {
         assertEquals(Section.ReadyForReview, ThreadStatus.ReadyForReview.section)
         assertEquals(Section.Working, ThreadStatus.Working.section)
         assertEquals(Section.Idle, ThreadStatus.Idle.section)
-        assertEquals(Section.Failed, ThreadStatus.Failed.section)
+        assertEquals(Section.WaitingOnYou, ThreadStatus.Failed.section)
+        assertEquals(Section.Landing, ThreadStatus.Landing.section)
         assertEquals(Section.Resolved, ThreadStatus.Resolved.section)
         assertEquals(Section.Resolved, ThreadStatus.Completed.section)
         assertNull(ThreadStatus.Archived.section)
@@ -41,14 +42,16 @@ class ThreadStatusTest {
                 list("d", ThreadStatus.NeedsInput),
                 list("e", ThreadStatus.Idle),
                 list("f", ThreadStatus.Resolved),
+                list("g", ThreadStatus.Failed),
+                list("h", ThreadStatus.Landing),
             ),
             emptySet(),
             0L,
         )
-        assertEquals(2, summary.waiting)
+        assertEquals(3, summary.waiting)
         assertEquals(1, summary.review)
         assertEquals(1, summary.working)
-        assertEquals(listOf("b", "d", "c", "a"), summary.active.map { it.title })
+        assertEquals(listOf("b", "d", "g", "c", "a"), summary.active.map { it.title })
     }
 
     @Test
@@ -65,6 +68,7 @@ class ThreadStatusTest {
     fun `a notification asks for input as the Claude app does`() {
         assertEquals(LiveUpdate.Ask.Input, LiveUpdate.from(list("a", ThreadStatus.NeedsYou))!!.ask)
         assertEquals(LiveUpdate.Ask.Input, LiveUpdate.from(list("a", ThreadStatus.NeedsInput))!!.ask)
+        assertEquals(LiveUpdate.Ask.Failed, LiveUpdate.from(list("a", ThreadStatus.Failed))!!.ask)
         assertNull(LiveUpdate.from(list("a", ThreadStatus.ReadyForReview))!!.ask)
         assertNull(LiveUpdate.from(list("a", ThreadStatus.Working))!!.ask)
     }

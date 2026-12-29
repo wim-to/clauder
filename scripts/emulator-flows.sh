@@ -214,7 +214,7 @@ check_text stays-off "All · 5"
 check_tap unfold "Details of Pick a map provider"
 check_text options "Free, and it needs no account."
 check_text recommended "Recommended"
-check_text answer "Answer in Claude"
+check_text answer "Answer"
 check_tap mute "Mute"
 check_text muted "Muted"
 check_text details-check-off "Check off"
@@ -233,11 +233,13 @@ rotate 0
 check_gone rotation-keeps-filter "Weekly menu"
 back
 check_text filter-off "All · 5"
-# Everything idle in one go, then the folded part with what was checked off.
+# The idle ones, then the folded part with what was checked off.
 scroll_down
-check_tap check-idle "Check off all"
+check_tap check-idle "Check off Proofread the texts"
+check_tap check-idle-too "Check off Watering schedule"
 check_gone idle-undo-over "Undo" 25
 check_text working "Claude is working" 5
+check_text landing "Landing · 1"
 check_tap open-checked "Checked off · 4"
 scroll_down
 check_tap put-back "Put back Order the seeds"

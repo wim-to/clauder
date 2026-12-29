@@ -251,7 +251,6 @@ internal fun TaskListContent(
                             openByFilter = openByFilter + (chosen.orEmpty() to if (part in openParts) openParts - part else openParts + part)
                         },
                         onShowAll = { part -> wholeByFilter = wholeByFilter + (chosen.orEmpty() to wholeParts + part) },
-                        onCheckAll = { rowActions.onBulk(it, RowAction.Resolve) },
                         contentPadding = padding,
                         top = if (status.needsSignIn || group != null) {
                             {

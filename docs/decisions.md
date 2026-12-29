@@ -2,6 +2,23 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: The groups follow the Claude app again; no "Check off all"; "Open"
+
+Wim asked whether the categories and notifications still mean what Claude means by them. Checked against
+[Claude's own documentation](https://code.claude.com/docs/en/claude-projects) and a project's Overview.
+- **A thread that failed is Waiting on you.** Claude files it there and sends a notification for it.
+  Clauder kept it apart, last in the open threads, and out of the widgets, the tile and the notifications.
+  It now has a channel of its own, "Failed", with a sound: Claude can't go on without you. Its
+  notification has an Open button, as there is no question to answer.
+- **Landing is new:** a pull request that merges by itself. It gets a quiet part under what Claude works on,
+  isn't counted and notifies nobody. The names of the fields it needs are GitHub's; whether claude.ai
+  sends them is only known once such a pull request shows up in the Test report.
+- **"Check off all" on Idle is gone** (Wim's choice). A long press and Select all still do it.
+- **"Open in Claude" is "Open" and "Answer in Claude" is "Answer"** (Wim's choice for the first; the
+  second follows, and is the word on the notification).
+- Kept, though Claude's Overview differs: waiting comes before Ready for review, and "Checked off" instead
+  of "Resolved" (both Wim's choices of 2026-12-28).
+
 ## 2026-12-28: The title is the app's name; a number shows once
 
 Wim didn't like the title counting what is open ("7 open"), as the filters already do, and asked for a

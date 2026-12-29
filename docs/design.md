@@ -53,10 +53,10 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   the thread in the Claude app, the arrow at the end unfolds the details in place. The open ring
   only marks "to do", so a working thread never shows a whole ring: it has its steps, or a turning ring
   when they aren't known. The arrow lies over the corner, so the text and labels under the title have the
-  full width. The state is always in words next to it. Idle and Checked off are quieter
+  full width. The state is always in words next to it. Idle, Landing and Checked off are quieter
   than what waits for you, Working rows keep their slow glow, and Checked off is folded at the end.
   Checking off always has Undo, and a checked-off thread can be put back. The details end with the
-  same actions for every open thread: Open (or Answer) in Claude, Check off, Mute. A decision card in the
+  same actions for every open thread: Open (or Answer), Check off, Mute. A decision card in the
   details lists every option and marks the recommended one.
 - **Widgets:** they follow the app's
   grouped look: Waiting on you, Working and Ready for review, each a label over a group of tiles

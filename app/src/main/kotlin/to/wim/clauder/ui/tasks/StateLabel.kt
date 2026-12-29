@@ -15,6 +15,7 @@ fun statusLabelRes(status: ThreadStatus): Int = when (status) {
     ThreadStatus.Working -> R.string.status_working
     ThreadStatus.Idle -> R.string.status_idle
     ThreadStatus.Failed -> R.string.status_failed
+    ThreadStatus.Landing -> R.string.status_landing
     ThreadStatus.Resolved -> R.string.status_resolved
     ThreadStatus.Completed -> R.string.status_completed
     ThreadStatus.Archived -> R.string.status_archived

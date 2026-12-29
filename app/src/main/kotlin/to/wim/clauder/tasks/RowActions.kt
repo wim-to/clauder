@@ -17,7 +17,7 @@ object RowActions {
         RowAction.Resolve -> isOpen(list)
         // Only a project's thread. A plain Code session was archived, which Clauder can't undo.
         RowAction.Reopen -> list.apiStatus == ThreadStatus.Resolved && list.projectId != null
-        // Also an idle or failed thread, which can start again. One that is checked off stays quiet.
+        // Also an idle or landing thread, which can start again. One that is checked off stays quiet.
         RowAction.Mute -> !muted && isOpen(list)
         RowAction.Unmute -> muted
     }

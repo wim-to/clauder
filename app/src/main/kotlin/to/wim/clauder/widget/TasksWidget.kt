@@ -137,7 +137,7 @@ class TasksWidget : GlanceAppWidget() {
                 }
             }
             // The app's sections for what is open: Waiting on you, Working and Ready for review,
-            // each a group of tiles. Failed, idle and resolved threads stay in the app.
+            // each a group of tiles. Idle, landing and resolved threads stay in the app.
             val layout = SessionsLayout.layout(active)
             val waiting = layout.of(SessionsLayout.Section.WaitingOnYou)
             val review = layout.of(SessionsLayout.Section.ReadyForReview)

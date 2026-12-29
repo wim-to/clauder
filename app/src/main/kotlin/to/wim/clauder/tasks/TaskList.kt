@@ -17,8 +17,27 @@ enum class CiState { Running, Passed, Failed }
 enum class Review { Approved, ChangesRequested }
 
 /** The pull request a session works on, how its CI is doing (null: not known yet) and the latest
- * review that approved it or asked for changes (from GitHub webhooks; null: none). */
-data class PullRequest(val number: Int, val url: String, val state: PrState, val ci: CiState?, val review: Review? = null)
+ * review that approved it or asked for changes (null: none). [autoMerge]: GitHub merges it once
+ * everything required passed. [queued]: it is in the merge queue. */
+data class PullRequest(
+    val number: Int,
+    val url: String,
+    val state: PrState,
+    val ci: CiState?,
+    val review: Review? = null,
+    val autoMerge: Boolean = false,
+    val queued: Boolean = false,
+) {
+    /** It merges without anyone doing more: queued, or approved with auto-merge on. */
+    val landing: Boolean get() = state == PrState.Open && (queued || (autoMerge && review == Review.Approved))
+
+    /** This one, from an answer that doesn't say everything, with the rest as in [known]. */
+    fun keeping(known: PullRequest?): PullRequest = if (known == null) {
+        this
+    } else {
+        copy(ci = ci ?: known.ci, review = review ?: known.review, autoMerge = autoMerge || known.autoMerge, queued = queued || known.queued)
+    }
+}
 
 /** A decision card Claude posted: its [question], its [options] and the one Claude recommends
  * ([recommended], an index into [options]). */

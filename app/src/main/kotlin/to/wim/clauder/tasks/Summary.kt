@@ -40,14 +40,15 @@ object NotificationPlan {
     /**
      * The notification channel of each claude.ai status: every status that gets a notification has
      * a channel of its own, named with the Claude app's word for it, so its sound, vibration and
-     * pop-up can be set apart in the system settings. Needs you and Needs input make a sound, Ready
-     * for review shows without one, Working is the silent Live Update. Idle, failed, resolved,
+     * pop-up can be set apart in the system settings. Needs you, Needs input and Failed make a sound,
+     * Ready for review shows without one, Working is the silent Live Update. Idle, landing, resolved,
      * completed and archived threads get no notification (as in the Claude app); should one ever be
      * posted, it goes on the silent Working channel.
      */
     fun channelId(status: ThreadStatus): String = when (status) {
         ThreadStatus.NeedsYou -> "needs_you"
         ThreadStatus.NeedsInput -> "needs_input"
+        ThreadStatus.Failed -> "failed"
         ThreadStatus.ReadyForReview -> "ready_for_review"
         else -> "working"
     }
@@ -58,16 +59,17 @@ object NotificationPlan {
     fun sounds(channelId: String): Boolean = CHANNEL_STATUSES.any { urgent(it) && channelId(it) == channelId }
 
     /** A notification's buttons. */
-    enum class Button { Answer, OpenPr, CheckOff, Mute }
+    enum class Button { Answer, Open, OpenPr, CheckOff, Mute }
 
     /**
      * The buttons of a thread's notification, in the order of the thread's own actions
      * ([RowActions]): first what there is to open, then Check off and Mute, on every notification
      * of a thread that is still [open]. A question ([asks]) is answered first; else its pull request,
-     * when it has one. Android shows three at most, which this never exceeds.
+     * when it has one. After an error ([failed]) there is no question to answer, so that one opens the
+     * thread. Android shows three at most, which this never exceeds.
      */
-    fun buttons(asks: Boolean, hasPr: Boolean, open: Boolean): List<Button> = listOfNotNull(
-        if (asks) Button.Answer else Button.OpenPr.takeIf { hasPr },
+    fun buttons(asks: Boolean, hasPr: Boolean, open: Boolean, failed: Boolean = false): List<Button> = listOfNotNull(
+        if (failed) Button.Open else if (asks) Button.Answer else Button.OpenPr.takeIf { hasPr },
         Button.CheckOff.takeIf { open },
         Button.Mute.takeIf { open },
     )
@@ -76,12 +78,12 @@ object NotificationPlan {
     const val RESOLVE_NEEDS_UNLOCK = true
 
     /** The statuses with a channel of their own, in the widgets' order. */
-    val CHANNEL_STATUSES = listOf(ThreadStatus.NeedsYou, ThreadStatus.NeedsInput, ThreadStatus.ReadyForReview, ThreadStatus.Working)
+    val CHANNEL_STATUSES = listOf(ThreadStatus.NeedsYou, ThreadStatus.NeedsInput, ThreadStatus.Failed, ThreadStatus.ReadyForReview, ThreadStatus.Working)
 
     /** How a session's notification looks and sounds. */
     enum class Kind {
-        /** Claude needs your answer (Needs you, Needs input): a sound, the "waiting on you" colour
-         * and an Answer button. */
+        /** Claude can't go on without you (Needs you, Needs input, Failed): a sound, the "waiting on
+         * you" colour and a button to answer or open it. */
         Urgent,
 
         /** A result that needs no answer right away (Ready for review): no sound, a quiet grey. */
@@ -91,16 +93,16 @@ object NotificationPlan {
         Progress,
     }
 
-    /** How urgent claude.ai's [status] is: a question (Needs you, Needs input) above a result to
+    /** How urgent claude.ai's [status] is: a question or an error (Needs you, Needs input, Failed) above a result to
      * review, above the rest. A wait alerts again when it gets more urgent than the one that last
      * alerted. */
     fun urgency(status: ThreadStatus?): Int = when (status) {
-        ThreadStatus.NeedsYou, ThreadStatus.NeedsInput -> 2
+        ThreadStatus.NeedsYou, ThreadStatus.NeedsInput, ThreadStatus.Failed -> 2
         ThreadStatus.ReadyForReview -> 1
         else -> 0
     }
 
-    /** True when claude.ai's [status] asks the person to act now: Needs you or Needs input. */
+    /** True when claude.ai's [status] asks the person to act now: Needs you, Needs input or Failed. */
     fun urgent(status: ThreadStatus?): Boolean = urgency(status) >= 2
 
     /** The kind of a session's notification with [status] (coarse) and [threadStatus] (claude.ai's

@@ -78,7 +78,7 @@ class StatusRingTest {
     @Test
     fun `a failed thread shows the error ring`() {
         assertEquals(StatusRing.Kind.Error, StatusRing.forStatus(ThreadStatus.Failed).kind)
-        val failed = TaskList("k", "t", null, SessionState.Ended, 1, "x", tasks = emptyList(), status = ThreadStatus.Failed)
+        val failed = TaskList("k", "t", null, SessionState.Waiting, 1, "x", tasks = emptyList(), status = ThreadStatus.Failed)
         assertEquals(StatusRing.Kind.Error, StatusRing.of(failed).kind)
     }
 

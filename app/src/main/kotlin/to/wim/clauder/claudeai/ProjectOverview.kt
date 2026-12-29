@@ -18,7 +18,7 @@ object ProjectOverview {
         val working: Int,
         /** Threads in the Ready for review section. */
         val review: Int = 0,
-        /** Threads that are not resolved, archived or failed. */
+        /** Threads that are not resolved or archived. */
         val open: Int,
         /** claude.ai's `has_unread` for the project, or for one of its threads. */
         val unread: Boolean,
