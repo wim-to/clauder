@@ -281,7 +281,7 @@ push service.
   shows "claude.ai signed you out" with Sign in again in place of "Signed in to claude.ai", and
   the list shows the same above the rows it last read (or alone when there are none). Nothing is
   read until the person signs in again (a new sign-in clears the flag and starts from nothing) or
-  signs out, except a Refresh they tap themselves: if claude.ai answers that, the flag goes and the
+  signs out, except a refresh they ask for themselves: if claude.ai answers that, the flag goes and the
   background reads start again. The widget, the tile and the
   notifications of waiting threads keep what was last read; Live Updates of working threads go, and
   one notification ("claude.ai signed you out", channel `sign_in`, no sound) says so.
@@ -305,8 +305,8 @@ push service.
   moves to another organization when claude.ai refuses the stored one. Outputs that didn't
   answer are asked again after a minute. A damaged settings file on the phone starts empty instead
   of stopping the app.
-- **Refresh:** the list's header and the widget header have a refresh button
-  (pull-to-refresh works on the list too). They all go through `claudeai/ClaudeAiRefresh`, which
+- **Refresh:** pulling the list down, and the refresh button in the widget's header (a widget can't be
+  pulled). Both go through `claudeai/ClaudeAiRefresh`, which
   reads claude.ai now and shows a spinner while it runs; the widget's button is
   `widget/RefreshAction`.
 - **Quick Settings tile** (`tile/ClauderTileService`): shows the same summary line when Quick

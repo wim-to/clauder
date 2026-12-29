@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.updateAndGet
 import to.wim.clauder.ClauderApp
 
-/** A read of claude.ai that someone asked for (a refresh button, pull to refresh, the widget), so
+/** A read of claude.ai that someone asked for (pull to refresh, the widget's button), so
  * every place that shows a refresh spinner shows the same one. */
 object ClaudeAiRefresh {
     private val count = MutableStateFlow(0)

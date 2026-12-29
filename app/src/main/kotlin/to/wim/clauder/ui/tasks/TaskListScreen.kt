@@ -32,12 +32,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -83,8 +81,6 @@ import to.wim.clauder.tasks.ReadState
 import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.ui.theme.EmptyState
-import to.wim.clauder.ui.theme.IconTooltip
-import to.wim.clauder.ui.theme.LoadingShape
 import to.wim.clauder.ui.theme.RefreshBox
 import to.wim.clauder.ui.theme.RoundIconButton
 import to.wim.clauder.ui.theme.SheetScaffold
@@ -232,7 +228,7 @@ internal fun TaskListContent(
         unfolded?.takeIf { marksRead }?.let { actions.markRead(it) }
     }
 
-    // The pull's own sign only shows for a pull: a read that starts by itself already shows in the button.
+    // The sign only shows for a pull: one asked for in the widget would show it over the first row.
     var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(status.refreshing) { if (!status.refreshing) pulled = false }
 
@@ -267,7 +263,6 @@ internal fun TaskListContent(
             null
         },
         actions = {
-            if (status.connected) RefreshButton(status.refreshing, refresh)
             RoundIconButton(R.drawable.ic_settings_outlined, stringResource(R.string.settings_title), actions.openSettings)
         },
         header = if (hasList && groups.isNotEmpty()) {
@@ -281,7 +276,7 @@ internal fun TaskListContent(
             // claude.ai no longer accepts the sign-in and nothing is kept to show.
             status.needsSignIn && !hasList -> SignInAgainState(actions.signIn, Modifier.padding(padding))
             else -> RefreshBox(
-                isRefreshing = status.refreshing && hasList && pulled,
+                isRefreshing = status.refreshing && pulled && (hasList || status.read),
                 onRefresh = {
                     pulled = true
                     refresh()
@@ -489,30 +484,6 @@ internal fun ReadFailedState(onRetry: () -> Unit, modifier: Modifier = Modifier)
         onAction = onRetry,
         modifier = modifier,
     )
-}
-
-/** Reads claude.ai now. While a read runs, a morphing shape fills the button. */
-@Composable
-internal fun RefreshButton(refreshing: Boolean, onRefresh: () -> Unit) {
-    IconTooltip(stringResource(R.string.action_refresh), Modifier.padding(horizontal = 4.dp)) {
-        FilledIconButton(
-            onClick = onRefresh,
-            enabled = !refreshing,
-            shapes = IconButtonDefaults.shapes(),
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-        ) {
-            if (refreshing) {
-                val loading = stringResource(R.string.loading)
-                LoadingShape(Modifier.size(40.dp).semantics { contentDescription = loading })
-            } else {
-                Icon(painterResource(R.drawable.ic_refresh), contentDescription = stringResource(R.string.action_refresh))
-            }
-        }
-    }
 }
 
 /** Placeholders shaped like the rows of the list while claude.ai is read for the first time. Screen
