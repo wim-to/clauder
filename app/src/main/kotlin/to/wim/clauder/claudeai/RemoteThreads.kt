@@ -290,7 +290,7 @@ object RemoteThreads {
                     steps = session?.steps.orEmpty(),
                     project = t.project.name,
                     projectId = t.project.id,
-                    asked = askedBy(status, t, bound),
+                    asked = askedBy(status, t, bound, fetchedAtMillis),
                 ).withDetails(session, t, fetchedAtMillis, pullRequests)
             }
         // Plain Code sessions: not bound to a project thread, not a project's own chat.
@@ -323,19 +323,23 @@ object RemoteThreads {
     }
 
     /**
-     * [TaskList.asked] of a project thread: its latest decision card while one is open, else the permission a session
-     * waits for, else the last message Claude posted. Not just any act, as a waiting thread also wakes up for other
-     * things. Null while the events that tell it weren't read yet.
+     * [TaskList.asked] of a project thread: its latest decision card while one is open, the permission a session
+     * waits for, or else the last message Claude posted. Not just any act, as a waiting thread also wakes up for other
+     * things. Each session counts its own events, so theirs are added up: any of them asking again makes it higher.
+     * Null while the events that tell it weren't read yet; those of an ended or old session never are.
      */
-    private fun askedBy(status: ThreadStatus?, thread: RemoteThread, bound: List<RemoteSession>): Long? {
-        if (bound.any { !it.eventsRead }) return null
-        fun latest(of: (RemoteSession) -> Long?) = bound.mapNotNull(of).maxOrNull()
-        return when {
-            status == ThreadStatus.Failed -> latest { s -> s.acted.takeIf { s.apiStatus == ThreadStatus.Failed } }
-            status != ThreadStatus.NeedsYou -> null
-            (thread.openDecisions ?: 0) > 0 -> latest { it.carded }
-            else -> latest { s -> s.pending.takeIf { s.apiStatus == ThreadStatus.NeedsInput } } ?: latest { it.spoke }
-        }
+    private fun askedBy(status: ThreadStatus?, thread: RemoteThread, bound: List<RemoteSession>, nowMillis: Long): Long? {
+        if (bound.any { !it.eventsRead && ClaudeAiSync.readsEvents(it, nowMillis) }) return null
+        val card = (thread.openDecisions ?: 0) > 0
+        return bound.mapNotNull { s ->
+            val pending = s.pending.takeIf { s.apiStatus == ThreadStatus.NeedsInput }
+            when {
+                status == ThreadStatus.Failed -> s.acted.takeIf { s.apiStatus == ThreadStatus.Failed }
+                status != ThreadStatus.NeedsYou -> null
+                card -> listOfNotNull(s.carded, pending).maxOrNull()
+                else -> pending ?: s.spoke
+            }
+        }.takeIf { it.isNotEmpty() }?.sum()
     }
 
     /** The status a project thread's row shows: the thread's own ([RemoteThread.apiStatus]). */

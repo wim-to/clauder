@@ -202,9 +202,11 @@ push service.
   a wait after Clauder took it away itself because the thread worked or went idle for a moment. One that
   was swiped away or opened stays away until then. Plain sessions have no reply time; their result shows
   again after each turn Clauder saw them work. Their questions, and permission prompts in a project thread, have no
-  text to compare: there the `sequence_num` of what asks counts (`TaskList.asked`): the latest decision card while one is open, else the
-  tool call that waits for a permission, else the latest message Claude posted. Other events don't, such as the person's own or
-  a wake that posts nothing. It is null while a session's latest events weren't read.
+  text to compare: there the `sequence_num` of what asks counts (`TaskList.asked`): the latest decision card while one is open, the
+  tool call that waits for a permission (of several the first open one), or else the latest message Claude posted, added up
+  over the thread's sessions. Only a higher number is a new question; a lower one is an earlier question that still stands. Other events don't, such as the person's own or
+  a wake that posts nothing. It is null while the latest events of a session
+  that is still going weren't read. At most 8 sessions have their events read at once: the waiting ones first, then those read longest ago.
   Android refuses more than 25 notifications per app: from 18 on, only questions and errors get a new one, and the
   most urgent of a read are posted first.
   The channels of earlier versions (`waiting`, `updates`, `task_progress`, `chat_replies`, `runs`, `all_sessions`)

@@ -309,13 +309,14 @@ object ClaudeAiSync {
         val answer = calls.get(ClaudeAi.Paths.sessions())
         if (!answer.hasList) return previous?.sessions.orEmpty()
         val before = previous?.sessions.orEmpty().associateBy { it.id }
-        var reads = 0
-        return RemoteSessions.sessions(answer.body).map { listed ->
-            val session = listed.withProgressOf(before[listed.id])
-            val active = session.state != SessionState.Done && session.state != SessionState.Ended &&
-                (millis(session.lastEventAt)?.let { nowMillis - it < ACTIVE_MS } ?: false)
-            if (!active || session.progressMark == session.lastEventAt || reads >= MAX_EVENT_READS) return@map session
-            reads++
+        val listed = RemoteSessions.sessions(answer.body).map { it.withProgressOf(before[it.id]) }
+        // The ones that wait for the person first, then those read longest ago, so that none is passed over for good.
+        val toRead = listed
+            .filter { readsEvents(it, nowMillis) && it.progressMark != it.lastEventAt }
+            .sortedWith(compareBy({ it.state != SessionState.Waiting }, { it.progressMark.orEmpty() }))
+            .take(MAX_EVENT_READS).map { it.id }.toSet()
+        return listed.map { session ->
+            if (session.id !in toRead) return@map session
             var events = calls.get(ClaudeAi.Paths.sessionEvents(session.id, limit = EVENTS_LIMIT))
             // The latest few still tell what it asks.
             if (events.error == CallResult.TOO_LARGE) events = calls.get(ClaudeAi.Paths.sessionEvents(session.id, limit = FEW_EVENTS))
@@ -325,6 +326,11 @@ object ClaudeAiSync {
             session.withProgress(RemoteSessions.progress(events.body))
         }
     }
+
+    /** Whether the events of [session] are read at all: not once it ended or was quiet for [ACTIVE_MS]. */
+    internal fun readsEvents(session: RemoteSession, nowMillis: Long): Boolean =
+        session.state != SessionState.Done && session.state != SessionState.Ended &&
+            (millis(session.lastEventAt)?.let { nowMillis - it < ACTIVE_MS } ?: false)
 
     private fun millis(text: String?): Long? = try {
         text?.let { java.time.Instant.parse(it).toEpochMilli() }

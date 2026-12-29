@@ -2,6 +2,15 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Audit round 7: the second round without anything serious ends the audit
+
+- **Only a higher number is a new question.** When a permission prompt is answered and the earlier question still stands,
+  that question no longer sounds again. Of several tool calls made together the first open one counts, so the next one
+  that needs a permission does sound.
+- **A thread's sessions are added up,** and one that ended no longer blocks that.
+- **The sign-in page starts again** when Android stops its process, instead of taking the app down; after three times it closes.
+- **Left as it is:** small findings listed as OPEN in `docs/audit/findings.md`.
+
 ## 2026-12-29: Audit round 6: nothing serious, sharper rules
 
 New reviewers found nothing serious. The choices in the fixes:

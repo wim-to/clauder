@@ -1,3 +1,54 @@
+Full audit of Clauder with visual UX, 2026-12-29 (the fourth; earlier ones on 2026-12-04, 2026-12-21 and 2026-12-23). Areas: functional bugs, sync and account separation, screens, notifications and widgets, Material 3, accessibility, texts, architecture, security. Seven rounds, each with new reviewers who read the code before the earlier findings; the end point was two rounds in a row without Critical or High.
+
+# Counts
+
+| Round | Critical | High | Medium | Low | Fixed in |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0 | 2 | 9 | 8 | PR 147 |
+| 2 | 0 | 0 | 7 | 9 | PR 148 |
+| 3 | 0 | 1 | 4 | 6 | PR 149 |
+| 4 | 0 | 1 | 5 | 7 | PR 150 |
+| 5 | 0 | 1 | 2 | 7 | PR 151 |
+| 6 | 0 | 0 | 5 | 5 | PR 152 |
+| 7 | 0 | 0 | 3 | 6 | the pull request with this report |
+
+All Critical and High findings are fixed. Every finding, with its status, is in `docs/audit/findings.md` (up to CL-156). The one Medium left open is CL-48, a proposal from the third audit.
+
+# What it was mostly about
+
+The serious findings of rounds 4 and 5 were one problem seen from two sides: Clauder reads claude.ai now and then, so a question that was answered and followed by another one between two reads looked like the same question and gave no notification. `TaskList.asked` and `AlertLedger` now tell them apart (`docs/architecture.md`, Notifications). That rule was tightened in rounds 5, 6 and 7; if notifications misbehave, look there first.
+
+# Proposals (not done, the owner decides)
+
+- **CL-48: pin the actions in the workflows to a commit** instead of a version tag, the release job first.
+
+# Verified sound
+
+- The sign-in: sealed with a Keystore key, outside the backup, only sent to claude.ai; the sign-in page has no JavaScript bridge and is cleaned up afterwards.
+- Account separation: a read, check-off or read mark that ends after an account switch is dropped.
+- Failures: odd, empty or oversized answers keep the last good data; no deadlock found.
+- Components, links, backup rules and permissions match PRIVACY.md; workflows give no secrets to pull requests.
+- Screens: 169 pictures (phone light and dark, Dutch with large text, tablet, landscape). Contrast measured; touch targets 48 dp; texts complete in six languages.
+
+# Residual risks
+
+- Nothing was tried on a phone or emulator: notifications, Live Updates, widgets, TalkBack, camera cutouts and the sign-in page.
+- claude.ai itself was not contacted: how it numbers events, and how it asks several permissions at once, comes from the code, the samples in the tests and how Claude Code normally works.
+- Widgets, dialogs and the lower half of Settings were not drawn.
+- gitleaks and Semgrep could not run (blocked in the session). zizmor did: 18 findings, 15 high, all of them CL-48.
+
+# Gate
+
+| Gate | Before | After |
+| --- | --- | --- |
+| Unit tests | 306, 0 failed | 347, 0 failed |
+| Lint (debug) | 0 errors, 14 warnings | 0 errors, 10 warnings |
+| Python script tests | 38, 0 failed | 38, 0 failed |
+
+---
+
+# Third audit, 2026-12-23
+
 Full audit of Clauder, 2026-12-23 (the third; earlier ones on 2026-12-04 and 2026-12-21). Areas: functional bugs, sync and account separation, screens and notifications, architecture, security, performance. One round, with fresh reviewers who read the code before the earlier findings.
 
 # Counts

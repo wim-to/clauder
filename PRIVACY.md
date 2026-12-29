@@ -40,7 +40,9 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   newest id it first reads the thread's latest messages or the session's latest event, which it doesn't keep. For a session row it
   first asks claude.ai which thread that session belongs to; reading the list asks the same, once, for each session that
   fits none of your threads, to leave out those of projects that aren't listed; a Code session outside any project is
-  archived on claude.ai (its id, nothing else), the same as Archive in the Claude app. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
+  archived on claude.ai (its id, nothing else), the same as Archive in the Claude app. A read also asks for your
+  organization list when no organization is stored yet, claude.ai refuses the stored one, or that one is empty; then it asks
+  the others for their projects too. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
   messages, a project's pull request list, one thread's outputs, your sessions, one session's
   events, claude.ai's lookup of one public Clauder pull request
   and a few seconds of the live thread and session updates.

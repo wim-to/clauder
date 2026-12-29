@@ -18,7 +18,7 @@ import org.json.JSONObject
  *   question after a result to review;
  * - it stopped on an error after a question, or asks something after an error;
  * - its decision card asks another question than the one it last alerted for;
- * - it asks again ([TaskList.asked]), at least [ASK_AGAIN_MS] after its last alert (Claude went on in between,
+ * - it asks again (a higher [TaskList.asked]; a lower one is an earlier question that still stands), at least [ASK_AGAIN_MS] after its last alert (Claude went on in between,
  *   even if no read saw that);
  * - or its last alert is older than [RENOTIFY_MS].
  */
@@ -67,7 +67,7 @@ object AlertLedger {
                 val question = next.decision?.question?.hashCode()
                 val asksAnother = NotificationPlan.urgent(status) && question != null && m.question != null && question != m.question
                 val asked = next.asked.takeIf { NotificationPlan.urgent(status) }
-                val asksAgain = asked != null && m.asked != null && asked != m.asked && nowMillis - m.atMillis >= ASK_AGAIN_MS
+                val asksAgain = asked != null && m.asked != null && asked > m.asked && nowMillis - m.atMillis >= ASK_AGAIN_MS
                 val stillWaiting = previous?.state == SessionState.Waiting && previous.apiStatus == status && !asksAnother && !asksAgain
                 val worked = m.workingSince?.let { nowMillis - it >= WORK_MS } == true
                 val alert = !stillWaiting && (
@@ -79,7 +79,7 @@ object AlertLedger {
                         nowMillis - m.atMillis >= RENOTIFY_MS
                     )
                 alert to if (alert) {
-                    AlertMark(status, nowMillis, question = question, shown = m.shown, asked = asked)
+                    AlertMark(status, nowMillis, question = question, shown = m.shown, asked = asked ?: m.asked)
                 } else {
                     m.copy(workingSince = null, question = m.question ?: question, asked = asked ?: m.asked)
                 }
@@ -114,7 +114,8 @@ object AlertLedger {
      */
     fun show(previous: TaskList?, next: TaskList, mark: AlertMark, showing: Boolean): Shown {
         if (next.state != SessionState.Waiting) return Shown(shown = false, news = false, if (isPlainSession(next)) mark.copy(shown = null) else away(mark, showing))
-        val content = contentOf(next)
+        // Events that couldn't be read say nothing new.
+        val content = contentOf(if (next.asked == null) next.copy(asked = mark.asked) else next)
         val shown = mark.shown != content || (NotificationPlan.urgent(next.apiStatus) && previous?.apiStatus != next.apiStatus)
         val news = mark.shown != null && mark.shown != content && next.apiStatus == ThreadStatus.ReadyForReview
         return Shown(shown, news, mark.copy(shown = content))
@@ -154,7 +155,7 @@ object AlertLedger {
                     .put("workingSince", m.workingSince ?: JSONObject.NULL)
                     .put("question", m.question ?: JSONObject.NULL)
                     .put("shown", m.shown ?: JSONObject.NULL)
-                    .put("asked", m.asked ?: JSONObject.NULL),
+                    .put("asks", m.asked ?: JSONObject.NULL),
             )
         }
     }.toString()
@@ -171,7 +172,7 @@ object AlertLedger {
                     workingSince = if (m.isNull("workingSince")) null else m.optLong("workingSince"),
                     question = if (m.isNull("question")) null else m.optInt("question"),
                     shown = if (m.isNull("shown")) null else m.optInt("shown"),
-                    asked = if (m.isNull("asked")) null else m.optLong("asked"),
+                    asked = if (m.isNull("asks")) null else m.optLong("asks"),
                 )
             }.toMap()
         } catch (e: JSONException) {

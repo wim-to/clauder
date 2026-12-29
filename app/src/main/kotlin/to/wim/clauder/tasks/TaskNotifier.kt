@@ -111,7 +111,8 @@ object TaskNotifier {
 
     /** Posts every notification of [board] again without a sound, once notifications are allowed. */
     fun applyAll(context: Context, board: List<TaskList>, muted: Set<String>) =
-        board.forEach { apply(context, it, muted, alert = false, restore = true) }
+        // The questions first: Android may not take them all.
+        board.sortedByDescending { NotificationPlan.urgent(it.apiStatus) }.forEach { apply(context, it, muted, alert = false, restore = true) }
 
     /** The status bar chip, which is also what a watch shows of the Live Update in its tray. */
     fun chipText(context: Context, chip: Chip): String = when (chip) {

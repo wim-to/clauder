@@ -356,6 +356,63 @@ class SyncIntegrityTest {
     }
 
     @Test
+    fun `the next of two calls made together is a new question, one that ends by itself isn't`() {
+        val both = waiting("blocked", claude(1, bash("a")), claude(2, bash("b")), last = 1)
+        assertEquals(true to true, soundsAfter(both, waiting("blocked", claude(1, bash("a")), claude(2, bash("b")), result(3, "a"), last = 5)))
+        assertEquals(false to false, soundsAfter(both, waiting("blocked", claude(1, bash("a")), claude(2, bash("b")), result(3, "b"), last = 5)))
+    }
+
+    @Test
+    fun `a helper that asks twice asks anew, though its own call stays open`() {
+        fun helper(seq: Int, call: String) =
+            """{"sequence_num":$seq,"event_type":"message","payload":{"type":"assistant","parent_tool_use_id":"task","message":{"content":[$call]}}}"""
+        val first = waiting("blocked", claude(1, bash("task")), helper(2, bash("a")), last = 1)
+        val second = waiting("blocked", claude(1, bash("task")), helper(2, bash("a")), result(3, "a"), helper(4, bash("b")), last = 5)
+        assertEquals(true to true, soundsAfter(first, second))
+    }
+
+    @Test
+    fun `an earlier question that still stands after a permission doesn't sound again`() {
+        val permission = waiting("blocked", claude(1, post("Which one?")), claude(3, bash("a")), last = 1)
+        val back = waiting("idle", claude(1, post("Which one?")), claude(3, bash("a")), result(4, "a"), last = 5)
+        assertEquals(false, soundsAfter(permission, back).first)
+    }
+
+    @Test
+    fun `an ended session of a thread doesn't hide that the other one asks again`() {
+        fun two(vararg events: String, last: Int): TaskList = runBlocking {
+            fun session(id: String, bucket: String, at: String) =
+                """{"id":"$id","title":"One","status":"active","status_bucket":"$bucket","last_event_at":"$at"}"""
+            val site = Site {
+                when {
+                    it.startsWith("v1/code/sessions?") -> CallResult(
+                        200,
+                        """{"data":[${session("session_A", "blocked", "2026-12-04T11:0$last:00Z")},${session("session_B", "completed", "2026-12-04T10:00:00Z")}]}""",
+                    )
+                    it.contains("/events") -> CallResult(200, """{"data":[${events.joinToString(",")}]}""")
+                    else -> null
+                }
+            }
+            val read = ClaudeAiSync.read(site, org, now)!!
+            val threads = read.threads.map { it.copy(sessionIds = listOf("session_A", "session_B")) }
+            RemoteThreads.rows(threads, now, read.sessions, read.projects).single()
+        }
+        val first = two(claude(1, bash("a")), last = 1)
+        assertEquals(true to true, soundsAfter(first, two(claude(1, bash("a")), result(2, "a"), claude(3, bash("b")), last = 5)))
+    }
+
+    @Test
+    fun `a session that waits is read before many that work`() = runBlocking {
+        val sessions = (1..12).map { """{"id":"session_$it","status":"active","status_bucket":"${if (it == 12) "blocked" else "working"}","last_event_at":"2026-12-04T11:01:00Z"}""" }
+        val site = Site { if (it.startsWith("v1/code/sessions?")) CallResult(200, """{"data":[${sessions.joinToString(",")}]}""") else null }
+        val read = ClaudeAiSync.read(site, org, now)!!
+        assertEquals(true, read.sessions.single { it.id == "session_12" }.eventsRead)
+        // The next read takes the ones that were passed over.
+        val next = ClaudeAiSync.read(site, org, now, read)!!
+        assertEquals(emptyList<String>(), next.sessions.filterNot { it.eventsRead }.map { it.id })
+    }
+
+    @Test
     fun `events that weren't read tell nothing about a new question`() {
         val first = waiting("blocked", claude(1, post("Which one?")), last = 1)
         val unread = first.copy(asked = null)

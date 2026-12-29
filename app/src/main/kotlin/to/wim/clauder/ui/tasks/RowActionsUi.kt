@@ -192,7 +192,7 @@ internal class RowActionHandler(
  * The row actions of the list, which shows its messages in [snackbar]. Checking off ([resolve] on
  * claude.ai) waits until its Undo times out, with one Undo for a whole selection; it goes on in
  * [outlives] when the screen closes first. [reopen] puts a thread back, [mute] mutes one
- * or lifts that.
+ * or lifts that. [beforeUndo] takes back messages that would hold up the Undo.
  */
 @Composable
 internal fun rememberRowActions(
@@ -201,6 +201,7 @@ internal fun rememberRowActions(
     resolve: suspend (String) -> Boolean,
     reopen: suspend (String) -> Boolean,
     mute: suspend (String, Boolean) -> Unit,
+    beforeUndo: () -> Unit,
 ): RowActionHandler {
     var closing by remember { mutableStateOf(emptySet<String>()) }
     val scope = rememberCoroutineScope()
@@ -211,6 +212,7 @@ internal fun rememberRowActions(
                 val keys = lists.map { it.key }
                 closing = closing + keys
                 // A new Undo replaces the one showing, which then goes ahead.
+                beforeUndo()
                 snackbar.currentSnackbarData?.dismiss()
                 val text = if (keys.size == 1) {
                     resources.getString(R.string.resolved_done)

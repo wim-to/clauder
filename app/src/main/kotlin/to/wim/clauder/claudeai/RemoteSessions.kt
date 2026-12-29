@@ -209,6 +209,8 @@ object RemoteSessions {
         var spoke: Long? = null
         var carded: Long? = null
         val unanswered = mutableMapOf<String, Long>()
+        val helpers = mutableMapOf<String, String>()
+        var permission: Long? = null
         events.sortedBy { it.optLong("sequence_num", 0) }.forEach { event ->
             val payload = event.opt("payload")
             val number = event.optLong("sequence_num", 0).takeIf { it > 0 }
@@ -216,7 +218,11 @@ object RemoteSessions {
             if (number != null && (calls.isNotEmpty() || byClaude(event, payload))) acted = number
             if (number != null && calls.any { (name, _) -> name == REPLY_TOOL }) spoke = number
             if (number != null && calls.any { (name, _) -> name == DECISION_TOOL }) carded = number
-            if (number != null) idsOf(payload, "tool_use", "id").forEach { unanswered.putIfAbsent(it, number) }
+            if (number != null) idsOf(payload, "tool_use", "id").forEach { id ->
+                unanswered.putIfAbsent(id, number)
+                (payload as? JSONObject)?.text("parent_tool_use_id")?.let { helpers[id] = it }
+            }
+            if (number != null && isOf(event, payload, "control_request")) permission = number
             idsOf(payload, "tool_result", "tool_use_id").forEach { unanswered.remove(it) }
             calls.forEach { (name, input) ->
                 when (name) {
@@ -243,8 +249,20 @@ object RemoteSessions {
         return Progress(
             parsed?.first, parsed?.second.orEmpty(), todos?.let(::parseTodos).orEmpty(),
             question, reply, model, rateLimitUntil, (watched ?: linked)?.key,
-            options, recommended, todosSeen = todos != null, acted = acted, spoke = spoke, carded = carded, pending = unanswered.values.maxOrNull(),
+            options, recommended, todosSeen = todos != null, acted = acted, spoke = spoke, carded = carded, pending = asking(unanswered, helpers, permission),
         )
+    }
+
+    /**
+     * Which open tool call is being asked about. Of calls made together the first is asked first, so a next one makes
+     * this higher, and one that ends meanwhile doesn't. A helper's call stays open around the calls of that helper
+     * ([helpers]: call to the helper it belongs to), so it doesn't count while one of those is open. A later
+     * [permission] request is more exact.
+     */
+    private fun asking(open: Map<String, Long>, helpers: Map<String, String>, permission: Long?): Long? {
+        val around = open.keys.mapNotNull { helpers[it] }.toSet()
+        val first = open.filterKeys { it !in around }.values.minOrNull() ?: return null
+        return maxOf(first, permission ?: first)
     }
 
     /** The [key] of every object of [type] in an event's payload. */
@@ -261,7 +279,10 @@ object RemoteSessions {
 
     /** Whether an event is something Claude said or asked permission for, not the person's or the server's. */
     private fun byClaude(event: JSONObject, payload: Any?): Boolean =
-        listOf(event.optString("event_type"), (payload as? JSONObject)?.optString("type")).any { it == "assistant" || it == "control_request" }
+        isOf(event, payload, "assistant") || isOf(event, payload, "control_request")
+
+    private fun isOf(event: JSONObject, payload: Any?, type: String): Boolean =
+        event.optString("event_type") == type || (payload as? JSONObject)?.optString("type") == type
 
     /** True unless both questions are known and differ. They are cut to different lengths, so their starts are compared. */
     fun sameQuestion(threads: String?, sessions: String?): Boolean {
