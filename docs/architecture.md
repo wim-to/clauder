@@ -66,7 +66,10 @@ push service.
   activity marks didn't move (`RemoteThreads.keepsThreads`), because reading a thread in the Claude
   app clears its flag without moving them. The same goes for a project with a thread whose session
   changed status, came or went (`RemoteThreads.sessionsMoved`). When a project leaves the list, the sessions of its threads are
-  remembered (`RemoteSnapshot.left`), so they don't come back as plain Code sessions. A refresh someone asks for reads every list again.
+  remembered (`RemoteSnapshot.left`), so they don't come back as plain Code sessions. Any other session that fits no
+  thread is asked once which project it belongs to (`RemoteThreads.unlooked`, `looked:` in `readAt`; 20 per read): after
+  a new sign-in nothing is remembered yet. One of a project that isn't listed is left out, and one of a project whose
+  threads couldn't be read waits for the next read. A refresh someone asks for reads every list again.
   A new thread doesn't move them either: when the session list has a working or waiting session that
   no known thread has, every thread list is read once to find it (`RemoteThreads.newcomers`; the
   `unbound:` mark in `readAt` stops a plain Code session from causing that again). A row counts as changed for its
@@ -197,14 +200,15 @@ push service.
   reply to review by its `last_reply_at`, another question or error) always shows it again, and so does
   a wait after Clauder took it away itself because the thread worked or went idle for a moment. One that
   was swiped away or opened stays away until then. Plain sessions have no reply time; their result shows
-  again after each turn Clauder saw them work.
+  again after each turn Clauder saw them work. Their questions, and permission prompts in a project thread, have no
+  text to compare: there the time of the session's last event counts (`TaskList.blockedAt`).
   The channels of earlier versions (`waiting`, `updates`, `task_progress`, `chat_replies`, `runs`, `all_sessions`)
   are deleted. Whether it
   sounds is decided per thread by `AlertLedger`, which remembers (device-only, `alert_marks` in the
   claude.ai sign-in store) the status each thread last alerted with and since when it works. A
   thread alerts when it first waits (Needs you, Needs input or Failed, which sound; Ready for review alerts on
   its silent channel), and again only after it worked for 2 minutes in one go (a real new turn), when it waits more urgently
-  than when it last alerted (a question after a result), when it fails after a question or asks after an error, when its decision card asks another question, after it was resolved, or 6 hours after its last alert. Short
+  than when it last alerted (a question after a result), when it fails after a question or asks after an error, when its decision card asks another question, when it is blocked again at least 2 minutes of its own time after the block it last alerted for (Claude may have worked between two reads), after it was resolved, or 6 hours after its last alert. Short
   wakes that go Working and back, idle flaps, a new reply in a waiting thread and a switch between
   waiting statuses update the notification silently. Every other post is silent too
   (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped
@@ -219,7 +223,7 @@ push service.
   Claude is working, Landing, and Checked off (Resolved and Completed), which is folded until it is tapped
   (`OpenList.Part.folds`) and shows its first few rows, then "Show N more". Empty parts are left out. What is open is counted on the filters
   ("All · 7"): waiting, ready for review and idle threads, not the working or landing
-  ones, as there is nothing to do for those yet. "All checked off" shows in the list only when nothing is open, working or landing.
+  ones, as there is nothing to do for those yet. "All checked off" shows in the list only when nothing is open, working or landing, and "No threads right now" when there never was a thread. When the read at opening the app fails, a message at the bottom says so, as after Refresh.
   `TaskListContent` only shows what it is given and forwards the taps, so the debug build's
   `demo/DemoActivity` can show it with made-up threads (see `docs/testing.md`).
 - **Filters** (`OpenList.groups`): under the title, "All" and one chip per claude.ai project with its

@@ -2,6 +2,19 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Audit round 4: a question between two reads
+
+One serious problem: with the phone reading claude.ai every 15 minutes, a loose Code session could be answered, go on
+and ask something else between two reads. Clauder saw the same "Needs input" twice and gave no notification.
+- **The time of the session's last event now counts** for questions without a text to compare. A later one shows
+  again, and sounds when it is at least 2 minutes later. Rejected: always a sound, as late events of the same
+  question would then sound too.
+- **A session that fits no thread is asked once which project it belongs to,** so threads of archived or quiet
+  projects don't show as loose sessions after signing in again. This costs one small extra read per session.
+- **Opening the app without a connection says so,** instead of only showing the last list.
+- **Left as they are:** the Test report is gone after turning the phone (run it again), and Android 12 shows nothing
+  after copying it.
+
 ## 2026-12-29: Audit round 3: compared with what was shown, not with the last read
 
 One serious problem: after a quick follow-up, a thread without steps could be Ready for review without a

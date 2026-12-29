@@ -200,7 +200,9 @@ object ClaudeAiSync {
         val thread = RemoteThreads.threadFor(current, key)
         if (thread != null) {
             val answer = calls.get(ClaudeAi.Paths.threadMessages(thread.project.id, thread.id))
-            val last = if (answer.ok) ReadMarks.latestMessageId(answer.body, thread.id) else thread.id
+            // Without the latest message only the first one would be marked: leave it for the next time.
+            if (!answer.ok) return null
+            val last = ReadMarks.latestMessageId(answer.body, thread.id)
             if (!calls.post(ClaudeAi.Paths.markThreadRead(thread.project.id), ReadMarks.threadBody(thread.id, last)).ok) return null
         } else {
             if (sessionId == null || current.sessions.none { RemoteThreads.sameSession(it.id, sessionId) }) return null
@@ -237,6 +239,7 @@ object ClaudeAiSync {
         // which moves no project's activity mark: read every thread list once to find it.
         val newcomers = RemoteThreads.newcomers(sessions, same?.threads.orEmpty(), projects, same?.readAt.orEmpty())
         val threadReads = mutableMapOf<String, Long>()
+        val unread = mutableSetOf<String>()
         val threads = projects.flatMap { project ->
             val mark = RemoteThreads.THREADS_READ_MARK + project.id
             val before = same?.projects?.firstOrNull { it.id == project.id }
@@ -249,18 +252,40 @@ object ClaudeAiSync {
                 return@flatMap kept.map { it.copy(project = project) }
             }
             val answer = calls.get(ClaudeAi.Paths.threadRoots(project.id))
-            if (!answer.hasList) return@flatMap kept.map { it.copy(project = project) }
+            if (!answer.hasList) {
+                unread += project.id
+                return@flatMap kept.map { it.copy(project = project) }
+            }
             threadReads[mark] = nowMillis
             RemoteThreads.threads(answer.body, project)
         }
         // Looked for once: a session still unbound after this is a plain Code session.
-        val listedIds = sessions.map { RemoteThreads.UNBOUND_MARK + it.id }.toSet()
+        val listedSessions = sessions.map { it.id }.toSet()
+        val listedIds = listedSessions.map { RemoteThreads.UNBOUND_MARK + it }.toSet()
         same?.readAt.orEmpty().filterKeys { it.startsWith(RemoteThreads.UNBOUND_MARK) && it in listedIds }.forEach { (k, v) -> threadReads[k] = v }
         newcomers.forEach { threadReads[RemoteThreads.UNBOUND_MARK + it] = nowMillis }
+        // One that fits no thread can still belong to a project: one that isn't listed (seen first after a new
+        // sign-in), or one whose threads couldn't be read now. Neither is a plain session.
+        same?.readAt.orEmpty().filterKeys { it.startsWith(RemoteThreads.LOOKED_MARK) && it.removePrefix(RemoteThreads.LOOKED_MARK) in listedSessions }
+            .forEach { (k, v) -> threadReads[k] = v }
+        val elsewhere = mutableMapOf<String, String>()
+        val hidden = mutableListOf<String>()
+        RemoteThreads.unlooked(sessions, threads, projects, threadReads).take(MAX_LOOKUPS).forEach { session ->
+            val answer = calls.get(ClaudeAi.Paths.session(session.id))
+            if (!answer.ok) return@forEach
+            val project = RemoteThreads.projectOf(answer.body)
+            if (project in unread) {
+                hidden += session.id
+                return@forEach
+            }
+            threadReads[RemoteThreads.LOOKED_MARK + session.id] = nowMillis
+            if (project != null && projects.none { it.id == project }) elsewhere[RemoteThreads.id(session.id)] = project
+        }
+        val own = RemoteThreads.without(sessions, elsewhere.keys.toList() + hidden)
         val dismissed = RemoteThreads.stillDismissed(previous?.dismissed.orEmpty(), sessions)
         val listed = RemoteSnapshot(
-            ClaudeAiExtras.carry(threads, same), nowMillis, organization, projects, sessions, dismissed,
-            pullRequests = same?.pullRequests.orEmpty(), readAt = same?.readAt.orEmpty(), left = left,
+            ClaudeAiExtras.carry(threads, same), nowMillis, organization, projects, own, dismissed,
+            pullRequests = same?.pullRequests.orEmpty(), readAt = same?.readAt.orEmpty(), left = left + elsewhere,
         )
         val fresh = ClaudeAiExtras.read(calls, listed, nowMillis)
         return fresh.copy(readAt = fresh.readAt + threadReads)
@@ -318,9 +343,15 @@ object ClaudeAiSync {
             if (SignInCheck.refused(orgs)) onSignInRefused()
             return null
         }
-        return ClaudeAi.organizations(orgs.body).filter { it != saved }.firstNotNullOfOrNull { org ->
-            ask(org).takeIf { it.hasList }?.let { org to it.body }
+        // The first one with projects; one without any only when no other has them.
+        var empty: Pair<String, String>? = null
+        for (org in ClaudeAi.organizations(orgs.body).filter { it != saved }) {
+            val answer = ask(org)
+            if (!answer.hasList) continue
+            if (RemoteThreads.hasProjects(answer.body)) return org to answer.body
+            empty = empty ?: (org to answer.body)
         }
+        return empty?.also { calls.organization = it.first }
     }
 
     const val MIN_GAP_MS = 60_000L
@@ -328,5 +359,6 @@ object ClaudeAiSync {
     const val MAX_PROJECTS = 20
     const val EVENTS_LIMIT = 100
     const val MAX_EVENT_READS = 8
+    const val MAX_LOOKUPS = 20
     const val ACTIVE_MS = 24 * 60 * 60 * 1000L
 }

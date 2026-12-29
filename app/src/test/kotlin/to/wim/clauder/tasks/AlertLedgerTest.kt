@@ -241,4 +241,32 @@ class AlertLedgerTest {
         val short = AlertLedger.left(busy, SessionState.Idle, 2 * minute)
         assertFalse(AlertLedger.decide(idle, question, short, 3 * minute).first)
     }
+
+    private fun blocked(minutes: Int) = row(ThreadStatus.NeedsInput).copy(
+        key = "claudeai:session:s1", blockedAt = java.time.Instant.parse("2026-12-03T10:00:00Z").plusSeconds(minutes * 60L).toString(),
+    )
+
+    @Test
+    fun `a second question shows and sounds although no read saw Claude work in between`() {
+        assertEquals(listOf(true, false, true), there(blocked(0), blocked(0), blocked(5), swiped = setOf(1)))
+        assertEquals(listOf(true, false, true, false), sounds(blocked(0) to minute, blocked(0) to 2 * minute, blocked(5) to 6 * minute, blocked(5) to 7 * minute))
+        // Within two minutes it only shows, so an event that comes in late makes no sound.
+        assertEquals(listOf(true, false), sounds(blocked(0) to 0, blocked(1) to minute))
+    }
+
+    @Test
+    fun `a question after a quick result sounds again`() {
+        val result = review.copy(key = "claudeai:session:s1")
+        assertEquals(
+            listOf(true, false, false, false, true),
+            sounds(blocked(0) to 0, working to minute, result to 2 * minute, working to 3 * minute, blocked(4) to 4 * minute),
+        )
+    }
+
+    @Test
+    fun `a thread still listed keeps its mark however old`() {
+        val marks = mapOf("a" to AlertMark(ThreadStatus.ReadyForReview, 0L, shown = 3, blockedAt = 9L), "b" to AlertMark(ThreadStatus.ReadyForReview, 0L))
+        assertEquals(marks, AlertLedger.fromJson(AlertLedger.toJson(marks)))
+        assertEquals(setOf("a"), AlertLedger.prune(marks, 2 * AlertLedger.FORGET_MS, listed = setOf("a")).keys)
+    }
 }

@@ -99,6 +99,8 @@ internal data class ListStatus(
     /** The read started when the app opened has finished, so a missing answer shows as an error. */
     val firstReadDone: Boolean = true,
     val refreshing: Boolean = false,
+    /** The read started when the app opened failed, and the screen hasn't said so yet. */
+    val openingFailed: Boolean = false,
 )
 
 /** Everything a tap on the list can do. */
@@ -113,6 +115,8 @@ internal class ListActions(
     val refresh: suspend () -> Boolean,
     val openSettings: () -> Unit,
     val signIn: () -> Unit,
+    /** [ListStatus.openingFailed] was said. */
+    val openingFailureTold: () -> Unit = {},
 )
 
 /** The app's one screen with claude.ai's threads in it: see [TaskListContent]. */
@@ -120,6 +124,8 @@ internal class ListActions(
 fun TaskListScreen(
     app: ClauderApp,
     firstReadDone: Boolean,
+    openingFailed: Boolean,
+    onOpeningFailureTold: () -> Unit,
     newIssueButton: Boolean,
     filter: String?,
     onFilter: (String?) -> Unit,
@@ -137,7 +143,7 @@ fun TaskListScreen(
         lists = lists,
         projects = projects,
         muted = muted,
-        status = ListStatus(connected, needsSignIn, read = remote != null, firstReadDone, refreshing),
+        status = ListStatus(connected, needsSignIn, read = remote != null, firstReadDone, refreshing, openingFailed),
         newIssueButton = newIssueButton,
         filter = filter,
         onFilter = onFilter,
@@ -148,6 +154,7 @@ fun TaskListScreen(
             markRead = { app.markRead(it) },
             mute = { key, mute -> app.setMuted(key, mute) },
             refresh = { ClaudeAiRefresh.run(app) },
+            openingFailureTold = onOpeningFailureTold,
             openSettings = onOpenSettings,
             signIn = onSignIn,
         ),
@@ -199,8 +206,15 @@ internal fun TaskListContent(
     // Details close with their row, so a thread that comes back later isn't open (and read) already. While
     // Undo shows they are kept.
     val open = unfolded?.takeIf { key -> shown.any { it.key == key } }
-    LaunchedEffect(open, shown.isEmpty(), rowActions.closing) {
-        if (open == null && shown.isNotEmpty() && unfolded !in rowActions.closing) unfolded = null
+    LaunchedEffect(open, status.read, rowActions.closing) {
+        if (open == null && status.read && unfolded !in rowActions.closing) unfolded = null
+    }
+    // Checked off for good: it goes on under Checked off, folded.
+    val closingOpen = unfolded in rowActions.closing
+    val wasClosing = remember { booleanArrayOf(false) }
+    LaunchedEffect(closingOpen) {
+        if (wasClosing[0] && !closingOpen && lists.any { it.key == unfolded && it.isFinished }) unfolded = null
+        wasClosing[0] = closingOpen
     }
     // A project that is gone from the list no longer filters it: Back then leaves the app, as it looks like.
     LaunchedEffect(filter, chosen, status.firstReadDone) {
@@ -228,6 +242,12 @@ internal fun TaskListContent(
             // right now") would look up to date. Before the first read the screen itself says it, and a sign-in that ended has its own notice.
             if (!actions.refresh() && currentHasRead && !currentNeedsSignIn) snackbar.showSnackbar(failedText)
         }
+    }
+    LaunchedEffect(status.openingFailed) {
+        if (!status.openingFailed) return@LaunchedEffect
+        // In the screen's own scope: telling it was said ends this effect.
+        if (currentHasRead && !currentNeedsSignIn) scope.launch { snackbar.showSnackbar(failedText) }
+        actions.openingFailureTold()
     }
     SheetScaffold(
         title = { Text(stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -267,6 +287,7 @@ internal fun TaskListContent(
                             muted = muted,
                             groups = if (chosen == null) groups.associateBy { it.id } else emptyMap(),
                             unfolded = open,
+                            noThreads = OpenList.of(lists, chosen).isEmpty(),
                             onUnfold = { unfolded = if (unfolded == it.key) null else it.key },
                             onFilter = { onFilter(it.id) },
                             onAction = rowActions.onAction,

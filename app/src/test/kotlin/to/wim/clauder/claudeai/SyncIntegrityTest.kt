@@ -244,4 +244,50 @@ class SyncIntegrityTest {
         ClaudeAiSync.read(site, org, now + 2, before, everything = true)
         assertTrue(site.asked.any { it.contains("thread_roots_only") })
     }
+
+    private fun sessionOfProject(id: String) = CallResult(200, """{"id":"session_P","hearth_binding":{"channel_id":"$id","thread_id":"cmsg_9"}}""")
+
+    @Test
+    fun `after a new sign-in a thread of a project that isn't listed is no plain session`() = runBlocking {
+        val site = Site { if (it == ClaudeAi.Paths.session("session_P")) sessionOfProject("chan_old") else null }
+        val read = ClaudeAiSync.read(site, org, now)!!
+        assertEquals(listOf("session_A"), read.sessions.map { it.id })
+        // Known from then on, also without asking again.
+        val next = Site()
+        assertEquals(listOf("session_A"), ClaudeAiSync.read(next, org, now + 60_000, read)!!.sessions.map { it.id })
+        assertTrue(ClaudeAi.Paths.session("session_P") !in next.asked)
+    }
+
+    @Test
+    fun `a new thread whose list didn't answer waits for the next read, a plain session shows and is asked once`() = runBlocking {
+        val broken = Site {
+            when {
+                it.contains("thread_roots_only") -> CallResult(500, "")
+                it == ClaudeAi.Paths.session("session_A") -> CallResult(200, """{"id":"session_A","created_for_hearth_channel_id":"chan_1"}""")
+                else -> null
+            }
+        }
+        val before = ClaudeAiSync.read(broken, org, now)!!
+        assertEquals(listOf("session_P"), before.sessions.map { it.id })
+        val site = Site()
+        val after = ClaudeAiSync.read(site, org, now + 60_000, before)!!
+        assertEquals(setOf("session_A", "session_P"), after.sessions.map { it.id }.toSet())
+        assertTrue(ClaudeAi.Paths.session("session_P") !in site.asked)
+    }
+
+    @Test
+    fun `a thread isn't marked read when its latest message couldn't be read`() = runBlocking {
+        first()
+        assertNull(ClaudeAiSync.markRead(Site { CallResult(429, "") }, org, "claudeai:t1"))
+        assertEquals(true, ClaudeAiSync.snapshot.value!!.threads.single().hasUnread)
+    }
+
+    @Test
+    fun `an organization with projects goes before one without`() = runBlocking {
+        val site = Site { if (it.startsWith("v1/code/channels?") && organization == org) CallResult(200, """{"data":[]}""") else null }
+        assertEquals(other, ClaudeAiSync.read(site, null, now)!!.organization)
+        val none = Site { if (it.startsWith("v1/code/channels?")) CallResult(200, """{"data":[]}""") else null }
+        assertEquals(org, ClaudeAiSync.read(none, null, now)!!.organization)
+        assertEquals(org, none.organization)
+    }
 }

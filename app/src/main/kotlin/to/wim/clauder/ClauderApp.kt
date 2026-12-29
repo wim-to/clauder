@@ -412,7 +412,7 @@ class ClauderApp : Application() {
                 restore = before == null || show.shown || NotificationPlan.newLiveUpdate(previous, list),
             )
         }
-        claudeAiLogin.saveAlertMarks(signIn, AlertLedger.prune(marks, now))
+        claudeAiLogin.saveAlertMarks(signIn, AlertLedger.prune(marks, now, all.keys))
         widgetDrawnMillis = now
         Widgets.updateTasks(this)
         ClauderTileService.refresh(this)

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -46,12 +47,14 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
     // show placeholders, not an error.
     var firstReadDone by rememberSaveable { mutableStateOf(false) }
     var readFor by rememberSaveable { mutableStateOf<Int?>(null) }
+    // That read failed: the list says so once.
+    var openingFailed by remember { mutableStateOf(false) }
     LaunchedEffect(resumes) {
         app.claudeAiLogin.signInNumber.distinctUntilChanged().collectLatest { signIn ->
             if (signIn != readFor) firstReadDone = false
             readFor = signIn
             if (signIn == null) return@collectLatest
-            ClaudeAiRefresh.run(app, now = false)
+            openingFailed = !ClaudeAiRefresh.run(app, now = false)
             firstReadDone = true
         }
     }
@@ -110,6 +113,8 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                 TaskListScreen(
                     app,
                     firstReadDone = firstReadDone,
+                    openingFailed = openingFailed,
+                    onOpeningFailureTold = { openingFailed = false },
                     newIssueButton = settings.newIssueButton,
                     filter = filter,
                     onFilter = { filter = it },
