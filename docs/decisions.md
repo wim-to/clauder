@@ -2,6 +2,25 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: A question never stays without a notification (fourth audit, round 1)
+
+Fresh reviewers looked at the whole app after the changes below. Two serious problems, both fixed:
+- **A second question within minutes gave no notification.** The rule "one sound per hand-over" (2026-12-03)
+  kept it silent, and a silent one wasn't posted again once the first had gone. Now a new question or error
+  always shows, and another decision card sounds again: it is a new hand-over. The rule against needless
+  sounds stays for everything else.
+- **A thread that started to wait could land just above the screen.** The list held on to the row it showed first.
+  At the top, it now stays at the top.
+
+Choices that came with the smaller fixes:
+- **Notifications come back after a restart or an update,** without a sound. Android removes them.
+- **When claude.ai ends the sign-in, one quiet notification says so.** Until then you had to open the app to
+  find out that nothing could alert any more. It has a channel of its own, "Sign in".
+- **A failed refresh says so** at the bottom of the screen; the rows stay.
+- **A project's own chat is never archived** by Check off, and neither is a session claude.ai says nothing
+  about. It is only set aside on the phone.
+- **Failed checks end Landing:** GitHub then doesn't merge by itself.
+
 ## 2026-12-29: Material 3 Expressive check: a bigger refresh animation, and unfolding moves
 
 Wim asked whether the app uses Material 3 Expressive's elements well, with the refresh animation as an

@@ -8,13 +8,13 @@
     <string name="notification_next">Danach: %s</string>
     <string name="channel_prs">Pull Requests</string>
     <string name="channel_prs_description">Wenn die CI bei einem Pull Request von Claude fehlschlägt oder er zusammengeführt wird</string>
-    <string name="chat_reply_label">Projektchat</string>
+    <string name="chat_reply_label">Projekt-Chat</string>
     <string name="run_running">%1$s läuft</string>
     <string name="tasks_setup_title">Bei claude.ai anmelden</string>
     <string name="tasks_setup_body">Clauder liest deine Claude-Threads, ihre Schritte und was auf dich wartet von claude.ai, nur auf diesem Telefon.</string>
     <string name="action_open_settings">Zu den Einstellungen</string>
-    <string name="tasks_empty_title">Gerade keine Sitzungen</string>
-    <string name="tasks_empty_body">Sitzungen, die auf claude.ai laufen oder auf dich warten, erscheinen hier.</string>
+    <string name="tasks_empty_title">Gerade keine Threads</string>
+    <string name="tasks_empty_body">Threads, die auf claude.ai laufen oder auf dich warten, erscheinen hier.</string>
     <string name="session_open">Öffnen</string>
     <string name="settings_title">Einstellungen</string>
     <string name="section_notifications">Benachrichtigungen</string>
@@ -103,13 +103,13 @@
     <string name="claude_ai_login_title">Bei claude.ai anmelden</string>
     <string name="claude_ai_login_help">Melde dich mit dem Code aus deiner E-Mail an. Die Anmeldung mit Google funktioniert hier vielleicht nicht.</string>
     <string name="claude_ai_connected">Bei claude.ai angemeldet</string>
-    <string name="claude_ai_sync_note">Solange eine Sitzung arbeitet oder weniger als 2 Stunden auf dich wartet, verfolgt Clauder claude.ai live, mit einer stillen Benachrichtigung. Sonst schaut es etwa alle 15 Minuten nach. Du bekommst eine Benachrichtigung, wenn Claude dir in einem Projektchat antwortet.</string>
+    <string name="claude_ai_sync_note">Solange eine Sitzung arbeitet oder weniger als 2 Stunden auf dich wartet, verfolgt Clauder claude.ai live, mit einer stillen Benachrichtigung. Sonst schaut es etwa alle 15 Minuten nach. Du bekommst eine Benachrichtigung, wenn Claude dir in einem Projekt-Chat antwortet.</string>
     <string name="action_test_claude_ai">Testen</string>
     <string name="action_sign_out">Abmelden</string>
     <string name="sign_out_title">Von claude.ai abmelden?</string>
     <string name="sign_out_body">Clauder vergisst deine Anmeldung und was es von claude.ai gelesen hat.</string>
     <string name="claude_ai_testing">Wird getestet, das dauert etwa 20 Sekunden…</string>
-    <string name="claude_ai_unreadable">Die Anmeldung lässt sich auf diesem Telefon nicht mehr lesen. Melde dich ab und verbinde dich neu.</string>
+    <string name="claude_ai_unreadable">Die Anmeldung lässt sich auf diesem Telefon nicht mehr lesen. Melde dich ab und wieder an.</string>
     <string name="claude_ai_report_help">Kopiere diesen Bericht in den Claude-Thread, der danach gefragt hat. Er enthält nur Feldnamen, Anzahlen und Statuscodes.</string>
     <string name="activity_blocked">Der Automodus hat einen Schritt blockiert: %1$s</string>
     <string name="activity_blocked_plain">Der Automodus hat einen Schritt blockiert</string>
@@ -135,10 +135,10 @@
     <string name="loading">Wird geladen…</string>
     <string name="diagnostics_title">Verbindungstest</string>
     <string name="battery_row_summary">Damit Clauder Sitzungen live verfolgt, auch wenn die App geschlossen ist</string>
-    <string name="start_with_phone">Mit dem Handy starten</string>
+    <string name="start_with_phone">Mit dem Telefon starten</string>
     <string name="start_with_phone_summary">Benachrichtigungen kommen auch nach einem Neustart oder Update, ohne Clauder zu öffnen</string>
     <string name="tasks_error_title">claude.ai nicht erreichbar</string>
-    <string name="tasks_error_body">Prüfe deine Internetverbindung. Wenn es weiter fehlschlägt, melde dich in den Einstellungen neu an.</string>
+    <string name="tasks_error_body">Prüfe deine Internetverbindung. Wenn es weiter fehlschlägt, melde dich in den Einstellungen ab und wieder an.</string>
     <string name="action_retry">Wiederholen</string>
     <string name="resolved_done">Abgehakt</string>
     <string name="action_undo">Rückgängig</string>
@@ -174,7 +174,6 @@
         <item quantity="one">%d abgehakt</item>
         <item quantity="other">%d abgehakt</item>
     </plurals>
-    <string name="project_open">%1$s in Claude öffnen</string>
     <string name="cancel">Abbrechen</string>
     <!-- Claude app style (3 Dec 2026) -->
     <string name="time_now">jetzt</string>
@@ -194,7 +193,6 @@
     <string name="channel_project_chat">Projekt-Chat</string>
     <string name="channel_project_chat_description">Claude hat in einem Projekt-Chat geantwortet</string>
     <string name="action_notification_channels">Benachrichtigungskanäle</string>
-    <string name="issue_new_in">Neues Issue in %1$s</string>
     <string name="new_issue_setting">Schaltfläche „Neues Issue“ bei Projekten</string>
     <string name="new_issue_setting_summary">Öffnet ein Issue im Repository des letzten Pull Requests des Projekts</string>
     <!-- The one list (28 Dec 2026) -->

@@ -10,11 +10,11 @@
     <string name="channel_prs_description">Als CI mislukt op een pull request van Claude, of als die samengevoegd is</string>
     <string name="chat_reply_label">Projectchat</string>
     <string name="run_running">%1$s loopt</string>
-    <string name="tasks_setup_title">Meld je aan bij claude.ai</string>
+    <string name="tasks_setup_title">Log in bij claude.ai</string>
     <string name="tasks_setup_body">Clauder leest je Claude-threads, hun stappen en wat op je wacht van claude.ai, alleen op deze telefoon.</string>
     <string name="action_open_settings">Naar instellingen</string>
-    <string name="tasks_empty_title">Nu geen sessies</string>
-    <string name="tasks_empty_body">Sessies die op claude.ai bezig zijn of op je wachten, verschijnen hier.</string>
+    <string name="tasks_empty_title">Nu geen threads</string>
+    <string name="tasks_empty_body">Threads die op claude.ai bezig zijn of op je wachten, verschijnen hier.</string>
     <string name="session_open">Openen</string>
     <string name="settings_title">Instellingen</string>
     <string name="section_notifications">Meldingen</string>
@@ -109,7 +109,7 @@
     <string name="sign_out_title">Uitloggen bij claude.ai?</string>
     <string name="sign_out_body">Clauder vergeet je login en wat het van claude.ai las.</string>
     <string name="claude_ai_testing">Bezig met testen, dat duurt zo’n 20 seconden…</string>
-    <string name="claude_ai_unreadable">De login is op deze telefoon niet meer te lezen. Log uit en verbind opnieuw.</string>
+    <string name="claude_ai_unreadable">De login is op deze telefoon niet meer te lezen. Log uit en log opnieuw in.</string>
     <string name="claude_ai_report_help">Kopieer dit verslag naar de Claude-thread die erom vroeg. Er staan alleen veldnamen, aantallen en statuscodes in.</string>
     <string name="activity_blocked">Automatische modus hield een stap tegen: %1$s</string>
     <string name="activity_blocked_plain">Automatische modus hield een stap tegen</string>
@@ -138,7 +138,7 @@
     <string name="start_with_phone">Starten met de telefoon</string>
     <string name="start_with_phone_summary">Meldingen blijven komen na een herstart of een update, zonder Clauder te openen</string>
     <string name="tasks_error_title">Kan claude.ai niet bereiken</string>
-    <string name="tasks_error_body">Controleer je internetverbinding. Lukt het nog steeds niet, log dan opnieuw in via Instellingen.</string>
+    <string name="tasks_error_body">Controleer je internetverbinding. Lukt het nog steeds niet, log dan uit via Instellingen en log opnieuw in.</string>
     <string name="action_retry">Opnieuw proberen</string>
     <string name="resolved_done">Afgevinkt</string>
     <string name="action_undo">Ongedaan maken</string>
@@ -157,7 +157,7 @@
     <string name="status_completed">Voltooid</string>
     <string name="status_archived">Gearchiveerd</string>
     <string name="section_waiting_on_you">Wacht op jou</string>
-    <string name="notify_needs_input">Claude heeft je input nodig</string>
+    <string name="notify_needs_input">Claude heeft je invoer nodig</string>
     <string name="notify_failed">Claude liep vast op een fout</string>
     <plurals name="chip_review">
         <item quantity="one">%d klaar voor review</item>
@@ -174,7 +174,6 @@
         <item quantity="one">%d afgevinkt</item>
         <item quantity="other">%d afgevinkt</item>
     </plurals>
-    <string name="project_open">%1$s openen in Claude</string>
     <string name="cancel">Annuleren</string>
     <!-- Claude app style (3 Dec 2026) -->
     <string name="time_now">nu</string>
@@ -194,7 +193,6 @@
     <string name="channel_project_chat">Projectchat</string>
     <string name="channel_project_chat_description">Claude antwoordde in een projectchat</string>
     <string name="action_notification_channels">Meldingskanalen</string>
-    <string name="issue_new_in">Nieuwe issue in %1$s</string>
     <string name="new_issue_setting">Knop Nieuwe issue bij projecten</string>
     <string name="new_issue_setting_summary">Opent een issue in de repository van de laatste pull request van het project</string>
     <!-- The one list (28 Dec 2026) -->

@@ -139,7 +139,7 @@ Real behaviour of claude.ai (cookie lifetime, rotation, overwrite semantics of f
 | CL-58 | Sync | Times with an offset instead of Z may not be read on Android 12 and 13 | Low | SUSPECTED | claudeai/*.kt (Instant.parse) | OPEN |
 | CL-59 | Widget | Widgets and tile have no "sign in again" state; a failed refresh is silent when rows exist; the tile's refresh does nothing | Low | CONFIRMED (code path) | widget/, tile/ | OPEN |
 | CL-60 | Supply chain | Gradle does not verify dependency checksums | Low | CONFIRMED | gradle/ | OPEN |
-| CL-61 | Screens | Turning the phone reloads the sign-in page and loses the Test report | Low | CONFIRMED (code path) | ui/claudeai/ClaudeAiLoginScreen.kt | OPEN |
+| CL-61 | Screens | Turning the phone reloads the sign-in page and loses the Test report | Low | CONFIRMED (code path) | ui/claudeai/ClaudeAiLoginScreen.kt | FIXED (2026-12-29) |
 | CL-62 | Accessibility | A stop with an error is shown by colour only | Low | CONFIRMED (code path) | ui/tasks/ThreadRows.kt | OPEN |
 | CL-63 | Architecture | Unused code with its tests (SegmentBar, parts of SessionBoard, LiveFollow.shouldFollow) | Low | CONFIRMED | ui/, tasks/, claudeai/ | FIXED (follow-up pull request; `LiveFollow.shouldFollow` stays, its tests check what is followed) |
 | CL-64 | Architecture | CallResult and ClaudeAiCalls live in Probe.kt; rows are sorted on the main thread; the snapshot is rewritten on every read | Low | CONFIRMED | claudeai/Probe.kt, RemoteThreads.kt | OPEN |
@@ -153,3 +153,29 @@ Count: 0 Critical, 0 High, 14 Medium (12 fixed, 2 proposals), 26 Low (12 fixed, 
 Found by the review of the fixes themselves and fixed in the same change: an emptied to-do list stayed on the row; an older decision card's options could stand under a newer question; a session with events too large to read was downloaded again on every read; a long stream line closed the stream; an address Java can't take apart showed no site; turning the waiting alerts off brought swiped alerts back.
 
 Not drawn: the two widgets, dialogs and sheets, and anything under the system bars (the renderer has none). Not checked on a phone: lock screen, restart, rotation, Android's Live Updates.
+
+## Fourth audit, 2026-12-29, round 1 (head c8fd546)
+
+| ID | Area | Title | Severity | Evidence | Where | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| CL-69 | Notifications | A second question or error within 2 minutes of work gave no notification | High | CONFIRMED (test) | tasks/AlertLedger.kt, ClauderApp.kt | FIXED |
+| CL-70 | Screens | A new urgent thread lands above the visible part of the list | High | CONFIRMED (picture) | ui/tasks/ThreadRows.kt | FIXED |
+| CL-71 | Notifications | Notifications do not return after a restart or an update | Medium | CONFIRMED (code path) | ClauderApp.kt | FIXED |
+| CL-72 | Notifications | The first read after signing in shows nothing for waiting threads without steps | Medium | CONFIRMED (code path) | ClauderApp.kt | FIXED |
+| CL-73 | Notifications | Nothing outside the app says that claude.ai ended the sign-in | Medium | CONFIRMED (code path) | ClauderApp.kt, tasks/TaskNotifier.kt | FIXED |
+| CL-74 | Sync | Landing ignored failed checks, and was not followed for plain sessions | Medium | CONFIRMED (test) | tasks/TaskList.kt, claudeai/ClaudeAiExtras.kt | FIXED |
+| CL-75 | Sync | One failed session made a thread Failed while another worked or asked | Medium | CONFIRMED (test) | claudeai/RemoteThreads.kt | FIXED |
+| CL-76 | Sync | Check off could archive the own chat of a project that isn't listed | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-77 | Sync | A thread could keep an old status for 10 minutes when only its session changed | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-78 | Screens | A failed refresh was silent when rows were shown (part of CL-59) | Medium | CONFIRMED (picture) | ui/tasks/TaskListScreen.kt | FIXED |
+| CL-79 | Screens | Content ran under a camera cutout or side bar in landscape; empty states and the sign-in page ignored the navigation bar and keyboard | Medium | CONFIRMED (code path) | ui/theme/Sheet.kt, ui/claudeai/ClaudeAiLoginScreen.kt | FIXED |
+| CL-80 | Notifications | Pull request alerts stayed after resolving elsewhere, or after the checks passed | Low | CONFIRMED (test) | ClauderApp.kt | FIXED |
+| CL-81 | Sync | Put back kept an old error, and did not update widgets | Low | CONFIRMED (test) | claudeai/RemoteThreads.kt | FIXED |
+| CL-82 | Sync | An answer without its list emptied what was shown; "Closed" was shown before the merge was known | Low | CONFIRMED (test) | claudeai/Probe.kt, ClaudeAiExtras.kt | FIXED |
+| CL-83 | Functional | A full or broken storage could stop the app at sign-in or check off | Low | CONFIRMED (code path) | ClauderApp.kt | FIXED |
+| CL-84 | Widget | The counts widget ignored the text size | Low | CONFIRMED (test) | tasks/CountsBar.kt | FIXED |
+| CL-85 | Accessibility | Undo text at 4.30:1 in the dark theme; times and buttons read out unclearly; theme choices read as checkboxes | Low | CONFIRMED (measured) | ui/theme/, ui/tasks/ | FIXED |
+| CL-86 | Docs | PRIVACY.md did not name Put back; words differed between screens in nl, de and fr | Low | CONFIRMED (read) | PRIVACY.md, res/values-* | FIXED |
+| CL-87 | Network | No growing pause after "too many requests" | Low | CONFIRMED (code path) | claudeai/ClaudeAiSync.kt | OPEN (see CL-55) |
+
+Count: 0 Critical, 2 High, 9 Medium, 8 Low; 18 fixed, 1 open.

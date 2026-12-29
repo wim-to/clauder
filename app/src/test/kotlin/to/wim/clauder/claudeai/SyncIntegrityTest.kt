@@ -174,4 +174,41 @@ class SyncIntegrityTest {
         val project = RemoteProject("p", "P", null, threadsMark = "1")
         assertEquals(false, RemoteThreads.keepsThreads(project, project, readAt = now, nowMillis = now - 1))
     }
+
+    @Test
+    fun `an answer without a list keeps what was read before`() = runBlocking {
+        val before = first()
+        val strange = CallResult(200, """{"message":"try later"}""")
+        val noThreads = Site { if (it.contains("thread_roots_only")) strange else null }
+        assertEquals(listOf("t1"), ClaudeAiSync.read(noThreads, org, now + ClaudeAiSync.FULL_READ_MS + 1, before)!!.threads.map { it.id })
+        val noSessions = Site { if (it.startsWith("v1/code/sessions?")) strange else null }
+        assertEquals(before.sessions.map { it.id }, ClaudeAiSync.read(noSessions, org, now + 1, before)!!.sessions.map { it.id })
+    }
+
+    @Test
+    fun `the chat of a project that isn't shown is no Code session`() = runBlocking {
+        val archived = """{"data":[{"id":"chan_1","name":"P","last_activity_at":"2026-12-04T11:00:00Z","last_message_seq":1},
+            {"id":"chan_2","name":"Old","archived_at":"2026-12-01T11:00:00Z","last_activity_at":"2026-12-01T11:00:00Z","channel_session_id":"cse_P"}]}"""
+        val site = Site { if (it.startsWith("v1/code/channels?")) CallResult(200, archived) else null }
+        assertEquals(listOf("session_A"), ClaudeAiSync.read(site, org, now)!!.sessions.map { it.id })
+    }
+
+    @Test
+    fun `a project's own chat, or a session claude_ai says nothing about, is never archived`() = runBlocking {
+        val answers = listOf(CallResult(200, """{"id":"session_P","created_for_hearth_channel_id":"chan_2"}"""), CallResult(500, ""))
+        for (answer in answers) {
+            ClaudeAiSync.clear()
+            first()
+            val posted = mutableListOf<String>()
+            val site = Site { if (it.startsWith("v1/code/sessions/")) answer else null }
+            val calls = object : ClaudeAiCalls by site {
+                override suspend fun post(path: String, json: String): CallResult {
+                    posted += path
+                    return CallResult(200, "{}")
+                }
+            }
+            ClaudeAiSync.resolve(calls, org, "claudeai:session:session_P")
+            assertEquals(emptyList<String>(), posted)
+        }
+    }
 }

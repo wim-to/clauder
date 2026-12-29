@@ -62,7 +62,7 @@ class DemoActivity : ComponentActivity() {
                         reopen = { set(it, ThreadStatus.Idle) },
                         markRead = {},
                         mute = { key, mute -> muted = if (mute) muted + key else muted - key },
-                        refresh = {},
+                        refresh = { true },
                         openSettings = {},
                         signIn = {},
                     ),

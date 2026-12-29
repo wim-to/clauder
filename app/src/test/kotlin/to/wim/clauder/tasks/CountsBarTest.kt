@@ -1,6 +1,7 @@
 package to.wim.clauder.tasks
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import to.wim.clauder.tasks.CountsBar.Kind
@@ -82,5 +83,14 @@ class CountsBarTest {
         val one = CountsBar.width(listOf(Pill(Kind.Waiting, 9, false)), english)
         val two = CountsBar.width(listOf(Pill(Kind.Waiting, 10, false)), english)
         assertEquals(CountsBar.DIGIT_DP, two - one)
+    }
+
+    @Test
+    fun `larger text takes more room, so fewer words are shown`() {
+        val pills = counts(2, 1, 3)
+        assertTrue(CountsBar.plan(700, pills, english, fontScale = 1f).all { it.label })
+        assertFalse(CountsBar.plan(700, pills, english, fontScale = 2f).all { it.label })
+        val one = listOf(Pill(Kind.Waiting, 9, true))
+        assertTrue(CountsBar.width(one, english, 2f) > CountsBar.width(one, english))
     }
 }

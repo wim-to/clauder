@@ -64,7 +64,8 @@ push service.
   does. A project whose
   `has_unread` changed, or that has an unread thread, has its thread list read again even when its
   activity marks didn't move (`RemoteThreads.keepsThreads`), because reading a thread in the Claude
-  app clears its flag without moving them.
+  app clears its flag without moving them. The same goes for a project with a thread whose session
+  changed status, came or went (`RemoteThreads.sessionsMoved`).
   A new thread doesn't move them either: when the session list has a working or waiting session that
   no known thread has, every thread list is read once to find it (`RemoteThreads.newcomers`; the
   `unbound:` mark in `readAt` stops a plain Code session from causing that again). A row counts as changed for its
@@ -85,7 +86,10 @@ push service.
   turns failed or it is merged between two reads, an alert goes out on the "Pull requests" channel
   (`pull_requests`, no sound); it opens the thread, with the same buttons as the thread's own
   notification, or without a thread the pull request. A muted thread gets none, and checking off or
-  muting the thread takes it away.
+  muting the
+  thread takes it away, as do resolving it in the Claude app and checks that pass again. A landing pull
+  request is followed to its merge, also under an idle thread or a plain session. "Closed" in the
+  project's list is only believed once the lookup says it wasn't merged.
 - **Fields kept for later:** `TaskList` also has `run`, `wakeAt`, `helpers`, `tokens`,
   `cost`, `work`, `error`, `effort` and `mode`. claude.ai does not give them to the phone yet, so
   they stay empty. The notification, the app's list and the widget
@@ -141,7 +145,12 @@ push service.
   traffic with a Cloudflare bot check. Endpoints and shapes: `docs/spike-claude-ai-api.md`.
 - **Changes and notifications:** after each read, `ClauderApp.showRemoteChanges` compares the rows
   with the ones before (`RemoteThreads.changes`) and updates the notification of each session whose
-  shown state changed, and cancels the ones that are gone. The first read after signing in is silent.
+  shown state changed, and cancels the ones that are gone. The first read after
+  signing in shows what waits without a sound. A question or an error that is new
+  (`AlertLedger.newWait`) always shows its notification, also when the ledger keeps it silent. Android
+  takes all notifications away at a restart and an update; at the next start of the app they come
+  back without a sound (`ClauderApp.notificationStamp`), and so they do when notifications are
+  allowed again.
 - **Project chat replies** (`claudeai/ProjectChat`): each read also reads the project chat
   (`timeline`) of every project whose `last_timeline_seq` changed, and alerts on the quiet "Project chat"
   channel (`project_chat`) when Claude posted a top-level message after the person's latest
@@ -191,7 +200,7 @@ push service.
   claude.ai sign-in store) the status each thread last alerted with and since when it works. A
   thread alerts when it first waits (Needs you, Needs input or Failed, which sound; Ready for review alerts on
   its silent channel), and again only after it worked for 2 minutes in one go (a real new turn), when it waits more urgently
-  than when it last alerted (a question after a result), when it fails after a question or asks after an error, after it was resolved, or 6 hours after its last alert. Short
+  than when it last alerted (a question after a result), when it fails after a question or asks after an error, when its decision card asks another question, after it was resolved, or 6 hours after its last alert. Short
   wakes that go Working and back, idle flaps, a new reply in a waiting thread and a switch between
   waiting statuses update the notification silently. Every other post is silent too
   (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped
@@ -258,7 +267,9 @@ push service.
   the list shows the same above the rows it last read (or alone when there are none). Nothing is
   read until the person signs in again (a new sign-in clears the flag and starts from nothing) or
   signs out, except a Refresh they tap themselves: if claude.ai answers that, the flag goes and the
-  background reads start again. Notifications, the widget and the tile keep what was last read.
+  background reads start again. The widget, the tile and the
+  notifications of waiting threads keep what was last read; Live Updates of working threads go, and
+  one notification ("claude.ai signed you out", channel `sign_in`, no sound) says so.
 - **Sign out** (Settings) asks first, then stops a read that is still running and removes what was
   read with the sign-in: the stored sign-in, thread list and chat marks, the notifications, the widget
   and tile counts, the muted sessions, and the project shortcuts (`ClauderApp.signOutClaudeAi`). A
@@ -274,7 +285,8 @@ push service.
 - **Changes during a read:** what is resolved or marked read here while a read runs is applied
   again to that read's result, which may have been asked for before the change.
 - **Answers that can't be trusted:** no network, a server error, "too many requests" or an answer
-  that isn't JSON (`CallResult.unanswered`, `readable`) keeps what was read before. Clauder only
+  that isn't JSON or lacks its
+  list (`CallResult.unanswered`, `readable`, `hasList`) keeps what was read before. Clauder only
   moves to another organization when claude.ai refuses the stored one. Outputs that didn't
   answer are asked again after a minute. A damaged settings file on the phone starts empty instead
   of stopping the app.
@@ -283,7 +295,7 @@ push service.
   reads claude.ai now and shows a spinner while it runs; the widget's button is
   `widget/RefreshAction`.
 - **Quick Settings tile** (`tile/ClauderTileService`): shows the same summary line when Quick
-  Settings opens, and opens Clauder when tapped. Settings offers to add it on Android 13 and later.
+  Settings opens, and opens Clauder when tapped.
 - **Widgets (Glance):** `widget/TasksWidget` shows the sections Waiting on you, Working
   and Ready for review sections (`SessionsLayout`), under a bold serif header with the same summary
   line as the tile and a round refresh button. Idle, landing and resolved

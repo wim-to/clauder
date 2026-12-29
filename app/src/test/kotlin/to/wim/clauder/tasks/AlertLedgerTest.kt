@@ -145,7 +145,7 @@ class AlertLedgerTest {
         val marks = mapOf(
             "a" to AlertMark(ThreadStatus.ReadyForReview, 3_000L),
             "b" to AlertMark(null, 0L, workingSince = 2_000L),
-            "c" to AlertMark(ThreadStatus.NeedsYou, 0L),
+            "c" to AlertMark(ThreadStatus.NeedsYou, 0L, question = 42),
         )
         val back = AlertLedger.fromJson(AlertLedger.toJson(marks))
         assertEquals(marks, back)
@@ -154,5 +154,44 @@ class AlertLedgerTest {
         assertNull(AlertLedger.prune(mapOf("d" to AlertMark()), 0L)["d"])
         assertTrue(AlertLedger.fromJson("not json").isEmpty())
         assertFalse(AlertLedger.fromJson(null).isNotEmpty())
+    }
+
+    private fun asks(text: String) = row(ThreadStatus.NeedsYou, text).copy(decision = Decision(text, emptyList()))
+
+    @Test
+    fun `another decision card alerts again, however soon, and the same one never does`() {
+        val result = sounds(
+            asks("Which color?") to 0,
+            working to 20_000,
+            asks("Which color?") to 40_000,
+            working to 60_000,
+            asks("Which size?") to 80_000,
+            asks("Which size?") to 90_000,
+            asks("Merge now?") to 100_000,
+        )
+        assertEquals(listOf(true, false, false, false, true, false, true), result)
+    }
+
+    @Test
+    fun `a card read after the alert about it does not sound for it a second time`() {
+        val result = sounds(row(ThreadStatus.NeedsYou) to 0, asks("Which color?") to minute, asks("Which size?") to 2 * minute)
+        assertEquals(listOf(true, false, true), result)
+    }
+
+    @Test
+    fun `a thread that newly waits for the person always shows its notification`() {
+        val question = row(ThreadStatus.NeedsYou, "Which one?")
+        assertTrue(AlertLedger.newWait(working, question))
+        assertTrue(AlertLedger.newWait(null, question))
+        assertTrue(AlertLedger.newWait(question, question.copy(need = "And which size?")))
+        assertTrue(AlertLedger.newWait(question, row(ThreadStatus.Failed)))
+        // The same error once more, after another turn.
+        val failed = row(ThreadStatus.Failed)
+        assertTrue(AlertLedger.newWait(failed, failed.copy(updatedAt = "2026-12-03T10:05:00Z")))
+        // Nothing new: one swiped away stays away.
+        assertFalse(AlertLedger.newWait(question, question))
+        assertFalse(AlertLedger.newWait(failed, failed))
+        // A result to review waits for its next reply.
+        assertFalse(AlertLedger.newWait(working, review))
     }
 }

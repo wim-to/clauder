@@ -16,8 +16,8 @@
     <string name="tasks_setup_title">Sign in to claude.ai</string>
     <string name="tasks_setup_body">Clauder reads your Claude threads, their steps and what waits for you from claude.ai, on this phone only.</string>
     <string name="action_open_settings">Open settings</string>
-    <string name="tasks_empty_title">No sessions right now</string>
-    <string name="tasks_empty_body">Sessions that are working or waiting for you on claude.ai show up here.</string>
+    <string name="tasks_empty_title">No threads right now</string>
+    <string name="tasks_empty_body">Threads that are working or waiting for you on claude.ai show up here.</string>
     <string name="session_open">Open</string>
     <string name="settings_title">Settings</string>
     <string name="section_notifications">Notifications</string>
@@ -117,7 +117,7 @@
     <string name="sign_out_title">Sign out of claude.ai?</string>
     <string name="sign_out_body">Clauder forgets your sign-in and what it read from claude.ai.</string>
     <string name="claude_ai_testing">Testing, this takes about 20 seconds…</string>
-    <string name="claude_ai_unreadable">The sign-in can no longer be read on this phone. Sign out and connect again.</string>
+    <string name="claude_ai_unreadable">The sign-in can no longer be read on this phone. Sign out and sign in again.</string>
     <string name="claude_ai_report_help">Copy this report into the Claude thread that asked for it. It holds only field names, counts and status codes.</string>
     <string name="activity_blocked">Auto mode blocked a step: %1$s</string>
     <string name="activity_blocked_plain">Auto mode blocked a step</string>
@@ -146,7 +146,7 @@
     <string name="start_with_phone">Start with the phone</string>
     <string name="start_with_phone_summary">Notifications keep coming after a restart or an update, without opening Clauder</string>
     <string name="tasks_error_title">Couldn’t reach claude.ai</string>
-    <string name="tasks_error_body">Check your internet connection. If it keeps failing, sign in again in Settings.</string>
+    <string name="tasks_error_body">Check your internet connection. If it keeps failing, sign out in Settings and sign in again.</string>
     <string name="action_retry">Retry</string>
     <string name="resolved_done">Checked off</string>
     <string name="action_undo">Undo</string>
@@ -183,7 +183,6 @@
         <item quantity="one">%d checked off</item>
         <item quantity="other">%d checked off</item>
     </plurals>
-    <string name="project_open">Open %1$s in Claude</string>
     <string name="cancel">Cancel</string>
     <!-- Claude app style (3 Dec 2026) -->
     <string name="time_now">now</string>
@@ -207,7 +206,6 @@
     <string name="widget_preview_count_waiting" translatable="false">2</string>
     <string name="widget_preview_count_working" translatable="false">1</string>
     <string name="widget_preview_count_review" translatable="false">3</string>
-    <string name="issue_new_in">New issue in %1$s</string>
     <string name="new_issue_setting">New issue button on projects</string>
     <string name="new_issue_setting_summary">Opens an issue in the repository of the project’s latest pull request</string>
     <!-- The one list (28 Dec 2026) -->

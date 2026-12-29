@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -130,7 +131,8 @@ internal fun ThreadList(
     }
     val glow = if (glowing) rememberGlowPhase() else null
     val reduced = rememberReducedMotion()
-    val resizing = rememberResizing(ctx.unfolded)
+    val resizing = rememberResizing(ctx.unfolded.takeUnless { ctx.selection.active })
+    KeepAtTop(state, first = if (top != null) "top" else rows.firstOrNull()?.let(OpenList::key), enabled = ctx.unfolded == null && !ctx.selection.active)
     LazyColumn(
         state = state,
         modifier = Modifier.fillMaxSize(),
@@ -165,15 +167,29 @@ internal fun ThreadList(
     }
 }
 
-/** True for the moment a row takes to unfold or fold, after [unfolded] changed. */
+/** A list that shows its top keeps doing so when another row comes [first]: a thread that starts to wait
+ * would otherwise land just above the screen, as a lazy list holds on to the row it showed first. */
+@Composable
+private fun KeepAtTop(state: LazyListState, first: String?, enabled: Boolean) {
+    val last = remember { arrayOf(first) }
+    SideEffect {
+        if (last[0] == first) return@SideEffect
+        last[0] = first
+        if (enabled && state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
+    }
+}
+
+/** True for the moment a row takes to unfold or fold, after every change of [unfolded]. */
 @Composable
 private fun rememberResizing(unfolded: String?): Boolean {
-    var settled by remember { mutableStateOf(unfolded) }
+    val started = remember { booleanArrayOf(false) }
+    var resizing by remember(unfolded) { mutableStateOf(started[0]) }
     LaunchedEffect(unfolded) {
+        started[0] = true
         delay(UNFOLD_MILLIS)
-        settled = unfolded
+        resizing = false
     }
-    return settled != unfolded
+    return resizing
 }
 
 private const val UNFOLD_MILLIS = 700L
@@ -321,7 +337,8 @@ private fun ThreadRow(row: OpenList.Row.Thread, now: Long, ctx: RowContext, glow
                         modifier = besideArrow,
                     )
                     metaLine(row, now, list.key in ctx.muted)?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = quiet, modifier = besideArrow)
+                        val spoken = metaLine(row, now, list.key in ctx.muted, spoken = true).orEmpty()
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = quiet, modifier = besideArrow.semantics { contentDescription = spoken })
                     }
                     aboutLine(row, now)?.let {
                         Text(
@@ -445,11 +462,11 @@ private fun RowLabels(list: TaskList, ctx: RowContext, tinted: Boolean) {
 }
 
 /** "Needs you · 3m": the status where no header already says it, the time, and that the thread is
- * muted. */
+ * muted. [spoken] has the time in full, as a screen reader makes nothing of "3m". */
 @Composable
-private fun metaLine(row: OpenList.Row.Thread, now: Long, muted: Boolean): String? = listOfNotNull(
+private fun metaLine(row: OpenList.Row.Thread, now: Long, muted: Boolean, spoken: Boolean = false): String? = listOfNotNull(
     if (row.part == OpenList.Part.Open) stringResource(statusLabelRes(row.list)) else null,
-    shortTimeLabel(row.list, now),
+    if (spoken) spokenTimeLabel(row.list, now) else shortTimeLabel(row.list, now),
     if (muted) stringResource(R.string.session_muted) else null,
 ).joinToString(" · ").ifEmpty { null }
 
@@ -515,6 +532,15 @@ internal fun shortTimeLabel(millis: Long, nowMillis: Long): String = when (val t
         val locale = LocalConfiguration.current.locales[0]
         val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
         java.text.SimpleDateFormat(pattern, locale).format(java.util.Date(time.millis))
+    }
+}
+
+/** The same in full, in the phone's language: "3 minutes ago". */
+@Composable
+private fun spokenTimeLabel(list: TaskList, nowMillis: Long): String? = list.updatedMillis()?.let {
+    when (ShortTime.of(it, nowMillis)) {
+        ShortTime.Now, is ShortTime.Date -> shortTimeLabel(it, nowMillis)
+        else -> android.text.format.DateUtils.getRelativeTimeSpanString(it, nowMillis, android.text.format.DateUtils.MINUTE_IN_MILLIS, 0).toString()
     }
 }
 

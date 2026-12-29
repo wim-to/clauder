@@ -205,6 +205,10 @@ object PullRequests {
         }
     }
 
+    /** The links of pull requests whose CI failed at the last read and passes now: their alert is out of date. */
+    fun recovered(before: Map<String, PullRequest>, after: Map<String, PullRequest>): List<String> =
+        after.filter { (key, now) -> before[key]?.ci == CiState.Failed && now.ci == CiState.Passed }.map { it.value.url }
+
     /** The row of the thread that works on [alert]'s pull request, idle ones included. */
     fun threadFor(alert: Alert, rows: List<TaskList>): TaskList? = rows.firstOrNull { it.pr?.url == alert.pr.url }
 

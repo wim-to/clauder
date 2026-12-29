@@ -22,7 +22,7 @@ private val Context.backedUp: DataStore<Preferences> by preferencesDataStore(
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
 
-/** Never backed up: which sessions are muted. */
+/** Never backed up: which sessions are muted, and at which start notifications were last put back. */
 private val Context.deviceOnly: DataStore<Preferences> by preferencesDataStore(
     name = "device_state",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -47,6 +47,7 @@ class SettingsStore(context: Context) {
         val registeredFcmToken = stringPreferencesKey("registered_fcm_token")
         val sessions = stringPreferencesKey("sessions_cache")
         val muted = stringSetPreferencesKey("muted_sessions")
+        val notificationStamp = stringPreferencesKey("notification_stamp")
         val notes = stringPreferencesKey("notes")
         val notesSync = stringPreferencesKey("notes_sync")
     }
@@ -101,6 +102,16 @@ class SettingsStore(context: Context) {
     }[Keys.muted].orEmpty()
 
     suspend fun clearMuted() = deviceOnly.edit { it.remove(Keys.muted) }
+
+    /** True when [stamp] is another than at the last start: the phone restarted or the app was updated. */
+    suspend fun notificationsCleared(stamp: String): Boolean {
+        var changed = false
+        deviceOnly.edit {
+            changed = it[Keys.notificationStamp] != stamp
+            it[Keys.notificationStamp] = stamp
+        }
+        return changed
+    }
 
     /** Removes the notes that earlier versions kept, and which project got them last. */
     suspend fun forgetNotes() {

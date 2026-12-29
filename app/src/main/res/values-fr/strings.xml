@@ -8,13 +8,13 @@
     <string name="notification_next">Ensuite : %s</string>
     <string name="channel_prs">Pull requests</string>
     <string name="channel_prs_description">Quand la CI échoue sur une pull request de Claude, ou qu’elle est fusionnée</string>
-    <string name="chat_reply_label">Discussion du projet</string>
+    <string name="chat_reply_label">Chat du projet</string>
     <string name="run_running">%1$s en cours</string>
     <string name="tasks_setup_title">Connectez-vous à claude.ai</string>
     <string name="tasks_setup_body">Clauder lit vos fils Claude, leurs étapes et ce qui vous attend sur claude.ai, uniquement sur ce téléphone.</string>
     <string name="action_open_settings">Ouvrir les paramètres</string>
-    <string name="tasks_empty_title">Aucune session en ce moment</string>
-    <string name="tasks_empty_body">Les sessions en cours ou qui vous attendent sur claude.ai apparaissent ici.</string>
+    <string name="tasks_empty_title">Aucun fil en ce moment</string>
+    <string name="tasks_empty_body">Les fils en cours ou qui vous attendent sur claude.ai apparaissent ici.</string>
     <string name="session_open">Ouvrir</string>
     <string name="settings_title">Paramètres</string>
     <string name="section_notifications">Notifications</string>
@@ -116,7 +116,7 @@
     <string name="sign_out_title">Se déconnecter de claude.ai ?</string>
     <string name="sign_out_body">Clauder oublie votre connexion et ce qu’il a lu sur claude.ai.</string>
     <string name="claude_ai_testing">Test en cours, environ 20 secondes…</string>
-    <string name="claude_ai_unreadable">La connexion n’est plus lisible sur ce téléphone. Déconnectez-vous et connectez-vous à nouveau.</string>
+    <string name="claude_ai_unreadable">La connexion n’est plus lisible sur ce téléphone. Déconnectez-vous, puis reconnectez-vous.</string>
     <string name="claude_ai_report_help">Copiez ce rapport dans le fil Claude qui l’a demandé. Il ne contient que des noms de champs, des nombres et des codes d’état.</string>
     <string name="activity_blocked">Le mode auto a bloqué une étape : %1$s</string>
     <string name="activity_blocked_plain">Le mode auto a bloqué une étape</string>
@@ -146,7 +146,7 @@
     <string name="start_with_phone">Démarrer avec le téléphone</string>
     <string name="start_with_phone_summary">Les notifications continuent après un redémarrage ou une mise à jour, sans ouvrir Clauder</string>
     <string name="tasks_error_title">Impossible de joindre claude.ai</string>
-    <string name="tasks_error_body">Vérifiez votre connexion Internet. Si cela continue, reconnectez-vous dans les paramètres.</string>
+    <string name="tasks_error_body">Vérifiez votre connexion Internet. Si cela continue, déconnectez-vous dans les paramètres, puis reconnectez-vous.</string>
     <string name="action_retry">Réessayer</string>
     <string name="resolved_done">Coché</string>
     <string name="action_undo">Annuler</string>
@@ -185,7 +185,6 @@
         <item quantity="many">%d cochés</item>
         <item quantity="other">%d cochés</item>
     </plurals>
-    <string name="project_open">Ouvrir %1$s dans Claude</string>
     <string name="cancel">Annuler</string>
     <!-- Claude app style (3 Dec 2026) -->
     <string name="time_now">à l’instant</string>
@@ -205,7 +204,6 @@
     <string name="channel_project_chat">Chat du projet</string>
     <string name="channel_project_chat_description">Claude a répondu dans un chat de projet</string>
     <string name="action_notification_channels">Canaux de notification</string>
-    <string name="issue_new_in">Nouvelle issue dans %1$s</string>
     <string name="new_issue_setting">Bouton Nouvelle issue sur les projets</string>
     <string name="new_issue_setting_summary">Ouvre une issue dans le dépôt de la dernière pull request du projet</string>
     <!-- The one list (28 Dec 2026) -->

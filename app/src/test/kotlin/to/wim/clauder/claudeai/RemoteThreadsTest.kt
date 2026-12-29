@@ -610,4 +610,32 @@ class RemoteThreadsTest {
         const val OLD = "11111111-2222-4333-8444-555555555555"
         const val GOOD = "0b2c6a1e-3f4d-4e5a-9b8c-7d6e5f4a3b2c"
     }
+
+    @Test
+    fun `one session that failed doesn't fail a thread where another works or asks`() {
+        fun status(vararg buckets: String) = RemoteThreads.threadStatus(thread("idle", "session_9").copy(buckets = buckets.toList()))
+        assertEquals(ThreadStatus.Failed, status("failed"))
+        assertEquals(ThreadStatus.Working, status("failed", "working"))
+        assertEquals(ThreadStatus.NeedsYou, status("failed", "blocked"))
+        assertEquals(ThreadStatus.Failed, RemoteThreads.threadStatus(thread("failed", "session_9").copy(buckets = listOf("working"))))
+    }
+
+    @Test
+    fun `a thread put back has its project's threads read again`() {
+        val failed = thread("resolved", "session_9").copy(buckets = listOf("failed"))
+        val mark = RemoteThreads.THREADS_READ_MARK + project.id
+        val after = RemoteThreads.reopened(RemoteSnapshot(listOf(failed), now, GOOD, listOf(project), readAt = mapOf(mark to now, "x" to now)), failed.id)
+        assertEquals(ThreadStatus.Idle, RemoteThreads.threadStatus(after.threads.single()))
+        assertEquals(setOf("x"), after.readAt.keys)
+    }
+
+    @Test
+    fun `a thread's sessions tell when its status may have changed`() {
+        val threads = listOf(thread("idle", "cse_9"))
+        val before = listOf(session("session_9", "working"), session("session_1", "working"))
+        assertFalse(RemoteThreads.sessionsMoved(threads, before, before))
+        assertTrue(RemoteThreads.sessionsMoved(threads, before, listOf(session("session_9", "blocked"), before[1])))
+        assertTrue(RemoteThreads.sessionsMoved(threads, before, listOf(before[1])))
+        assertFalse(RemoteThreads.sessionsMoved(threads, before, listOf(before[0], session("session_1", "blocked"))))
+    }
 }

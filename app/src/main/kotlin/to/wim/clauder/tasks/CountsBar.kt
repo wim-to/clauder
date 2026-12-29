@@ -1,5 +1,7 @@
 package to.wim.clauder.tasks
 
+import kotlin.math.ceil
+
 /**
  * What the slim status widget shows at a given width: which counts, most urgent first, and which
  * of them have room for their words. A home screen widget can't measure its text, so the widths
@@ -34,16 +36,16 @@ object CountsBar {
      * wide. Words go to the most urgent pill first and stop at the first pill they don't fit, so a
      * pill never has words while a more urgent one has none.
      */
-    fun plan(widthDp: Int, counts: Map<Kind, Int>, labelLengths: Map<Kind, Int> = emptyMap()): List<Pill> {
+    fun plan(widthDp: Int, counts: Map<Kind, Int>, labelLengths: Map<Kind, Int> = emptyMap(), fontScale: Float = 1f): List<Pill> {
         val all = Kind.entries.mapNotNull { kind -> counts[kind]?.takeIf { it > 0 }?.let { Pill(kind, it, label = false) } }
         if (all.isEmpty()) return all
         val room = widthDp - CHROME_DP
         var shown = all
-        while (shown.size > 1 && width(shown, labelLengths) > room) shown = shown.dropLast(1)
+        while (shown.size > 1 && width(shown, labelLengths, fontScale) > room) shown = shown.dropLast(1)
         for (i in shown.indices) {
             if ((labelLengths[shown[i].kind] ?: 0) <= 0) break
             val labelled = shown.toMutableList().also { it[i] = it[i].copy(label = true) }
-            if (width(labelled, labelLengths) > room) break
+            if (width(labelled, labelLengths, fontScale) > room) break
             shown = labelled
         }
         return shown
@@ -58,10 +60,10 @@ object CountsBar {
         return pills.indices.map { !words || it == 0 }
     }
 
-    /** The estimated width of [pills] next to each other. */
-    fun width(pills: List<Pill>, labelLengths: Map<Kind, Int>): Int =
+    /** The estimated width of [pills] next to each other, with text at the phone's [fontScale]. */
+    fun width(pills: List<Pill>, labelLengths: Map<Kind, Int>, fontScale: Float = 1f): Int =
         pills.sumOf { pill ->
-            val words = if (pill.label) LABEL_SPACE_DP + LETTER_DP * (labelLengths[pill.kind] ?: 0) else 0
-            PILL_DP + DIGIT_DP * pill.count.toString().length + words
+            val words = if (pill.label) LABEL_SPACE_DP + ceil(LETTER_DP * fontScale * (labelLengths[pill.kind] ?: 0)).toInt() else 0
+            PILL_DP + ceil(DIGIT_DP * fontScale * pill.count.toString().length).toInt() + words
         } + GAP_DP * (pills.size - 1).coerceAtLeast(0)
 }

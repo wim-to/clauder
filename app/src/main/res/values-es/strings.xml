@@ -13,8 +13,8 @@
     <string name="tasks_setup_title">Inicia sesión en claude.ai</string>
     <string name="tasks_setup_body">Clauder lee de claude.ai tus hilos de Claude, sus pasos y lo que te espera, solo en este teléfono.</string>
     <string name="action_open_settings">Abrir ajustes</string>
-    <string name="tasks_empty_title">No hay sesiones ahora</string>
-    <string name="tasks_empty_body">Aquí aparecen las sesiones que están trabajando o te esperan en claude.ai.</string>
+    <string name="tasks_empty_title">No hay hilos ahora</string>
+    <string name="tasks_empty_body">Aquí aparecen los hilos que están trabajando o te esperan en claude.ai.</string>
     <string name="session_open">Abrir</string>
     <string name="settings_title">Ajustes</string>
     <string name="section_notifications">Notificaciones</string>
@@ -116,7 +116,7 @@
     <string name="sign_out_title">¿Cerrar sesión en claude.ai?</string>
     <string name="sign_out_body">Clauder olvida tu inicio de sesión y lo que leyó en claude.ai.</string>
     <string name="claude_ai_testing">Probando, tarda unos 20 segundos…</string>
-    <string name="claude_ai_unreadable">La sesión ya no se puede leer en este teléfono. Cierra sesión y vuelve a conectarte.</string>
+    <string name="claude_ai_unreadable">La sesión ya no se puede leer en este teléfono. Cierra sesión y vuelve a iniciarla.</string>
     <string name="claude_ai_report_help">Copia este informe en el hilo de Claude que lo pidió. Solo contiene nombres de campos, recuentos y códigos de estado.</string>
     <string name="activity_blocked">El modo automático bloqueó un paso: %1$s</string>
     <string name="activity_blocked_plain">El modo automático bloqueó un paso</string>
@@ -146,7 +146,7 @@
     <string name="start_with_phone">Iniciar con el teléfono</string>
     <string name="start_with_phone_summary">Las notificaciones siguen llegando tras un reinicio o una actualización, sin abrir Clauder</string>
     <string name="tasks_error_title">No se puede conectar con claude.ai</string>
-    <string name="tasks_error_body">Comprueba tu conexión a internet. Si sigue fallando, vuelve a iniciar sesión en Ajustes.</string>
+    <string name="tasks_error_body">Comprueba tu conexión a internet. Si sigue fallando, cierra sesión en Ajustes y vuelve a iniciarla.</string>
     <string name="action_retry">Reintentar</string>
     <string name="resolved_done">Marcado</string>
     <string name="action_undo">Deshacer</string>
@@ -185,7 +185,6 @@
         <item quantity="many">%d marcados</item>
         <item quantity="other">%d marcados</item>
     </plurals>
-    <string name="project_open">Abrir %1$s en Claude</string>
     <string name="cancel">Cancelar</string>
     <!-- Claude app style (3 Dec 2026) -->
     <string name="time_now">ahora</string>
@@ -205,7 +204,6 @@
     <string name="channel_project_chat">Chat del proyecto</string>
     <string name="channel_project_chat_description">Claude respondió en un chat del proyecto</string>
     <string name="action_notification_channels">Canales de notificación</string>
-    <string name="issue_new_in">Nueva issue en %1$s</string>
     <string name="new_issue_setting">Botón Nueva issue en proyectos</string>
     <string name="new_issue_setting_summary">Abre una issue en el repositorio de la última pull request del proyecto</string>
     <!-- The one list (28 Dec 2026) -->

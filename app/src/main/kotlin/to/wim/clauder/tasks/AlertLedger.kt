@@ -17,6 +17,7 @@ import org.json.JSONObject
  * - it now waits more urgently than when it last alerted (see [NotificationPlan.urgency]): a
  *   question after a result to review;
  * - it stopped on an error after a question, or asks something after an error;
+ * - its decision card asks another question than the one it last alerted for;
  * - or its last alert is older than [RENOTIFY_MS].
  */
 data class AlertMark(
@@ -26,6 +27,8 @@ data class AlertMark(
     val atMillis: Long = 0,
     /** When the thread started working, while it works; null otherwise. */
     val workingSince: Long? = null,
+    /** Which question it last made a sound for (a hash, not its text); null when it asked none. */
+    val question: Int? = null,
 )
 
 object AlertLedger {
@@ -52,15 +55,18 @@ object AlertLedger {
             SessionState.Idle -> false to m.copy(workingSince = null)
             SessionState.Waiting -> {
                 val status = next.apiStatus
-                val stillWaiting = previous?.state == SessionState.Waiting && previous.apiStatus == status
+                val question = next.decision?.question?.hashCode()
+                val asksAnother = NotificationPlan.urgent(status) && question != null && m.question != null && question != m.question
+                val stillWaiting = previous?.state == SessionState.Waiting && previous.apiStatus == status && !asksAnother
                 val worked = m.workingSince?.let { nowMillis - it >= WORK_MS } == true
                 val alert = !stillWaiting && (
                     m.status == null ||
                         worked ||
+                        asksAnother ||
                         (NotificationPlan.urgent(status) && status != m.status) ||
                         nowMillis - m.atMillis >= RENOTIFY_MS
                     )
-                alert to if (alert) AlertMark(status, nowMillis) else m.copy(workingSince = null)
+                alert to if (alert) AlertMark(status, nowMillis, question = question) else m.copy(workingSince = null, question = m.question ?: question)
             }
         }
     }
@@ -87,6 +93,18 @@ object AlertLedger {
             !next.key.startsWith(TaskList.CLAUDE_AI_KEY_PREFIX + PLAIN_SESSION_PART) &&
             next.updatedAt != previous.updatedAt
 
+    /**
+     * True when [next] newly waits for the person to act: it just began to, or it now asks or failed
+     * on something else than [previous] did. Its notification then shows, also when [decide] says it
+     * makes no sound: a question must never go without one.
+     */
+    fun newWait(previous: TaskList?, next: TaskList): Boolean {
+        val status = next.apiStatus
+        if (!NotificationPlan.urgent(status)) return false
+        return previous?.apiStatus != status || previous.need != next.need ||
+            (status == ThreadStatus.Failed && previous.updatedAt != next.updatedAt)
+    }
+
     /** The part of a row key that marks a plain Code session rather than a project thread. */
     private const val PLAIN_SESSION_PART = "session:"
 
@@ -101,7 +119,8 @@ object AlertLedger {
                 JSONObject()
                     .put("status", m.status?.name ?: JSONObject.NULL)
                     .put("at", m.atMillis)
-                    .put("workingSince", m.workingSince ?: JSONObject.NULL),
+                    .put("workingSince", m.workingSince ?: JSONObject.NULL)
+                    .put("question", m.question ?: JSONObject.NULL),
             )
         }
     }.toString()
@@ -116,6 +135,7 @@ object AlertLedger {
                     status = ThreadStatus.entries.firstOrNull { it.name == m.optString("status") },
                     atMillis = m.optLong("at"),
                     workingSince = if (m.isNull("workingSince")) null else m.optLong("workingSince"),
+                    question = if (m.isNull("question")) null else m.optInt("question"),
                 )
             }.toMap()
         } catch (e: JSONException) {
