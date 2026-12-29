@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
@@ -74,11 +73,11 @@ import to.wim.clauder.links.ClaudeApp
 import to.wim.clauder.tasks.GitHubIssues
 import to.wim.clauder.tasks.OpenList
 import to.wim.clauder.tasks.ReadState
-import to.wim.clauder.tasks.RowAction
 import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.IconTooltip
+import to.wim.clauder.ui.theme.LoadingShape
 import to.wim.clauder.ui.theme.RefreshBox
 import to.wim.clauder.ui.theme.RoundIconButton
 import to.wim.clauder.ui.theme.SheetScaffold
@@ -428,7 +427,7 @@ internal fun ReadFailedState(onRetry: () -> Unit) {
     )
 }
 
-/** Reads claude.ai now. While a read runs, a small spinner takes the icon's place. */
+/** Reads claude.ai now. While a read runs, a morphing shape fills the button. */
 @Composable
 internal fun RefreshButton(refreshing: Boolean, onRefresh: () -> Unit) {
     IconTooltip(stringResource(R.string.action_refresh), Modifier.padding(horizontal = 4.dp)) {
@@ -444,7 +443,7 @@ internal fun RefreshButton(refreshing: Boolean, onRefresh: () -> Unit) {
         ) {
             if (refreshing) {
                 val loading = stringResource(R.string.loading)
-                CircularProgressIndicator(Modifier.size(20.dp).semantics { contentDescription = loading }, strokeWidth = 2.dp)
+                LoadingShape(Modifier.size(40.dp).semantics { contentDescription = loading })
             } else {
                 Icon(painterResource(R.drawable.ic_refresh), contentDescription = stringResource(R.string.action_refresh))
             }

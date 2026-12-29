@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,6 +36,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import to.wim.clauder.R
@@ -43,7 +46,6 @@ import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.Selection
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.ui.theme.IconTooltip
-import kotlin.coroutines.cancellation.CancellationException
 
 @StringRes
 internal fun rowActionLabel(action: RowAction): Int = when (action) {
@@ -144,7 +146,12 @@ internal fun SelectionTopBar(
         },
         title = {
             val count = selection.selected.size
-            Text(pluralStringResource(R.plurals.selection_count, count, count))
+            // Large text shrinks to one line instead of breaking in the middle of the word.
+            Text(
+                pluralStringResource(R.plurals.selection_count, count, count),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize),
+            )
         },
         actions = {
             IconTooltip(stringResource(R.string.action_select_all)) {

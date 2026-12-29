@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -98,21 +95,10 @@ private fun DecisionOptions(decision: Decision) {
 @Composable
 private fun Steps(list: TaskList) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        GroupLabel(stringResource(R.string.thread_steps), countsLabel(list))
+        countsLabel(list)?.let { Text(it, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() }) }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             list.items.forEach { TaskRow(it) }
         }
         if (list.hasSteps && list.tasks.isNotEmpty()) TaskDetails(list.tasks)
-    }
-}
-
-@Composable
-private fun GroupLabel(text: String, count: String?) {
-    Row(Modifier.semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleSmall)
-        count?.let {
-            Spacer(Modifier.width(8.dp))
-            Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }

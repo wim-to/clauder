@@ -166,13 +166,14 @@ fun TileRow(
 ) {
     val alpha = if (enabled) 1f else DisabledAlpha
     ListItem(
-        headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.alpha(alpha)) },
         supportingContent = summary?.let { { Text(it, modifier = Modifier.alpha(alpha)) } },
         leadingContent = leading,
         trailingContent = trailing,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier,
-    )
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.alpha(alpha))
+    }
 }
 
 private const val DisabledAlpha = 0.38f

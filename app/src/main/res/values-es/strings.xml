@@ -151,7 +151,6 @@
     <string name="resolved_done">Marcado</string>
     <string name="action_undo">Deshacer</string>
     <string name="action_answer">Responder</string>
-    <string name="thread_steps">Pasos</string>
     <string name="step_of">Paso %1$d de %2$d</string>
     <string name="widget_counts_title">Estado de Clauder</string>
     <string name="widget_counts_description">Lo que te espera y lo que está en marcha</string>

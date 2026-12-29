@@ -1,12 +1,6 @@
 package to.wim.clauder.ui.theme
 
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -274,18 +268,16 @@ fun SwitchSetting(
                         onValueChange = onCheckedChange,
                     ),
             )
-            if (warning != null) {
-                Text(
-                    text = warning,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .then(if (onWarningClick != null) Modifier.clickable(role = Role.Button, onClick = onWarningClick) else Modifier)
-                            .padding(start = if (icon != null) 56.dp else 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
-                )
-            }
+            Text(
+                text = warning,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (onWarningClick != null) Modifier.clickable(role = Role.Button, onClick = onWarningClick) else Modifier)
+                        .padding(start = if (icon != null) 56.dp else 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+            )
         }
     }
 }
@@ -399,7 +391,6 @@ fun ExpandableSetting(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var expanded by rememberSaveable(key) { mutableStateOf(initiallyExpanded) }
-    val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")
     val stateText = stringResource(if (expanded) R.string.section_expanded else R.string.section_collapsed)
     Tile {
         Column {
@@ -410,7 +401,7 @@ fun ExpandableSetting(
                     Icon(
                         painter = painterResource(R.drawable.ic_expand_more),
                         contentDescription = null,
-                        modifier = Modifier.rotate(chevronRotation),
+                        modifier = Modifier.rotate(arrowRotation(expanded)),
                     )
                 },
                 modifier =
@@ -418,11 +409,7 @@ fun ExpandableSetting(
                         .clickable(role = Role.Button, onClick = { expanded = !expanded })
                         .semantics { stateDescription = stateText },
             )
-            AnimatedVisibility(
-                visible = expanded,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
+            Unfolding(expanded) {
                 Column(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),

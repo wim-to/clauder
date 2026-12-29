@@ -2,6 +2,21 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Material 3 Expressive check: a bigger refresh animation, and unfolding moves
+
+Wim asked whether the app uses Material 3 Expressive's elements well, with the refresh animation as an
+example of one that was too small in some apps. Every screen was drawn in light, dark, Dutch with large text
+and on a tablet.
+- **Refresh is the morphing shape,** 40dp in the refresh button instead of a thin 20dp circle. It is
+  the same shape as when you pull the list down.
+- **Details unfold and arrows turn** with the theme's springs; they used to jump. Rows below follow the edge
+  of what unfolds.
+- **Large text:** "1 geselecteerd" shrinks to one line instead of breaking in the word, a label of two lines
+  keeps its room above the row's edge, and the markers of steps sit beside their first line.
+- **"Steps 2/5 steps" is "2/5 steps".**
+- Not used: the wavy progress ring. At 28dp its waves blur, and the segmented ring already is this app's own sign.
+- No shadows were added: the app sets things apart by tone, as Material 3 does by default.
+
 ## 2026-12-29: The groups follow the Claude app again; no "Check off all"; "Open"
 
 Wim asked whether the categories and notifications still mean what Claude means by them. Checked against
