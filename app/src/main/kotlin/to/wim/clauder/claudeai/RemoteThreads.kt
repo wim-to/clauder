@@ -155,8 +155,8 @@ object RemoteThreads {
             .sortedBy { it.state != SessionState.Waiting && it.state != SessionState.Running }
     }
 
-    /** Whether claude.ai's list of projects holds any. */
-    fun hasProjects(body: String): Boolean = try {
+    /** Whether claude.ai's list of projects or sessions holds any. */
+    fun hasItems(body: String): Boolean = try {
         (JSONObject(body).optJSONArray("data")?.length() ?: 0) > 0
     } catch (e: JSONException) {
         false
@@ -311,7 +311,11 @@ object RemoteThreads {
                     updatedAt = s.lastEventAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
                     tasks = s.todos,
                     steps = s.steps,
-                    asked = s.acted.takeIf { status == ThreadStatus.NeedsInput || status == ThreadStatus.Failed },
+                    asked = when (status) {
+                        ThreadStatus.NeedsInput -> s.pending ?: s.acted
+                        ThreadStatus.Failed -> s.acted
+                        else -> null
+                    }.takeIf { s.eventsRead },
                 ).withDetails(s, null, fetchedAtMillis, pullRequests)
             }
         // claude.ai listing a thread twice must not give two rows with one key: lists crash on that.
@@ -319,15 +323,19 @@ object RemoteThreads {
     }
 
     /**
-     * [TaskList.asked] of a project thread. An open decision card is told by its question. Else it is what the session
-     * that is blocked (a permission) or failed did last, or the last message Claude posted: not just any act, as a
-     * waiting thread also wakes up for other things.
+     * [TaskList.asked] of a project thread: its latest decision card while one is open, else the permission a session
+     * waits for, else the last message Claude posted. Not just any act, as a waiting thread also wakes up for other
+     * things. Null while the events that tell it weren't read yet.
      */
     private fun askedBy(status: ThreadStatus?, thread: RemoteThread, bound: List<RemoteSession>): Long? {
-        if (status != ThreadStatus.NeedsYou && status != ThreadStatus.Failed) return null
-        if (status == ThreadStatus.NeedsYou && (thread.openDecisions ?: 0) > 0) return thread.decisionQuestion?.hashCode()?.toLong()
-        val stopped = bound.filter { it.apiStatus == if (status == ThreadStatus.Failed) ThreadStatus.Failed else ThreadStatus.NeedsInput }
-        return stopped.mapNotNull { it.acted }.maxOrNull() ?: bound.mapNotNull { it.spoke }.maxOrNull()
+        if (bound.any { !it.eventsRead }) return null
+        fun latest(of: (RemoteSession) -> Long?) = bound.mapNotNull(of).maxOrNull()
+        return when {
+            status == ThreadStatus.Failed -> latest { s -> s.acted.takeIf { s.apiStatus == ThreadStatus.Failed } }
+            status != ThreadStatus.NeedsYou -> null
+            (thread.openDecisions ?: 0) > 0 -> latest { it.carded }
+            else -> latest { s -> s.pending.takeIf { s.apiStatus == ThreadStatus.NeedsInput } } ?: latest { it.spoke }
+        }
     }
 
     /** The status a project thread's row shows: the thread's own ([RemoteThread.apiStatus]). */

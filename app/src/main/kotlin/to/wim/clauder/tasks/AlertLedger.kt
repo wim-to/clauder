@@ -18,8 +18,8 @@ import org.json.JSONObject
  *   question after a result to review;
  * - it stopped on an error after a question, or asks something after an error;
  * - its decision card asks another question than the one it last alerted for;
- * - it asks again ([TaskList.asked]), at least [WORK_MS] after its last alert (Claude went on in between, even if no
- *   read saw that);
+ * - it asks again ([TaskList.asked]), at least [ASK_AGAIN_MS] after its last alert (Claude went on in between,
+ *   even if no read saw that);
  * - or its last alert is older than [RENOTIFY_MS].
  */
 data class AlertMark(
@@ -40,6 +40,9 @@ data class AlertMark(
 object AlertLedger {
     /** How long a thread must work in one go before its next wait alerts again. */
     const val WORK_MS = 2 * 60_000L
+
+    /** Another question this soon after the last sound only shows: the person is still at it. */
+    const val ASK_AGAIN_MS = 30_000L
 
     /** After this long, a thread that waits again alerts again whatever happened in between. */
     const val RENOTIFY_MS = 6 * 60 * 60_000L
@@ -64,7 +67,7 @@ object AlertLedger {
                 val question = next.decision?.question?.hashCode()
                 val asksAnother = NotificationPlan.urgent(status) && question != null && m.question != null && question != m.question
                 val asked = next.asked.takeIf { NotificationPlan.urgent(status) }
-                val asksAgain = asked != null && m.asked != null && asked != m.asked && nowMillis - m.atMillis >= WORK_MS
+                val asksAgain = asked != null && m.asked != null && asked != m.asked && nowMillis - m.atMillis >= ASK_AGAIN_MS
                 val stillWaiting = previous?.state == SessionState.Waiting && previous.apiStatus == status && !asksAnother && !asksAgain
                 val worked = m.workingSince?.let { nowMillis - it >= WORK_MS } == true
                 val alert = !stillWaiting && (

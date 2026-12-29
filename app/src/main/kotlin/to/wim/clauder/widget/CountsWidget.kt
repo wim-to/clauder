@@ -94,10 +94,11 @@ class CountsWidget : GlanceAppWidget() {
                     waiting + working + review == 0 -> Message(context.getString(R.string.widget_nothing), openSessions)
                     else -> {
                         // Every count that fits, most urgent first, with its words where there is room.
+                        val counts = mapOf(CountsBar.Kind.Waiting to waiting, CountsBar.Kind.Working to working, CountsBar.Kind.Review to review)
                         val pills = CountsBar.plan(
                             LocalSize.current.width.value.toInt(),
-                            mapOf(CountsBar.Kind.Waiting to waiting, CountsBar.Kind.Working to working, CountsBar.Kind.Review to review),
-                            CountsBar.Kind.entries.associateWith { context.getString(look(it).label).length },
+                            counts,
+                            CountsBar.Kind.entries.associateWith { look(it).label(context, counts.getValue(it)).length },
                             context.resources.configuration.fontScale,
                         )
                         val stretched = CountsBar.stretched(pills)
@@ -111,12 +112,16 @@ class CountsWidget : GlanceAppWidget() {
         }
     }
 
-    private class Look(val plural: Int, val label: Int, val ring: StatusRing.Kind, val urgent: Boolean)
+    private class Look(val plural: Int, val label: (Context, Int) -> String, val ring: StatusRing.Kind, val urgent: Boolean)
+
+    /** The words of "2 waiting on you", without the number that is already there: they differ between one and more. */
+    private fun waitingWords(context: Context, count: Int): String =
+        context.resources.getQuantityString(R.plurals.chip_waiting, count, count).removePrefix("$count").trim().replaceFirstChar { it.uppercase() }
 
     private fun look(kind: CountsBar.Kind) = when (kind) {
-        CountsBar.Kind.Waiting -> Look(R.plurals.chip_waiting, R.string.section_waiting_on_you, StatusRing.Kind.YourTurn, urgent = true)
-        CountsBar.Kind.Working -> Look(R.plurals.chip_working, R.string.status_working, StatusRing.Kind.Working, urgent = false)
-        CountsBar.Kind.Review -> Look(R.plurals.chip_review, R.string.status_ready_for_review, StatusRing.Kind.Done, urgent = false)
+        CountsBar.Kind.Waiting -> Look(R.plurals.chip_waiting, ::waitingWords, StatusRing.Kind.YourTurn, urgent = true)
+        CountsBar.Kind.Working -> Look(R.plurals.chip_working, { c, _ -> c.getString(R.string.status_working) }, StatusRing.Kind.Working, urgent = false)
+        CountsBar.Kind.Review -> Look(R.plurals.chip_review, { c, _ -> c.getString(R.string.status_ready_for_review) }, StatusRing.Kind.Done, urgent = false)
     }
 
     /** One count as a tile: its status ring, the count in the serif face, and its words when there is room. */
@@ -146,7 +151,7 @@ class CountsWidget : GlanceAppWidget() {
             if (pill.label) {
                 Spacer(GlanceModifier.width(6.dp))
                 Text(
-                    context.getString(look.label),
+                    look.label(context, pill.count),
                     style = TextStyle(color = content, fontSize = 13.sp, fontWeight = FontWeight.Medium),
                     maxLines = 1,
                 )

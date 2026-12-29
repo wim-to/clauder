@@ -144,7 +144,7 @@ object ClaudeAiSync {
      */
     suspend fun resolve(calls: ClaudeAiCalls, organization: String?, key: String, generation: Int = this.generation): RemoteSnapshot? {
         val current = snapshotFlow.value ?: return null
-        calls.organization = organization ?: current.organization
+        calls.organization = current.organization
         val sessionId = RemoteThreads.sessionIdOf(key)
         val thread = RemoteThreads.threadFor(current, key)
         // Known to belong to no project: only then is there nothing but the session itself to archive.
@@ -183,7 +183,7 @@ object ClaudeAiSync {
      */
     suspend fun reopen(calls: ClaudeAiCalls, organization: String?, key: String, generation: Int = this.generation): RemoteSnapshot? {
         val current = snapshotFlow.value ?: return null
-        calls.organization = organization ?: current.organization
+        calls.organization = current.organization
         val thread = RemoteThreads.threadFor(current, key) ?: return null
         if (!calls.patch(ClaudeAi.Paths.thread(thread.project.id, thread.id), RemoteThreads.REOPEN_BODY).ok) return null
         return change(generation) { RemoteThreads.reopened(it, thread.id) }
@@ -196,7 +196,7 @@ object ClaudeAiSync {
      */
     suspend fun markRead(calls: ClaudeAiCalls, organization: String?, key: String, generation: Int = this.generation): RemoteSnapshot? {
         val current = snapshotFlow.value ?: return null
-        calls.organization = organization ?: current.organization
+        calls.organization = current.organization
         val sessionId = RemoteThreads.sessionIdOf(key)
         val thread = RemoteThreads.threadFor(current, key)
         if (thread != null) {
@@ -274,7 +274,14 @@ object ClaudeAiSync {
         for (session in RemoteThreads.unlooked(sessions, threads, projects, threadReads).take(MAX_LOOKUPS)) {
             val answer = calls.get(ClaudeAi.Paths.session(session.id))
             // claude.ai is busy or out of reach: the rest waits for a later read. A refusal isn't asked again.
-            if (answer.unanswered || SignInCheck.refused(answer)) break
+            if (answer.unanswered || answer.code == 401) {
+                // One that wasn't shown before may be a thread of a project that didn't answer either.
+                if (unread.isNotEmpty()) {
+                    val before = same?.sessions.orEmpty().map { it.id }.toSet()
+                    hidden += RemoteThreads.unlooked(sessions, threads, projects, threadReads).map { it.id }.filter { it !in before && it !in hidden }
+                }
+                break
+            }
             val project = RemoteThreads.projectOf(answer.body)
             if (project in unread) {
                 hidden += session.id
@@ -333,13 +340,22 @@ object ClaudeAiSync {
      * 403, the sign-in itself is no longer accepted: [onSignInRefused].
      */
     private suspend fun projectList(calls: ClaudeAiCalls, saved: String?, onSignInRefused: suspend () -> Unit): Pair<String, String>? {
+        fun empty(answer: CallResult) = answer.hasList && !RemoteThreads.hasItems(answer.body)
         suspend fun ask(org: String): CallResult {
             calls.organization = org
             return calls.get(ClaudeAi.Paths.channels())
         }
         if (saved != null) {
             val answer = ask(saved)
-            if (answer.hasList) return saved to answer.body
+            if (answer.hasList) {
+                // An empty one is kept, unless another of the account's organizations has projects.
+                if (RemoteThreads.hasItems(answer.body) || !empty(calls.get(ClaudeAi.Paths.sessions()))) return saved to answer.body
+                val orgs = calls.get(ClaudeAi.Paths.ORGANIZATIONS)
+                val other = ClaudeAi.organizations(orgs.body.takeIf { orgs.ok }.orEmpty()).filter { it != saved }
+                    .firstNotNullOfOrNull { org -> ask(org).takeIf { it.hasList && RemoteThreads.hasItems(it.body) }?.let { org to it.body } }
+                if (other == null) calls.organization = saved
+                return other ?: (saved to answer.body)
+            }
             if (answer.ok || answer.unanswered) return null
         }
         val orgs = calls.get(ClaudeAi.Paths.ORGANIZATIONS)
@@ -354,7 +370,7 @@ object ClaudeAiSync {
             // It may be the one with the projects: a failed read, not a reason to pick an empty one.
             if (answer.unanswered) return null
             if (!answer.hasList) continue
-            if (RemoteThreads.hasProjects(answer.body)) return org to answer.body
+            if (RemoteThreads.hasItems(answer.body)) return org to answer.body
             empty = empty ?: (org to answer.body)
         }
         return empty?.also { calls.organization = it.first }

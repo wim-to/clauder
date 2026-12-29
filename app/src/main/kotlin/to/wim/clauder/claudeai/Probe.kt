@@ -27,7 +27,8 @@ data class CallResult(val code: Int? = null, val body: String = "", val error: S
 
     /** claude.ai itself didn't answer: no network, too busy or broken, or Cloudflare's check in front of it. */
     val unanswered: Boolean
-        get() = code == null || code >= 500 || code == 408 || code == 429 || (!ok && body.trimStart().startsWith("<"))
+        get() = code == null || code >= 500 || code == 408 || code == 429 || (!ok && body.trimStart().startsWith("<")) ||
+            (code == 403 && (!body.trimStart().startsWith("{") || "cloudflare" in body))
 
     companion object {
         /** The [error] of an answer too large to read. */

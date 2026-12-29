@@ -103,8 +103,10 @@ object TaskNotifier {
     private const val RING_ICON_DP = 48
 
     /** Shows what [list] changed, or nothing while it is muted. */
-    fun apply(context: Context, list: TaskList, muted: Set<String>, alert: Boolean = true, restore: Boolean = false) {
-        if (list.key in muted) cancel(context, list.key) else show(context, list, alert, restore)
+    fun apply(context: Context, list: TaskList, muted: Set<String>, alert: Boolean = true, restore: Boolean = false): Boolean {
+        if (list.key !in muted) return show(context, list, alert, restore)
+        cancel(context, list.key)
+        return true
     }
 
     /** Posts every notification of [board] again without a sound, once notifications are allowed. */
@@ -310,24 +312,26 @@ object TaskNotifier {
         NotificationManagerCompat.from(context).cancel(chatId(projectId))
     }
 
-    fun show(context: Context, list: TaskList, alert: Boolean = true, restore: Boolean = false) {
+    /** False when there was no room for it ([NotificationPlan.fits]), so it can still come later. */
+    fun show(context: Context, list: TaskList, alert: Boolean = true, restore: Boolean = false): Boolean {
         val manager = NotificationManagerCompat.from(context)
         val update = LiveUpdate.from(list)
         if (update == null) {
             manager.cancel(idFor(list.key))
-            return
+            return true
         }
-        if (!canNotify(context)) return
+        if (!canNotify(context)) return true
         // One the person swiped away stays away until there is something new to say.
         val showing = isShowing(context, idFor(list.key))
-        if (!NotificationPlan.posts(alert, showing, restore)) return
+        if (!NotificationPlan.posts(alert, showing, restore)) return true
         val kind = NotificationPlan.kind(update.status, update.threadStatus)
-        if (!showing && !NotificationPlan.fits(kind, context.getSystemService(NotificationManager::class.java).activeNotifications.size)) return
+        if (!showing && !NotificationPlan.fits(kind, context.getSystemService(NotificationManager::class.java).activeNotifications.size)) return false
         try {
             manager.notify(idFor(list.key), build(context, update, list.key, alert, kind, StatusRing.of(list)))
         } catch (e: SecurityException) {
             // The permission was taken away between the check and the call.
         }
+        return true
     }
 
     /** Adds [buttons] for the thread behind [key]; [answer] opens it in the Claude app, as a tap does. */

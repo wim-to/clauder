@@ -36,7 +36,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   id and project id, nothing else), the same as Resolve in the Claude app. **Put back** asks it to open
   that thread again, with the same ids. When you open a thread or session
   that claude.ai says is unread, it asks claude.ai to mark it read (for a project thread its id, its project id and the
-  id of its newest message; for a plain session its id and the id of its newest event; nothing else), the same as opening it in the Claude app. For a session row it
+  id of its newest message; for a plain session its id and the id of its newest event; nothing else), the same as opening it in the Claude app. To find that
+  newest id it first reads the thread's latest messages or the session's latest event, which it doesn't keep. For a session row it
   first asks claude.ai which thread that session belongs to; reading the list asks the same, once, for each session that
   fits none of your threads, to leave out those of projects that aren't listed; a Code session outside any project is
   archived on claude.ai (its id, nothing else), the same as Archive in the Claude app. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat

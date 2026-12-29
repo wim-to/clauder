@@ -248,8 +248,9 @@ class AlertLedgerTest {
     fun `a second question shows and sounds although no read saw Claude work in between`() {
         assertEquals(listOf(true, false, true), there(blocked(0), blocked(0), blocked(5), swiped = setOf(1)))
         assertEquals(listOf(true, false, true, false), sounds(blocked(0) to minute, blocked(0) to 2 * minute, blocked(5) to 6 * minute, blocked(5) to 7 * minute))
-        // Within two minutes of the last sound it only shows.
-        assertEquals(listOf(true, false), sounds(blocked(0) to 0, blocked(1) to minute))
+        // Within half a minute of the last sound it only shows.
+        assertEquals(listOf(true, false), sounds(blocked(0) to 0, blocked(1) to 20_000))
+        assertEquals(listOf(true, true), sounds(blocked(0) to 0, blocked(1) to minute))
     }
 
     @Test

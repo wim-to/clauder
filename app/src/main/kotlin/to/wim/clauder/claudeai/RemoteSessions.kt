@@ -43,9 +43,12 @@ data class RemoteSession(
     /** The options of the latest decision card and the index Claude recommends, read with [question]. */
     val decisionOptions: List<DecisionOption> = emptyList(),
     val decisionRecommended: Int? = null,
-    /** The sequence numbers of Claude's latest event and of the latest one that posted a message or a card. */
+    /** The sequence numbers of Claude's latest event, of its latest posted message and decision card, and of its latest
+     * tool call without a result (while the session is blocked: what it asks a permission for). */
     val acted: Long? = null,
     val spoke: Long? = null,
+    val carded: Long? = null,
+    val pending: Long? = null,
 ) {
     /** This session with what was read from the events of [other] (an earlier read of the same session). */
     fun withProgressOf(other: RemoteSession?): RemoteSession =
@@ -54,7 +57,7 @@ data class RemoteSession(
             question = other.question, reply = other.reply,
             model = other.model, rateLimitUntil = other.rateLimitUntil, prRef = other.prRef,
             decisionOptions = other.decisionOptions, decisionRecommended = other.decisionRecommended,
-            acted = other.acted, spoke = other.spoke,
+            acted = other.acted, spoke = other.spoke, carded = other.carded, pending = other.pending,
         )
 
     /**
@@ -80,8 +83,13 @@ data class RemoteSession(
             decisionRecommended = if (asked) progress.decisionRecommended else decisionRecommended,
             acted = progress.acted ?: acted,
             spoke = progress.spoke ?: spoke,
+            carded = progress.carded ?: carded,
+            pending = progress.pending,
         )
     }
+
+    /** Whether what the events say was read up to the latest one. */
+    val eventsRead: Boolean get() = progressMark != null && progressMark == lastEventAt
 
     /** True while the latest rate limit event still holds the session at [nowMillis]. */
     fun rateLimited(nowMillis: Long): Boolean = (rateLimitUntil ?: 0) > nowMillis
@@ -169,9 +177,11 @@ object RemoteSessions {
         val decisionRecommended: Int? = null,
         /** True when the events held a to-do list, also an emptied one. */
         val todosSeen: Boolean = false,
-        /** See [RemoteSession.acted] and [RemoteSession.spoke]. */
+        /** See [RemoteSession.acted]. */
         val acted: Long? = null,
         val spoke: Long? = null,
+        val carded: Long? = null,
+        val pending: Long? = null,
     )
 
     /**
@@ -197,12 +207,17 @@ object RemoteSessions {
         var linked: PrRef? = null
         var acted: Long? = null
         var spoke: Long? = null
+        var carded: Long? = null
+        val unanswered = mutableMapOf<String, Long>()
         events.sortedBy { it.optLong("sequence_num", 0) }.forEach { event ->
             val payload = event.opt("payload")
             val number = event.optLong("sequence_num", 0).takeIf { it > 0 }
             val calls = toolCalls(payload)
             if (number != null && (calls.isNotEmpty() || byClaude(event, payload))) acted = number
-            if (number != null && calls.any { (name, _) -> name == DECISION_TOOL || name == REPLY_TOOL }) spoke = number
+            if (number != null && calls.any { (name, _) -> name == REPLY_TOOL }) spoke = number
+            if (number != null && calls.any { (name, _) -> name == DECISION_TOOL }) carded = number
+            if (number != null) idsOf(payload, "tool_use", "id").forEach { unanswered.putIfAbsent(it, number) }
+            idsOf(payload, "tool_result", "tool_use_id").forEach { unanswered.remove(it) }
             calls.forEach { (name, input) ->
                 when (name) {
                     CHECKLIST_TOOL -> input.text("text")?.let { checklist = it }
@@ -228,8 +243,20 @@ object RemoteSessions {
         return Progress(
             parsed?.first, parsed?.second.orEmpty(), todos?.let(::parseTodos).orEmpty(),
             question, reply, model, rateLimitUntil, (watched ?: linked)?.key,
-            options, recommended, todosSeen = todos != null, acted = acted, spoke = spoke,
+            options, recommended, todosSeen = todos != null, acted = acted, spoke = spoke, carded = carded, pending = unanswered.values.maxOrNull(),
         )
+    }
+
+    /** The [key] of every object of [type] in an event's payload. */
+    private fun idsOf(value: Any?, type: String, key: String, depth: Int = 0): List<String> = when {
+        depth > 8 -> emptyList()
+        value is JSONObject -> if (value.optString("type") == type) {
+            listOfNotNull(value.text(key))
+        } else {
+            value.keys().asSequence().toList().flatMap { idsOf(value.opt(it), type, key, depth + 1) }
+        }
+        value is JSONArray -> (0 until value.length()).flatMap { idsOf(value.opt(it), type, key, depth + 1) }
+        else -> emptyList()
     }
 
     /** Whether an event is something Claude said or asked permission for, not the person's or the server's. */
@@ -385,6 +412,8 @@ object RemoteSessions {
         .put("decisionRecommended", s.decisionRecommended ?: JSONObject.NULL)
         .put("acted", s.acted ?: JSONObject.NULL)
         .put("spoke", s.spoke ?: JSONObject.NULL)
+        .put("carded", s.carded ?: JSONObject.NULL)
+        .put("pending", s.pending ?: JSONObject.NULL)
 
     fun fromJson(o: JSONObject): RemoteSession? {
         val id = o.text("id") ?: return null
@@ -411,6 +440,8 @@ object RemoteSessions {
             decisionRecommended = if (o.isNull("decisionRecommended")) null else o.optInt("decisionRecommended"),
             acted = if (o.isNull("acted")) null else o.optLong("acted"),
             spoke = if (o.isNull("spoke")) null else o.optLong("spoke"),
+            carded = if (o.isNull("carded")) null else o.optLong("carded"),
+            pending = if (o.isNull("pending")) null else o.optLong("pending"),
         )
     }
 
