@@ -102,20 +102,6 @@ class AlertLedgerTest {
     }
 
     @Test
-    fun `a new reply to review is one with a later reply time`() {
-        val later = review.copy(updatedAt = "2026-12-03T10:05:00Z")
-        assertTrue(AlertLedger.newReply(review, later))
-        assertTrue(AlertLedger.newReply(working, later))
-        assertFalse(AlertLedger.newReply(review, review))
-        assertFalse(AlertLedger.newReply(null, later))
-        // Only a result to review: a question is the urgent channel's, decided by decide().
-        assertFalse(AlertLedger.newReply(review, row(ThreadStatus.NeedsYou).copy(updatedAt = "2026-12-03T10:05:00Z")))
-        // A plain session's time is its last event, not a reply.
-        val session = later.copy(key = "claudeai:session:s1")
-        assertFalse(AlertLedger.newReply(review.copy(key = "claudeai:session:s1"), session))
-    }
-
-    @Test
     fun `a resolved thread alerts again when it is reopened`() {
         val result = sounds(working to 0, review to 5 * minute, row(ThreadStatus.Resolved) to 6 * minute, review to 7 * minute)
         assertEquals(listOf(false, true, false, true), result)
@@ -126,12 +112,12 @@ class AlertLedgerTest {
         // The board only holds working and waiting rows, so a resolved one is never passed to decide:
         // its row just leaves.
         val (_, alerted) = AlertLedger.decide(null, review, null, 0)
-        val resolved = AlertLedger.left(alerted, SessionState.Done)
+        val resolved = AlertLedger.left(alerted, SessionState.Done, 0)
         assertTrue(AlertLedger.decide(null, review, resolved, 10 * minute).first)
         // Gone from claude.ai's list altogether counts the same; one that only went idle does not.
-        assertTrue(AlertLedger.decide(null, review, AlertLedger.left(alerted, null), 10 * minute).first)
-        assertFalse(AlertLedger.decide(null, review, AlertLedger.left(alerted, SessionState.Idle), 10 * minute).first)
-        assertNull(AlertLedger.left(null, SessionState.Done))
+        assertTrue(AlertLedger.decide(null, review, AlertLedger.left(alerted, null, 0), 10 * minute).first)
+        assertFalse(AlertLedger.decide(null, review, AlertLedger.left(alerted, SessionState.Idle, 0), 10 * minute).first)
+        assertNull(AlertLedger.left(null, SessionState.Done, 0))
     }
 
     @Test
@@ -145,7 +131,7 @@ class AlertLedgerTest {
         val marks = mapOf(
             "a" to AlertMark(ThreadStatus.ReadyForReview, 3_000L),
             "b" to AlertMark(null, 0L, workingSince = 2_000L),
-            "c" to AlertMark(ThreadStatus.NeedsYou, 0L, question = 42),
+            "c" to AlertMark(ThreadStatus.NeedsYou, 0L, question = 42, shown = -7),
         )
         val back = AlertLedger.fromJson(AlertLedger.toJson(marks))
         assertEquals(marks, back)
@@ -178,25 +164,81 @@ class AlertLedgerTest {
         assertEquals(listOf(true, false, true), result)
     }
 
+    /** Runs [rows] through [AlertLedger.show] as reads do; [swiped] are the steps before which the person swiped
+     * the notification away. Returns whether the notification is there after each. */
+    private fun there(vararg rows: TaskList, swiped: Set<Int> = emptySet()): List<Boolean> {
+        var previous: TaskList? = null
+        var mark = AlertMark()
+        var showing = false
+        return rows.mapIndexed { i, row ->
+            if (i in swiped) showing = false
+            val show = AlertLedger.show(previous, row, mark, showing)
+            mark = show.mark
+            // Without steps a working or idle thread has no notification: Clauder takes it away.
+            showing = row.state == SessionState.Waiting && (showing || show.shown)
+            previous = row
+            showing
+        }
+    }
+
+    private val laterReview = review.copy(updatedAt = "2026-12-03T10:05:00Z")
+    private val idle = row(ThreadStatus.Idle)
+
     @Test
-    fun `a thread that newly waits for the person always shows its notification`() {
+    fun `a reply already read while the thread still worked shows once it is ready for review`() {
+        val ending = working.copy(updatedAt = laterReview.updatedAt)
+        assertEquals(listOf(true, false, true), there(review, ending, laterReview))
+        assertEquals(listOf(true, false, true), there(review, ending, laterReview, swiped = setOf(1)))
+    }
+
+    @Test
+    fun `a notification Clauder took away for a moment comes back, one the person swiped away does not`() {
+        assertEquals(listOf(true, false, true), there(review, working, review))
+        assertEquals(listOf(true, false, true), there(review, idle, review))
+        assertEquals(listOf(true, false, false), there(review, working, review, swiped = setOf(1)))
+        assertEquals(listOf(true, false, false), there(review, idle, review, swiped = setOf(1)))
+        assertEquals(listOf(true, false, false, true), there(review, review, review, laterReview, swiped = setOf(1)))
+    }
+
+    @Test
+    fun `a new question or error always shows, the same one only again after another turn`() {
         val question = row(ThreadStatus.NeedsYou, "Which one?")
-        assertTrue(AlertLedger.newWait(working, question))
-        assertTrue(AlertLedger.newWait(null, question))
-        assertTrue(AlertLedger.newWait(question, question.copy(need = "And which size?")))
-        assertTrue(AlertLedger.newWait(question, row(ThreadStatus.Failed)))
-        // The same error once more, after another turn.
         val failed = row(ThreadStatus.Failed)
-        assertTrue(AlertLedger.newWait(failed, failed.copy(updatedAt = "2026-12-03T10:05:00Z")))
-        // Nothing new: one swiped away stays away.
-        assertFalse(AlertLedger.newWait(question, question))
-        assertFalse(AlertLedger.newWait(failed, failed))
-        // A result to review waits for its next reply.
-        assertFalse(AlertLedger.newWait(working, review))
-        // A plain session has no reply time: its result shows again after a turn.
+        assertEquals(listOf(true, false, true), there(question, question, question.copy(need = "And which size?"), swiped = setOf(1)))
+        assertEquals(listOf(true, false, true), there(question, working, question, swiped = setOf(1)))
+        assertEquals(listOf(true, false, true), there(question, question, failed, swiped = setOf(1)))
+        assertEquals(listOf(true, false, true), there(failed, failed, failed.copy(updatedAt = "2026-12-03T10:05:00Z"), swiped = setOf(1)))
+    }
+
+    @Test
+    fun `a plain session's result shows after every turn, and not for a later event alone`() {
         val plain = "claudeai:session:s1"
-        assertTrue(AlertLedger.newWait(working.copy(key = plain), review.copy(key = plain)))
-        assertFalse(AlertLedger.newWait(review.copy(key = plain), review.copy(key = plain)))
-        assertFalse(AlertLedger.newWait(null, review.copy(key = plain)))
+        val result = review.copy(key = plain)
+        assertEquals(listOf(true, false, true), there(result, working.copy(key = plain), result, swiped = setOf(1)))
+        assertEquals(listOf(true, false), there(result, laterReview.copy(key = plain), swiped = setOf(1)))
+    }
+
+    @Test
+    fun `only a next reply to review counts as news`() {
+        val first = AlertLedger.show(working, review, AlertMark(), showing = false)
+        assertFalse(first.news)
+        assertTrue(AlertLedger.show(review, laterReview, first.mark, showing = true).news)
+        // Taken away and put back: the same reply.
+        val away = AlertLedger.show(review, working, first.mark, showing = true).mark
+        assertFalse(AlertLedger.show(working, review, away, showing = false).news)
+        assertFalse(AlertLedger.show(review, row(ThreadStatus.NeedsYou, "Which one?"), first.mark, showing = true).news)
+    }
+
+    @Test
+    fun `a long turn that ended idle still makes the next question sound`() {
+        val question = row(ThreadStatus.NeedsYou, "Which one?")
+        val asked = AlertLedger.decide(null, question, null, 0).second
+        val busy = AlertLedger.decide(question, working, asked, minute).second
+        val rested = AlertLedger.left(busy, SessionState.Idle, 60 * minute)
+        val again = AlertLedger.decide(idle, working, rested, 61 * minute).second
+        assertTrue(AlertLedger.decide(working, question, again, 61 * minute + 20_000).first)
+        // A short one doesn't.
+        val short = AlertLedger.left(busy, SessionState.Idle, 2 * minute)
+        assertFalse(AlertLedger.decide(idle, question, short, 3 * minute).first)
     }
 }

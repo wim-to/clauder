@@ -71,21 +71,21 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
         scope.launch {
             // Not in this screen's scope: turning the phone now must not stop it halfway.
             app.scope.launch {
-                val stored = try {
+                val problem = try {
                     app.signInClaudeAi(key, ClaudeAi.organizationFrom(cookies))
-                    true
+                    null
                 } catch (e: GeneralSecurityException) {
                     // The phone's key store refused.
-                    false
+                    R.string.claude_ai_not_stored
                 } catch (e: ProviderException) {
                     // The same, from the key store's own process.
-                    false
+                    R.string.claude_ai_not_stored
                 } catch (e: IOException) {
                     // No room to store it.
-                    false
+                    R.string.storage_full
                 }
                 // The page closes and the app still offers to sign in: say why.
-                if (!stored) withContext(Dispatchers.Main) { Toast.makeText(app, R.string.claude_ai_not_stored, Toast.LENGTH_LONG).show() }
+                if (problem != null) withContext(Dispatchers.Main) { Toast.makeText(app, problem, Toast.LENGTH_LONG).show() }
                 ClaudeAiLogin.forgetWebLogin()
             }.join()
             onDone()

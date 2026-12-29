@@ -143,7 +143,7 @@ Real behaviour of claude.ai (cookie lifetime, rotation, overwrite semantics of f
 | CL-62 | Accessibility | A stop with an error is shown by colour only | Low | CONFIRMED (code path) | ui/tasks/ThreadRows.kt | OPEN |
 | CL-63 | Architecture | Unused code with its tests (SegmentBar, parts of SessionBoard, LiveFollow.shouldFollow) | Low | CONFIRMED | ui/, tasks/, claudeai/ | FIXED (follow-up pull request; `LiveFollow.shouldFollow` stays, its tests check what is followed) |
 | CL-64 | Architecture | CallResult and ClaudeAiCalls live in Probe.kt; rows are sorted on the main thread; the snapshot is rewritten on every read | Low | CONFIRMED | claudeai/Probe.kt, RemoteThreads.kt | OPEN |
-| CL-65 | Functional | Resolving several threads stops halfway when the screen is closed | Low | CONFIRMED (code path) | ui/tasks/RowActionsUi.kt | OPEN |
+| CL-65 | Functional | Resolving several threads stops halfway when the screen is closed | Low | CONFIRMED (code path) | ui/tasks/RowActionsUi.kt | FIXED (2026-12-29) |
 | CL-66 | Docs | Three code comments call a choice "for all Android apps", against CLAUDE.md's "Decisions stay in this repository" | Low | CONFIRMED | ui/theme/RefreshBox.kt:14, Theme.kt:36, ConnectedChoice.kt:34 | OPEN |
 | CL-67 | Functional | Underscores in names are removed with the markdown | Low | CONFIRMED (code path) | claudeai/ProjectChat.kt | OPEN |
 | CL-68 | Visual | Projects list: the counts line is cut; idle rows start 8dp further left; "open in Claude" is a plain icon beside a round button; wide tablets leave title and tabs unanchored | Low | CONFIRMED (pictures) | ui/projects/ProjectsScreen.kt, ui/tasks/ThreadRows.kt | OPEN |
@@ -202,3 +202,21 @@ Count: 0 Critical, 2 High, 9 Medium, 8 Low; 18 fixed, 1 open.
 | CL-103 | Lifecycle | Signing out in the moment the live service starts could stop the app | Low | SUSPECTED | claudeai/LiveSyncService.kt | OPEN |
 
 Count: 0 Critical, 0 High, 7 Medium, 9 Low; 13 fixed, 3 open. CL-61: the page returns to where it was after rotation; text typed on it may be gone (not tried on a phone).
+
+## Fourth audit, 2026-12-29, round 3 (head ac4ec16, new reviewers)
+
+| ID | Area | Title | Severity | Evidence | Where | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| CL-104 | Notifications | A quick follow-up result of a thread without steps gave no notification, and the earlier one was gone | High | CONFIRMED (test) | tasks/AlertLedger.kt, ClauderApp.kt | FIXED |
+| CL-105 | Notifications | After a long turn that ended idle, the next question was silent | Medium | CONFIRMED (test) | tasks/AlertLedger.kt | FIXED |
+| CL-106 | Notifications | "Merged" was removed as it was posted when the checks had failed before (made likelier by CL-88) | Medium | CONFIRMED (code path) | ClauderApp.kt | FIXED |
+| CL-107 | Sync | Refresh could show a thread status of up to 10 minutes old | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-108 | Screens | After checking off from open details, new urgent rows landed above the screen again (CL-70) | Medium | CONFIRMED (picture) | ui/tasks/TaskListScreen.kt | FIXED |
+| CL-109 | Functional | Check off or Put back was half done when the screen closed during it (with CL-65) | Low | CONFIRMED (code path) | ui/tasks/RowActionsUi.kt | FIXED |
+| CL-110 | Notifications | "Working" stayed away after a sign-in that turned out to be valid | Low | CONFIRMED (code path) | ClauderApp.kt | FIXED |
+| CL-111 | Functional | With full storage, signing out failed without a word; the sign-in page blamed storage for key store errors | Low | CONFIRMED (code path) | ui/settings/ClaudeAiSection.kt, ui/claudeai/ | FIXED |
+| CL-112 | Screens | A failed refresh said nothing when there were no threads; Back did nothing once after a chosen project went away | Low | CONFIRMED (code path) | ui/tasks/TaskListScreen.kt | FIXED |
+| CL-113 | Screens | Rotating or opening Settings while Undo shows completes the check-off | Low | CONFIRMED (code path) | ui/tasks/RowActionsUi.kt | OPEN, on purpose |
+| CL-114 | Notifications | Notifications turned off and on in Android while Clauder is closed are not put back (rest of CL-98) | Low | CONFIRMED (code path) | ClauderApp.kt | OPEN |
+
+Count: 0 Critical, 1 High, 4 Medium, 6 Low; 9 fixed, 2 open.

@@ -272,7 +272,7 @@ class ClauderApp : Application() {
             claudeAiSyncing.withLock {
                 reading = currentCoroutineContext().job
                 try {
-                    readClaudeAi(minGapMillis)
+                    readClaudeAi(minGapMillis, asked)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -312,7 +312,7 @@ class ClauderApp : Application() {
         TaskNotifier.showSignedOut(this)
     }
 
-    private suspend fun readClaudeAi(minGapMillis: Long) {
+    private suspend fun readClaudeAi(minGapMillis: Long, asked: Boolean) {
         val (generation, signIn) = currentSignIn()
         if (signIn == null) {
             // A stored sign-in that can't be opened any more (the phone's key is gone). Signed out: nothing to mark.
@@ -329,16 +329,19 @@ class ClauderApp : Application() {
             // Only for the sign-in this read used: a newer one may already have taken its place.
             onSignInRefused = { signInRefused(signIn) },
             generation = generation,
+            everything = asked,
         )
         if (snapshot == null) {
             // Skipped (a read ran less than a minute ago) or claude.ai didn't answer: keep following.
             if (ProjectChat.anyWaiting(watches.values, now)) ClaudeAiJob.scheduleSoon(this)
             return
         }
+        var accepted = false
         val current = account.withLock {
             if (!claudeAiLogin.saveSnapshot(signIn)) return@withLock false
             // claude.ai answered a read the person asked for: the sign-in works after all.
-            if (claudeAiLogin.markAccepted(signIn)) {
+            accepted = claudeAiLogin.markAccepted(signIn)
+            if (accepted) {
                 ClaudeAiJob.schedule(this)
                 TaskNotifier.cancelSignedOut(this)
             }
@@ -348,6 +351,8 @@ class ClauderApp : Application() {
             true
         }
         if (!current) return
+        // "Working" went when the sign-in seemed to have ended.
+        if (accepted) redrawNotifications()
         val round = ProjectChat.round(calls, snapshot.projects, watches, now)
         account.withLock {
             if (!claudeAiLogin.saveChatWatches(signIn, round.watches)) return@withLock
@@ -364,6 +369,8 @@ class ClauderApp : Application() {
         val earlier = RemoteThreads.rows(before)
         // CI that failed or a merge since the last read, with the title of the row that links to it.
         if (before != null) {
+            // First, as a merge since the last read shows in the same place.
+            PullRequests.recovered(before.pullRequests, after.pullRequests).forEach { TaskNotifier.cancelPrAlert(this, it) }
             PullRequests.alerts(before.pullRequests, after.pullRequests).forEach { alert ->
                 val known = RemoteThreads.rows(before, includeInactive = true)
                 val row = PullRequests.threadFor(alert, RemoteThreads.rows(after, includeInactive = true) + known)
@@ -371,7 +378,6 @@ class ClauderApp : Application() {
                 val checkedOff = row != null && known.any { it.key == row.key && it.isFinished }
                 if (!checkedOff && (row == null || row.key !in store.muted.first())) TaskNotifier.showPrAlert(this, alert, row)
             }
-            PullRequests.recovered(before.pullRequests, after.pullRequests).forEach { TaskNotifier.cancelPrAlert(this, it) }
         }
         val changes = RemoteThreads.changes(earlier, board)
         val all = RemoteThreads.rows(after, includeInactive = true).associateBy { it.key }
@@ -392,19 +398,18 @@ class ClauderApp : Application() {
         val now = System.currentTimeMillis()
         // Which threads made a sound when, so one that keeps going back and forth makes one.
         val marks = claudeAiLogin.alertMarks().toMutableMap()
-        changes.gone.forEach { TaskNotifier.cancel(this, it) }
-        (changes.gone + finished.map { it.key }).forEach {
-            AlertLedger.left(marks[it], all[it]?.state)?.let { m -> marks[it] = m }
+        (changes.gone + finished.map { it.key }).distinct().forEach {
+            AlertLedger.left(marks[it], all[it]?.state, now)?.let { m -> marks[it] = AlertLedger.away(m, TaskNotifier.isShowing(this, it)) }
+            TaskNotifier.cancel(this, it)
         }
         changes.shown.forEach { (previous, list) ->
             val (sound, mark) = AlertLedger.decide(previous, list, marks[list.key], now)
-            marks[list.key] = mark
-            // A new reply to a result shows up again on the quiet "Ready for review" channel.
-            val reply = AlertLedger.newReply(allBefore[list.key], list)
+            val show = AlertLedger.show(previous, list, mark, TaskNotifier.isShowing(this, list.key))
+            marks[list.key] = show.mark
             TaskNotifier.apply(
                 this, list, muted,
-                alert = before != null && (sound || reply),
-                restore = before == null || AlertLedger.newWait(previous, list) || NotificationPlan.newLiveUpdate(previous, list),
+                alert = before != null && (sound || show.news),
+                restore = before == null || show.shown || NotificationPlan.newLiveUpdate(previous, list),
             )
         }
         claudeAiLogin.saveAlertMarks(signIn, AlertLedger.prune(marks, now))

@@ -233,4 +233,15 @@ class SyncIntegrityTest {
         val ended = CallResult(401, """{"error":{"type":"authentication_error"}}""")
         assertNull(ClaudeAiSync.resolve(Site { if (it.startsWith("v1/code/sessions/")) ended else null }, org, "claudeai:session:session_P"))
     }
+
+    @Test
+    fun `a refresh someone asked for reads every thread list again`() = runBlocking {
+        // An unread thread would have its project read again anyway.
+        val before = first().let { s -> s.copy(threads = s.threads.map { it.copy(hasUnread = false) }) }
+        val site = Site()
+        ClaudeAiSync.read(site, org, now + 1, before)
+        assertTrue(site.asked.none { it.contains("thread_roots_only") })
+        ClaudeAiSync.read(site, org, now + 2, before, everything = true)
+        assertTrue(site.asked.any { it.contains("thread_roots_only") })
+    }
 }

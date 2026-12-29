@@ -196,6 +196,17 @@ internal fun TaskListContent(
     val shown = remember(rows) { OpenList.shownLists(rows) }
     val selection = rememberRowSelection(shown.map { it.key })
 
+    // Details close with their row, so a thread that comes back later isn't open (and read) already. While
+    // Undo shows they are kept.
+    val open = unfolded?.takeIf { key -> shown.any { it.key == key } }
+    LaunchedEffect(open, shown.isEmpty(), rowActions.closing) {
+        if (open == null && shown.isNotEmpty() && unfolded !in rowActions.closing) unfolded = null
+    }
+    // A project that is gone from the list no longer filters it: Back then leaves the app, as it looks like.
+    LaunchedEffect(filter, chosen, status.firstReadDone) {
+        if (filter != null && chosen == null && status.read && status.firstReadDone) onFilter(null)
+    }
+
     val marksRead = RowActions.marksReadOnOpen(shown.firstOrNull { it.key == unfolded })
     LaunchedEffect(unfolded, marksRead) {
         // Reading a thread's details here reads it, as in the Claude app; a failure leaves it for the next time.
@@ -207,15 +218,15 @@ internal fun TaskListContent(
     LaunchedEffect(status.refreshing) { if (!status.refreshing) pulled = false }
 
     val hasList = status.connected && (lists.isNotEmpty() || projects.isNotEmpty())
-    val currentHasList by rememberUpdatedState(hasList)
+    val currentHasRead by rememberUpdatedState(hasList || status.read)
     val currentNeedsSignIn by rememberUpdatedState(status.needsSignIn)
     val scope = rememberCoroutineScope()
     val failedText = stringResource(R.string.tasks_error_title)
     val refresh: () -> Unit = {
         scope.launch {
-            // The rows stay when claude.ai can't be read, so without a word they would look up to date. Without
-            // rows the screen itself says it, and a sign-in that ended has its own notice.
-            if (!actions.refresh() && currentHasList && !currentNeedsSignIn) snackbar.showSnackbar(failedText)
+            // The rows stay when claude.ai can't be read, so without a word they (or "No threads
+            // right now") would look up to date. Before the first read the screen itself says it, and a sign-in that ended has its own notice.
+            if (!actions.refresh() && currentHasRead && !currentNeedsSignIn) snackbar.showSnackbar(failedText)
         }
     }
     SheetScaffold(
@@ -255,7 +266,7 @@ internal fun TaskListContent(
                             selection = selection,
                             muted = muted,
                             groups = if (chosen == null) groups.associateBy { it.id } else emptyMap(),
-                            unfolded = unfolded,
+                            unfolded = open,
                             onUnfold = { unfolded = if (unfolded == it.key) null else it.key },
                             onFilter = { onFilter(it.id) },
                             onAction = rowActions.onAction,

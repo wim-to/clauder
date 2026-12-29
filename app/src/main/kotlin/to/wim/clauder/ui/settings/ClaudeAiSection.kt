@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
@@ -28,8 +29,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
 import to.wim.clauder.claudeai.ClaudeAiClient
@@ -117,7 +121,14 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
         SignOutDialog(
             onConfirm = {
                 confirmSignOut = false
-                app.scope.launch { app.signOutClaudeAi() }
+                app.scope.launch {
+                    try {
+                        app.signOutClaudeAi()
+                    } catch (e: IOException) {
+                        // Still signed in: that must not look like it worked.
+                        withContext(Dispatchers.Main) { Toast.makeText(app, R.string.storage_full, Toast.LENGTH_LONG).show() }
+                    }
+                }
             },
             onDismiss = { confirmSignOut = false },
         )

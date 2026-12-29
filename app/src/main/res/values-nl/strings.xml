@@ -110,7 +110,8 @@
     <string name="sign_out_body">Clauder vergeet je login en wat het van claude.ai las.</string>
     <string name="claude_ai_testing">Bezig met testen, dat duurt zo’n 20 seconden…</string>
     <string name="claude_ai_unreadable">De login is op deze telefoon niet meer te lezen. Log uit en log opnieuw in.</string>
-    <string name="claude_ai_not_stored">Deze telefoon kon de login niet opslaan. Maak ruimte vrij en probeer het opnieuw.</string>
+    <string name="claude_ai_not_stored">Deze telefoon kon de login niet opslaan. Probeer het opnieuw.</string>
+    <string name="storage_full">Deze telefoon heeft geen ruimte om dit op te slaan. Maak ruimte vrij en probeer het opnieuw.</string>
     <string name="claude_ai_report_help">Kopieer dit verslag naar de Claude-thread die erom vroeg. Er staan alleen veldnamen, aantallen en statuscodes in.</string>
     <string name="activity_blocked">Automatische modus hield een stap tegen: %1$s</string>
     <string name="activity_blocked_plain">Automatische modus hield een stap tegen</string>

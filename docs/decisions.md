@@ -2,6 +2,18 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Audit round 3: compared with what was shown, not with the last read
+
+One serious problem: after a quick follow-up, a thread without steps could be Ready for review without a
+notification, while the list and widgets counted it. Clauder compared with the previous read, and the reply was
+already in there while the turn still ended.
+- **Clauder now remembers what each thread's notification last told** and shows it again when that changed, or
+  when Clauder took it away itself for a short turn. This replaces the separate rules of rounds 1 and 2.
+- **A long turn that ends idle counts as a real turn:** the next question sounds.
+- **Refresh reads everything.** It used to keep thread lists that looked unchanged for up to 10 minutes.
+- **Rotating while Undo shows still completes the check-off.** Keeping Undo over a rotation was left out: it would
+  need the pending check-offs outside the screen, for a few seconds of use.
+
 ## 2026-12-29: Audit round 2: what you swipe away stays away
 
 New reviewers found nothing serious. The choices in the fixes:

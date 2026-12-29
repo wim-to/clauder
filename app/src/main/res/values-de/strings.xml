@@ -110,7 +110,8 @@
     <string name="sign_out_body">Clauder vergisst deine Anmeldung und was es von claude.ai gelesen hat.</string>
     <string name="claude_ai_testing">Wird getestet, das dauert etwa 20 Sekunden…</string>
     <string name="claude_ai_unreadable">Die Anmeldung lässt sich auf diesem Telefon nicht mehr lesen. Melde dich ab und wieder an.</string>
-    <string name="claude_ai_not_stored">Dieses Telefon konnte die Anmeldung nicht speichern. Gib Speicherplatz frei und versuch es noch einmal.</string>
+    <string name="claude_ai_not_stored">Dieses Telefon konnte die Anmeldung nicht speichern. Versuch es noch einmal.</string>
+    <string name="storage_full">Auf diesem Telefon ist kein Platz, um das zu speichern. Gib Speicherplatz frei und versuch es noch einmal.</string>
     <string name="claude_ai_report_help">Kopiere diesen Bericht in den Claude-Thread, der danach gefragt hat. Er enthält nur Feldnamen, Anzahlen und Statuscodes.</string>
     <string name="activity_blocked">Der Automodus hat einen Schritt blockiert: %1$s</string>
     <string name="activity_blocked_plain">Der Automodus hat einen Schritt blockiert</string>
