@@ -140,6 +140,10 @@ internal fun ThreadList(
     val glow = if (glowing) rememberGlowPhase() else null
     val reduced = rememberReducedMotion()
     val resizing = rememberResizing(ctx.unfolded.takeUnless { ctx.selection.active })
+    // One that left the list takes its details along: then the rows below glide up as for any other.
+    val lastUnfolded = remember { arrayOfNulls<String>(1) }
+    ctx.unfolded?.let { lastUnfolded[0] = it }
+    val unfoldedLeft = remember(rows, ctx.unfolded) { rows.none { it is OpenList.Row.Thread && it.list.key == lastUnfolded[0] } }
     KeepAtTop(state, first = if (top != null) "top" else rows.firstOrNull()?.let(OpenList::key), enabled = ctx.unfolded == null && !ctx.selection.active)
     LazyColumn(
         state = state,
@@ -157,7 +161,7 @@ internal fun ThreadList(
         items(rows, key = OpenList::key, contentType = ::contentTypeOf) { row ->
             // Rows below a checked-off one move up, so it is clear which one left.
             // While a row unfolds the ones below follow its edge; gliding after it they would cover its details.
-            Box(if (reduced) Modifier else if (resizing) Modifier.animateItem(placementSpec = null) else Modifier.animateItem()) {
+            Box(if (reduced) Modifier else if (resizing && !unfoldedLeft) Modifier.animateItem(placementSpec = null) else Modifier.animateItem()) {
                 when (row) {
                     OpenList.Row.AllDone -> if (ctx.noThreads) NoThreads() else AllDone()
                     is OpenList.Row.Header -> PartHeader(row, onToggle = { onToggle(row.part) })

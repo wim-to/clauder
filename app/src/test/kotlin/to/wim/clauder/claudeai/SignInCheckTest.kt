@@ -26,4 +26,12 @@ class SignInCheckTest {
         assertFalse(SignInCheck.refused(CallResult(403, "<!DOCTYPE html><html><head><title>Just a moment...</title></head></html>")))
         assertFalse(SignInCheck.refused(CallResult(403, "  \n<html>challenge-platform</html>")))
     }
+
+    @Test
+    fun `an address that Cloudflare blocks is no refused sign-in, in whatever form it says so`() {
+        listOf("", "error code: 1020", """{"title":"Error 1020: Access denied","status":403,"cloudflare_error":true}""").forEach {
+            assertFalse(it, SignInCheck.refused(CallResult(403, it)))
+            assertTrue(it, CallResult(403, it).unanswered)
+        }
+    }
 }

@@ -70,7 +70,7 @@ push service.
   thread is asked once which project it belongs to (`RemoteThreads.unlooked`, `looked:` in `readAt`; 20 per read): after
   a new sign-in nothing is remembered yet. One of a project that isn't listed is left out, and one of a project whose
   threads couldn't be read waits for the next read. An organization without projects is used but not remembered, so the
-  next read looks at the account's others again. A refresh someone asks for reads every list again.
+  next read looks at the account's others again; a remembered one without projects or sessions gives way to one with projects. A refresh someone asks for reads every list again.
   A new thread doesn't move them either: when the session list has a working or waiting session that
   no known thread has, every thread list is read once to find it (`RemoteThreads.newcomers`; the
   `unbound:` mark in `readAt` stops a plain Code session from causing that again). A row counts as changed for its
@@ -202,8 +202,9 @@ push service.
   a wait after Clauder took it away itself because the thread worked or went idle for a moment. One that
   was swiped away or opened stays away until then. Plain sessions have no reply time; their result shows
   again after each turn Clauder saw them work. Their questions, and permission prompts in a project thread, have no
-  text to compare: there the number of Claude's latest event counts (`TaskList.asked`, from `sequence_num`; the person's own
-  events don't), and for a project thread that waits without a card or a permission the latest message Claude posted.
+  text to compare: there the `sequence_num` of what asks counts (`TaskList.asked`): the latest decision card while one is open, else the
+  tool call that waits for a permission, else the latest message Claude posted. Other events don't, such as the person's own or
+  a wake that posts nothing. It is null while a session's latest events weren't read.
   Android refuses more than 25 notifications per app: from 18 on, only questions and errors get a new one, and the
   most urgent of a read are posted first.
   The channels of earlier versions (`waiting`, `updates`, `task_progress`, `chat_replies`, `runs`, `all_sessions`)
@@ -212,7 +213,7 @@ push service.
   claude.ai sign-in store) the status each thread last alerted with and since when it works. A
   thread alerts when it first waits (Needs you, Needs input or Failed, which sound; Ready for review alerts on
   its silent channel), and again only after it worked for 2 minutes in one go (a real new turn), when it waits more urgently
-  than when it last alerted (a question after a result), when it fails after a question or asks after an error, when its decision card asks another question, when it asks again at least 2 minutes after its last alert (Claude may have worked between two reads), after it was resolved, or 6 hours after its last alert. Short
+  than when it last alerted (a question after a result), when it fails after a question or asks after an error, when its decision card asks another question, when it asks again at least half a minute after its last alert (Claude may have worked between two reads), after it was resolved, or 6 hours after its last alert. Short
   wakes that go Working and back, idle flaps, a new reply in a waiting thread and a switch between
   waiting statuses update the notification silently. Every other post is silent too
   (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped

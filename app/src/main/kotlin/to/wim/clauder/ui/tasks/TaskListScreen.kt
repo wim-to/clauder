@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.R
@@ -236,17 +237,23 @@ internal fun TaskListContent(
     val currentNeedsSignIn by rememberUpdatedState(status.needsSignIn)
     val scope = rememberCoroutineScope()
     val failedText = stringResource(R.string.tasks_error_title)
+    // One message at a time, and none once claude.ai was read again.
+    var failure by remember { mutableStateOf<Job?>(null) }
+    val sayFailed: () -> Unit = {
+        failure?.cancel()
+        failure = scope.launch { snackbar.showSnackbar(failedText) }
+    }
     val refresh: () -> Unit = {
         scope.launch {
             // The rows stay when claude.ai can't be read, so without a word they (or "No threads
             // right now") would look up to date. Before the first read the screen itself says it, and a sign-in that ended has its own notice.
-            if (!actions.refresh() && currentHasRead && !currentNeedsSignIn) snackbar.showSnackbar(failedText)
+            if (actions.refresh()) failure?.cancel() else if (currentHasRead && !currentNeedsSignIn) sayFailed()
         }
     }
     LaunchedEffect(status.openingFailed) {
         if (!status.openingFailed) return@LaunchedEffect
         // In the screen's own scope: telling it was said ends this effect.
-        if (currentHasRead && !currentNeedsSignIn) scope.launch { snackbar.showSnackbar(failedText) }
+        if (currentHasRead && !currentNeedsSignIn) sayFailed()
         actions.openingFailureTold()
     }
     SheetScaffold(

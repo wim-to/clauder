@@ -2,6 +2,16 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Audit round 6: nothing serious, sharper rules
+
+New reviewers found nothing serious. The choices in the fixes:
+- **Only what asks counts as a new question:** a decision card, a tool call that waits for a permission, or a message
+  Claude posted. Round 5 counted any act of Claude, so a waiting thread would sound after every short wake.
+- **Another question sounds from half a minute after the last sound,** instead of 2 minutes. A decision card always does.
+- **An address that Cloudflare blocks no longer ends the sign-in,** in whatever form it answers. Only claude.ai's own
+  refusal does.
+- **"Merged" stays when its session is archived;** "CI failed" goes.
+
 ## 2026-12-29: Audit round 5: what Claude did last, not when
 
 The fix of round 4 missed project threads: a second permission question there still gave no notification.

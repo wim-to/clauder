@@ -36,6 +36,7 @@ import to.wim.clauder.settings.SettingsStore
 import to.wim.clauder.shortcuts.AppShortcuts
 import to.wim.clauder.tasks.AlertLedger
 import to.wim.clauder.tasks.NotificationPlan
+import to.wim.clauder.tasks.PrState
 import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskNotifier
 import to.wim.clauder.tile.ClauderTileService
@@ -390,8 +391,8 @@ class ClauderApp : Application() {
         // Resolved in the Claude app, also from idle: the alert about its pull request goes too.
         val finished = all.values.filter { it.isFinished && allBefore[it.key]?.isFinished == false }
         finished.forEach { row -> row.pr?.let { TaskNotifier.cancelPrAlert(this, it.url) } }
-        // Archived there: it left the list, and so did what its pull request alert was about.
-        (allBefore - all.keys).values.forEach { row -> row.pr?.url?.takeIf { it !in alerted }?.let { TaskNotifier.cancelPrAlert(this, it) } }
+        // Archived there: it left the list, and so did "CI failed". "Merged" stays until it is read.
+        (allBefore - all.keys).values.mapNotNull { it.pr }.filter { it.state == PrState.Open && it.url !in alerted }.forEach { TaskNotifier.cancelPrAlert(this, it.url) }
         if (changes.shown.isEmpty() && changes.gone.isEmpty() && finished.isEmpty()) {
             // The widget counts the minutes a session waits, so it is drawn again now and then.
             val now = System.currentTimeMillis()
@@ -413,12 +414,12 @@ class ClauderApp : Application() {
         changes.shown.sortedByDescending { (_, list) -> NotificationPlan.urgency(list.apiStatus) }.forEach { (previous, list) ->
             val (sound, mark) = AlertLedger.decide(previous, list, marks[list.key], now)
             val show = AlertLedger.show(previous, list, mark, TaskNotifier.isShowing(this, list.key))
-            marks[list.key] = show.mark
-            TaskNotifier.apply(
+            val posted = TaskNotifier.apply(
                 this, list, muted,
                 alert = before != null && (sound || show.news),
                 restore = before == null || show.shown || NotificationPlan.newLiveUpdate(previous, list),
             )
+            marks[list.key] = if (posted) show.mark else show.mark.copy(shown = null)
         }
         claudeAiLogin.saveAlertMarks(signIn, AlertLedger.prune(marks, now, all.keys))
         widgetDrawnMillis = now

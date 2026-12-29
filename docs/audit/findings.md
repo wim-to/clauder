@@ -257,3 +257,20 @@ Count: 0 Critical, 1 High, 5 Medium, 7 Low; 11 fixed, 2 open.
 | CL-137 | Screens | The sign-in page doesn't handle Android stopping the web page's own process | Low | SUSPECTED | ui/claudeai/ClaudeAiLoginScreen.kt | OPEN |
 
 Count: 0 Critical, 1 High, 2 Medium, 7 Low; 8 fixed, 2 open.
+
+## Fourth audit, 2026-12-29, round 6 (head 4c5734f, new reviewers)
+
+| ID | Area | Title | Severity | Evidence | Where | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| CL-138 | Notifications | A thread waiting for an answer sounded again after a short wake (from CL-128) | Medium | CONFIRMED (test) | claudeai/RemoteThreads.kt, claudeai/RemoteSessions.kt | FIXED |
+| CL-139 | Notifications | A second permission question within 2 minutes never sounded; a second card with the same words could go unannounced | Medium | CONFIRMED (test) | tasks/AlertLedger.kt, claudeai/RemoteThreads.kt | FIXED |
+| CL-140 | Sync | A stored organization without projects was never left (rest of CL-129) | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-141 | Account | An address blocked by Cloudflare could count as an ended sign-in | Medium | CONFIRMED (test); the trigger is SUSPECTED | claudeai/SignInCheck.kt, claudeai/Probe.kt | FIXED |
+| CL-142 | Screens | "Couldn't reach claude.ai" could queue up, show after a refresh that worked and delay Undo | Medium | CONFIRMED (code path) | ui/tasks/TaskListScreen.kt | FIXED |
+| CL-143 | Notifications | The same question could sound twice when its events weren't read the first time | Low | CONFIRMED (test) | claudeai/RemoteThreads.kt | FIXED |
+| CL-144 | Sync | One refused look-up stopped the others; a new thread could still alert twice when claude.ai was busy; actions could go to another organization than the one shown | Low | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-145 | Notifications | A result without room for a notification counted as shown; "Merged" went when its session was archived | Low | CONFIRMED (code path) | ClauderApp.kt, tasks/TaskNotifier.kt | FIXED |
+| CL-146 | Screens | Dialog buttons at 4.22:1 in the light theme; rows jumped after checking off an open one | Low | CONFIRMED (measured, code path) | ui/settings/ClaudeAiSection.kt, ui/tasks/ThreadRows.kt | FIXED |
+| CL-147 | Texts | The status widget used the singular for several waiting threads (nl, de, fr, es, it); PRIVACY.md did not name the read before marking as read | Low | CONFIRMED (read) | widget/CountsWidget.kt, PRIVACY.md | FIXED |
+
+Count: 0 Critical, 0 High, 5 Medium, 5 Low; all fixed.
