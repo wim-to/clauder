@@ -364,6 +364,9 @@ object TaskNotifier {
         }
     }
 
+    /** Whether the notification of the thread behind [key] is there now. */
+    fun isShowing(context: Context, key: String): Boolean = isShowing(context, idFor(key))
+
     private fun isShowing(context: Context, id: Int): Boolean =
         context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == id && it.packageName == context.packageName }
 

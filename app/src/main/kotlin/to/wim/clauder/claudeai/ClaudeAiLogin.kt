@@ -112,6 +112,7 @@ class ClaudeAiLogin(context: Context) {
             it.remove(chatsKey)
             it.remove(alertsKey)
         }
+        ClaudeAiJob.cancel(appContext)
         // After the stored copy is gone, so nothing can load it back into memory.
         ClaudeAiSync.clear()
         ClaudeAiJob.schedule(appContext)
@@ -185,7 +186,6 @@ class ClaudeAiLogin(context: Context) {
 
     /** Forgets the sign-in here and in the sign-in page's WebView. */
     suspend fun clear() {
-        ClaudeAiJob.cancel(appContext)
         store.edit {
             it.remove(sealedKey)
             it.remove(organizationKey)
@@ -194,6 +194,7 @@ class ClaudeAiLogin(context: Context) {
             it.remove(chatsKey)
             it.remove(alertsKey)
         }
+        ClaudeAiJob.cancel(appContext)
         // After the stored copy is gone, so nothing can load it back into memory.
         ClaudeAiSync.clear()
         forgetWebLogin()

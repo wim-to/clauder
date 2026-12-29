@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import to.wim.clauder.R
 import to.wim.clauder.tasks.RowAction
@@ -224,7 +225,8 @@ internal fun rememberRowActions(
                     throw e
                 }
                 if (result == SnackbarResult.Dismissed) {
-                    val failed = keys.filterNot { resolve(it) }
+                    // Goes on when the screen closes meanwhile, so none is left out and what it did is kept.
+                    val failed = outlives.async { keys.filterNot { resolve(it) } }.await()
                     closing = closing - keys.toSet()
                     if (failed.isNotEmpty()) snackbar.showSnackbar(resources.getString(R.string.resolve_failed))
                 } else {
@@ -232,7 +234,7 @@ internal fun rememberRowActions(
                 }
             }
             RowAction.Reopen -> scope.launch {
-                val failed = lists.filterNot { reopen(it.key) }
+                val failed = outlives.async { lists.filterNot { reopen(it.key) } }.await()
                 if (failed.isNotEmpty()) snackbar.showSnackbar(resources.getString(R.string.reopen_failed))
             }
             // Goes on when the screen closes, so a selection is never muted by half.

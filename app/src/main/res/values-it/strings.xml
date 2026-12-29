@@ -117,7 +117,8 @@
     <string name="sign_out_body">Clauder dimentica il tuo accesso e ciò che ha letto su claude.ai.</string>
     <string name="claude_ai_testing">Prova in corso, circa 20 secondi…</string>
     <string name="claude_ai_unreadable">L’accesso non è più leggibile su questo telefono. Esci e accedi di nuovo.</string>
-    <string name="claude_ai_not_stored">Il telefono non ha potuto salvare l’accesso. Libera spazio e riprova.</string>
+    <string name="claude_ai_not_stored">Il telefono non ha potuto salvare l’accesso. Riprova.</string>
+    <string name="storage_full">Su questo telefono non c’è spazio per salvare. Libera spazio e riprova.</string>
     <string name="claude_ai_report_help">Copia questo resoconto nel thread di Claude che lo ha chiesto. Contiene solo nomi di campi, conteggi e codici di stato.</string>
     <string name="activity_blocked">La modalità automatica ha bloccato un passaggio: %1$s</string>
     <string name="activity_blocked_plain">La modalità automatica ha bloccato un passaggio</string>

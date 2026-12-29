@@ -33,7 +33,7 @@ object NotificationPlan {
      * [showing] was swiped away and stays away on a silent redraw, until there is something new to
      * say ([alert]). [restore] puts it back anyway: the app took it away itself (a Resolved that
      * failed, a mute that was lifted), Android did (a restart, an update), notifications were only just
-     * allowed, the thread newly waits ([AlertLedger.newWait]) or its Live Update is new ([newLiveUpdate]).
+     * allowed, what it says is new or Clauder took it away for a moment ([AlertLedger.show]) or its Live Update is new ([newLiveUpdate]).
      */
     fun posts(alert: Boolean, showing: Boolean, restore: Boolean): Boolean = alert || restore || showing
 

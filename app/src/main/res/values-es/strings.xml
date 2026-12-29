@@ -117,7 +117,8 @@
     <string name="sign_out_body">Clauder olvida tu inicio de sesión y lo que leyó en claude.ai.</string>
     <string name="claude_ai_testing">Probando, tarda unos 20 segundos…</string>
     <string name="claude_ai_unreadable">La sesión ya no se puede leer en este teléfono. Cierra sesión y vuelve a iniciarla.</string>
-    <string name="claude_ai_not_stored">Este teléfono no pudo guardar la sesión. Libera espacio e inténtalo de nuevo.</string>
+    <string name="claude_ai_not_stored">Este teléfono no pudo guardar la sesión. Inténtalo de nuevo.</string>
+    <string name="storage_full">No queda espacio en este teléfono para guardarlo. Libera espacio e inténtalo de nuevo.</string>
     <string name="claude_ai_report_help">Copia este informe en el hilo de Claude que lo pidió. Solo contiene nombres de campos, recuentos y códigos de estado.</string>
     <string name="activity_blocked">El modo automático bloqueó un paso: %1$s</string>
     <string name="activity_blocked_plain">El modo automático bloqueó un paso</string>

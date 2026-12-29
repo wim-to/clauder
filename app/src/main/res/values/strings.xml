@@ -118,7 +118,8 @@
     <string name="sign_out_body">Clauder forgets your sign-in and what it read from claude.ai.</string>
     <string name="claude_ai_testing">Testing, this takes about 20 seconds…</string>
     <string name="claude_ai_unreadable">The sign-in can no longer be read on this phone. Sign out and sign in again.</string>
-    <string name="claude_ai_not_stored">This phone couldn’t store the sign-in. Free up space and try again.</string>
+    <string name="claude_ai_not_stored">This phone couldn’t store the sign-in. Try again.</string>
+    <string name="storage_full">No room left on this phone to save this. Free up space and try again.</string>
     <string name="claude_ai_report_help">Copy this report into the Claude thread that asked for it. It holds only field names, counts and status codes.</string>
     <string name="activity_blocked">Auto mode blocked a step: %1$s</string>
     <string name="activity_blocked_plain">Auto mode blocked a step</string>

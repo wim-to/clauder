@@ -66,7 +66,7 @@ push service.
   activity marks didn't move (`RemoteThreads.keepsThreads`), because reading a thread in the Claude
   app clears its flag without moving them. The same goes for a project with a thread whose session
   changed status, came or went (`RemoteThreads.sessionsMoved`). When a project leaves the list, the sessions of its threads are
-  remembered (`RemoteSnapshot.left`), so they don't come back as plain Code sessions.
+  remembered (`RemoteSnapshot.left`), so they don't come back as plain Code sessions. A refresh someone asks for reads every list again.
   A new thread doesn't move them either: when the session list has a working or waiting session that
   no known thread has, every thread list is read once to find it (`RemoteThreads.newcomers`; the
   `unbound:` mark in `readAt` stops a plain Code session from causing that again). A row counts as changed for its
@@ -147,8 +147,8 @@ push service.
 - **Changes and notifications:** after each read, `ClauderApp.showRemoteChanges` compares the rows
   with the ones before (`RemoteThreads.changes`) and updates the notification of each session whose
   shown state changed, and cancels the ones that are gone. The first read after
-  signing in shows what waits without a sound. A question or an error that is new
-  (`AlertLedger.newWait`) always shows its notification, also when the ledger keeps it silent. Android
+  signing in shows what waits without a sound. A question, error or result that is new always shows
+  its notification (`AlertLedger.show`), also when the ledger keeps it silent. Android
   takes all notifications away at a restart and an update; at the next start of the app they come
   back without a sound (`ClauderApp.restoreClearedNotifications`), and so they do when notifications are
   allowed again. One that was swiped away stays away until the thread changes status or has something
@@ -192,11 +192,12 @@ push service.
   (`NotificationPlan.Kind`): Needs you and Needs input are titled "Claude needs your input", tinted
   in the "waiting on you" colour and have an Answer button; Failed is titled "Claude ran into an error", in the same colour, with an Open
   button; Ready for review keeps the thread's
-  title with "Ready for review" in the header, is tinted grey and has no Answer button. A new reply
-  in a thread that is Ready for review (its `last_reply_at` moved, `AlertLedger.newReply`) posts
-  its notification again, also after it was swiped away; plain sessions, which have no reply time,
-  don't
-  count; theirs shows again after each turn Clauder saw them work.
+  title with "Ready for review" in the header, is tinted grey and has no Answer button. What a thread's
+  notification last told is remembered too (`AlertMark.shown`, `AlertLedger.show`): something new (the next
+  reply to review by its `last_reply_at`, another question or error) always shows it again, and so does
+  a wait after Clauder took it away itself because the thread worked or went idle for a moment. One that
+  was swiped away or opened stays away until then. Plain sessions have no reply time; their result shows
+  again after each turn Clauder saw them work.
   The channels of earlier versions (`waiting`, `updates`, `task_progress`, `chat_replies`, `runs`, `all_sessions`)
   are deleted. Whether it
   sounds is decided per thread by `AlertLedger`, which remembers (device-only, `alert_marks` in the

@@ -29,6 +29,8 @@ data class AlertMark(
     val workingSince: Long? = null,
     /** Which question it last made a sound for (a hash, not its text); null when it asked none. */
     val question: Int? = null,
+    /** What its last notification told ([AlertLedger.show]); null when Clauder took that one away itself. */
+    val shown: Int? = null,
 )
 
 object AlertLedger {
@@ -66,7 +68,7 @@ object AlertLedger {
                         (NotificationPlan.urgent(status) && status != m.status) ||
                         nowMillis - m.atMillis >= RENOTIFY_MS
                     )
-                alert to if (alert) AlertMark(status, nowMillis, question = question) else m.copy(workingSince = null, question = m.question ?: question)
+                alert to if (alert) AlertMark(status, nowMillis, question = question, shown = m.shown) else m.copy(workingSince = null, question = m.question ?: question)
             }
         }
     }
@@ -74,38 +76,47 @@ object AlertLedger {
     /**
      * What to remember of [mark] once its row left the board (the working and waiting sessions),
      * with the [state] it has now, or null when claude.ai no longer lists it. Resolved, archived or
-     * gone: the next wait is a new one and alerts. Idle: it only stopped working.
+     * gone: the next wait is a new one and alerts. Idle: it only stopped working; when that was a real
+     * turn ([WORK_MS]), its next wait alerts too.
      */
-    fun left(mark: AlertMark?, state: SessionState?): AlertMark? = when (state) {
-        null, SessionState.Done, SessionState.Ended -> if (mark == null) null else AlertMark()
-        else -> mark?.copy(workingSince = null)
+    fun left(mark: AlertMark?, state: SessionState?, nowMillis: Long): AlertMark? = when {
+        mark == null -> null
+        state == null || state == SessionState.Done || state == SessionState.Ended -> AlertMark()
+        mark.workingSince != null && nowMillis - mark.workingSince >= WORK_MS -> mark.copy(status = null, workingSince = null)
+        else -> mark.copy(workingSince = null)
     }
 
-    /**
-     * True when [next] is a project thread with a result to review (Ready for review) that has a
-     * reply [previous] didn't: claude.ai's `last_reply_at` moved. Such a reply goes on the quiet
-     * "Updates" channel again, also when it was swiped away, while the "Waiting on you" sound keeps
-     * to [decide]'s once per hand-over. A plain session has no reply time, so it never counts.
-     */
-    fun newReply(previous: TaskList?, next: TaskList): Boolean =
-        previous != null &&
-            next.apiStatus == ThreadStatus.ReadyForReview &&
-            !isPlainSession(next) &&
-            next.updatedAt != previous.updatedAt
+    /** What [show] decided: whether the notification is [shown] again when it isn't there any more,
+     * whether that is [news] (a next reply to review, which may use its quiet channel), and the [mark] to keep. */
+    data class Shown(val shown: Boolean, val news: Boolean, val mark: AlertMark)
 
     /**
-     * True when [next] newly waits for the person to act: it just began to, or it now asks or failed
-     * on something else than [previous] did. Its notification then shows, also when [decide] says it
-     * makes no sound: a question must never go without one. A plain session has no reply time
-     * ([newReply]), so its result shows again after every turn it was seen working.
+     * Whether the notification of [next] must be there after this read, sound or not ([decide]). [showing]:
+     * it still is, from before the read. Two rules keep a wait from going without one:
+     * - what it says is new, compared with what was last shown for the thread and not with the last read (a
+     *   reply can already be there while the turn that wrote it still ends);
+     * - Clauder took it away itself, as the thread worked or went idle for a moment.
+     * One the person swiped away or opened stays away until there is something new.
      */
-    fun newWait(previous: TaskList?, next: TaskList): Boolean {
-        val status = next.apiStatus
-        if (status == ThreadStatus.ReadyForReview) return isPlainSession(next) && previous?.state == SessionState.Running
-        if (!NotificationPlan.urgent(status)) return false
-        return previous?.apiStatus != status || previous.need != next.need ||
-            (status == ThreadStatus.Failed && previous.updatedAt != next.updatedAt)
+    fun show(previous: TaskList?, next: TaskList, mark: AlertMark, showing: Boolean): Shown {
+        if (next.state != SessionState.Waiting) return Shown(shown = false, news = false, if (isPlainSession(next)) mark.copy(shown = null) else away(mark, showing))
+        val content = contentOf(next)
+        val shown = mark.shown != content || (NotificationPlan.urgent(next.apiStatus) && previous?.apiStatus != next.apiStatus)
+        val news = mark.shown != null && mark.shown != content && next.apiStatus == ThreadStatus.ReadyForReview
+        return Shown(shown, news, mark.copy(shown = content))
     }
+
+    /** [mark] once Clauder takes the thread's notification away: one that was [showing] comes back with the next wait. */
+    fun away(mark: AlertMark, showing: Boolean): AlertMark = if (showing) mark.copy(shown = null) else mark
+
+    /** What the thread's notification tells, as a hash: another one is worth showing again. A plain session's
+     * time is its last event, not a reply, so it doesn't count; every turn it is seen working does ([show]). */
+    private fun contentOf(list: TaskList): Int = when {
+        NotificationPlan.urgent(list.apiStatus) ->
+            listOf(list.apiStatus.name, list.need, list.decision?.question, list.updatedAt.takeIf { list.apiStatus == ThreadStatus.Failed })
+        isPlainSession(list) -> listOf(list.apiStatus.name)
+        else -> listOf(list.apiStatus.name, list.updatedAt)
+    }.hashCode()
 
     private fun isPlainSession(list: TaskList) = list.key.startsWith(TaskList.CLAUDE_AI_KEY_PREFIX + PLAIN_SESSION_PART)
 
@@ -114,7 +125,7 @@ object AlertLedger {
 
     /** [marks] without the threads last touched more than [FORGET_MS] ago. */
     fun prune(marks: Map<String, AlertMark>, nowMillis: Long): Map<String, AlertMark> =
-        marks.filterValues { (it.status != null || it.workingSince != null) && nowMillis - maxOf(it.atMillis, it.workingSince ?: 0) < FORGET_MS }
+        marks.filterValues { (it.status != null || it.workingSince != null || it.shown != null) && nowMillis - maxOf(it.atMillis, it.workingSince ?: 0) < FORGET_MS }
 
     fun toJson(marks: Map<String, AlertMark>): String = JSONObject().apply {
         marks.forEach { (key, m) ->
@@ -124,7 +135,8 @@ object AlertLedger {
                     .put("status", m.status?.name ?: JSONObject.NULL)
                     .put("at", m.atMillis)
                     .put("workingSince", m.workingSince ?: JSONObject.NULL)
-                    .put("question", m.question ?: JSONObject.NULL),
+                    .put("question", m.question ?: JSONObject.NULL)
+                    .put("shown", m.shown ?: JSONObject.NULL),
             )
         }
     }.toString()
@@ -140,6 +152,7 @@ object AlertLedger {
                     atMillis = m.optLong("at"),
                     workingSince = if (m.isNull("workingSince")) null else m.optLong("workingSince"),
                     question = if (m.isNull("question")) null else m.optInt("question"),
+                    shown = if (m.isNull("shown")) null else m.optInt("shown"),
                 )
             }.toMap()
         } catch (e: JSONException) {

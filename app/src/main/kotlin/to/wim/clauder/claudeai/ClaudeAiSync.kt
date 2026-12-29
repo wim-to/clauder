@@ -94,7 +94,7 @@ object ClaudeAiSync {
      * (null when skipped or claude.ai didn't answer). [onOrganization] is called when a different
      * organization than [savedOrganization] answered, so it can be kept. [onSignInRefused] is
      * called when claude.ai no longer accepts the sign-in ([SignInCheck]). Null too when the person
-     * signed out or in since [generation]: the result belongs to a sign-in that is gone.
+     * signed out or in since [generation] ([everything]: see [read]): the result belongs to a sign-in that is gone.
      */
     suspend fun refresh(
         calls: ClaudeAiCalls,
@@ -104,6 +104,7 @@ object ClaudeAiSync {
         minGapMillis: Long = MIN_GAP_MS,
         onSignInRefused: suspend () -> Unit = {},
         generation: Int = this.generation,
+        everything: Boolean = false,
     ): RemoteSnapshot? = running.withLock {
         val previous = synchronized(lock) {
             if (generation != this.generation || nowMillis - lastStartMillis in 0 until minGapMillis) return@withLock null
@@ -112,7 +113,7 @@ object ClaudeAiSync {
             snapshotFlow.value
         }
         val result = try {
-            read(calls, savedOrganization, nowMillis, previous, onSignInRefused)
+            read(calls, savedOrganization, nowMillis, previous, onSignInRefused, everything)
         } catch (e: CancellationException) {
             synchronized(lock) { if (generation == this.generation) changedMeanwhile = null }
             throw e
@@ -214,7 +215,8 @@ object ClaudeAiSync {
      * One read, or null when claude.ai didn't answer the projects call for any organization. A
      * project keeps the threads read before when [RemoteThreads.keepsThreads] says nothing in it can
      * have changed; otherwise its thread list is read again. [onSignInRefused] is called when the
-     * read failed because claude.ai no longer accepts the sign-in.
+     * read failed because claude.ai no longer accepts the sign-in. [everything]: a read the person asked for,
+     * which keeps no thread list from before.
      */
     suspend fun read(
         calls: ClaudeAiCalls,
@@ -222,6 +224,7 @@ object ClaudeAiSync {
         nowMillis: Long,
         previous: RemoteSnapshot? = null,
         onSignInRefused: suspend () -> Unit = {},
+        everything: Boolean = false,
     ): RemoteSnapshot? {
         val (organization, projectsBody) = projectList(calls, savedOrganization, onSignInRefused) ?: return null
         val same = previous?.takeIf { it.organization == organization }
@@ -239,7 +242,7 @@ object ClaudeAiSync {
             val before = same?.projects?.firstOrNull { it.id == project.id }
             val kept = same?.threads.orEmpty().filter { it.project.id == project.id }
             val readAt = same?.readAt?.get(mark)
-            if (newcomers.isEmpty() && RemoteThreads.keepsThreads(before, project, readAt, nowMillis, kept) &&
+            if (!everything && newcomers.isEmpty() && RemoteThreads.keepsThreads(before, project, readAt, nowMillis, kept) &&
                 !RemoteThreads.sessionsMoved(kept, same?.sessions.orEmpty(), sessions)
             ) {
                 threadReads[mark] = readAt!!
