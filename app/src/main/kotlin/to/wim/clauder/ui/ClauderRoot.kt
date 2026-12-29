@@ -30,6 +30,9 @@ import to.wim.clauder.ui.settings.SettingsScreen
 import to.wim.clauder.ui.tasks.TaskListScreen
 import to.wim.clauder.ui.theme.rememberReducedMotion
 
+/** Differs every time Android starts the app. */
+private val PROCESS = System.currentTimeMillis()
+
 /**
  * The app is one screen: the list of everything still open ([TaskListScreen]), with a filter per
  * project. Settings and the claude.ai sign-in page are child pages; Back on a
@@ -45,17 +48,19 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
     // claude.ai is read when the app opens or comes back, whichever page shows, and again after
     // signing in, also over a sign-in that expired. Until that read has finished, pages without rows
     // show placeholders, not an error.
-    var firstReadDone by rememberSaveable { mutableStateOf(false) }
+    // Kept over a rotation, not over a restart of the app: then the saved list still has to load.
+    var readIn by rememberSaveable { mutableStateOf(0L) }
+    val firstReadDone = readIn == PROCESS
     var readFor by rememberSaveable { mutableStateOf<Int?>(null) }
     // That read failed: the list says so once.
     var openingFailed by remember { mutableStateOf(false) }
     LaunchedEffect(resumes) {
         app.claudeAiLogin.signInNumber.distinctUntilChanged().collectLatest { signIn ->
-            if (signIn != readFor) firstReadDone = false
+            if (signIn != readFor) readIn = 0L
             readFor = signIn
             if (signIn == null) return@collectLatest
             openingFailed = !ClaudeAiRefresh.run(app, now = false)
-            firstReadDone = true
+            readIn = PROCESS
         }
     }
 

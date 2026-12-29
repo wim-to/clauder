@@ -83,6 +83,7 @@ import to.wim.clauder.tasks.RowActions
 import to.wim.clauder.tasks.ShortTime
 import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.tasks.ThreadStatus
+import to.wim.clauder.ui.theme.EmptyMessage
 import to.wim.clauder.ui.theme.TileDefaults
 import to.wim.clauder.ui.theme.Unfolding
 import to.wim.clauder.ui.theme.arrowRotation
@@ -225,33 +226,27 @@ internal fun rememberNow(): Long {
 
 /** There never was a thread here, so nothing was checked off either. */
 @Composable
-private fun NoThreads() = BigSign(stringResource(R.string.tasks_empty_title), stringResource(R.string.tasks_empty_body)) {
-    Icon(painterResource(R.drawable.ic_inbox), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(64.dp))
+private fun NoThreads() = Box(Modifier.readableWidth().fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+    EmptyMessage(R.drawable.ic_inbox, stringResource(R.string.tasks_empty_title), body = stringResource(R.string.tasks_empty_body))
 }
 
 /** Nothing is open and nothing runs: a big check. */
 @Composable
-private fun AllDone() = BigSign(stringResource(R.string.all_done_title), stringResource(R.string.all_done_body)) {
-    CheckRing(MaterialTheme.colorScheme.primary, Modifier.size(88.dp), checked = true, filled = false)
-}
-
-/** What takes the rows' place when there is nothing open: a big [sign] above its words. */
-@Composable
-private fun BigSign(title: String, body: String, sign: @Composable () -> Unit) {
+private fun AllDone() {
     Column(
         Modifier.readableWidth().padding(horizontal = 24.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        sign()
+        CheckRing(MaterialTheme.colorScheme.primary, Modifier.size(88.dp), checked = true, filled = false)
         Text(
-            title,
+            stringResource(R.string.all_done_title),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         Text(
-            body,
+            stringResource(R.string.all_done_body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

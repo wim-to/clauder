@@ -8,7 +8,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import to.wim.clauder.tasks.AlertLedger
 import to.wim.clauder.tasks.SessionState
+import to.wim.clauder.tasks.TaskList
+import to.wim.clauder.tasks.ThreadStatus
 
 /** What a read may never do: lose good data, bring back what changed meanwhile, or mix accounts. */
 class SyncIntegrityTest {
@@ -289,5 +292,60 @@ class SyncIntegrityTest {
         val none = Site { if (it.startsWith("v1/code/channels?")) CallResult(200, """{"data":[]}""") else null }
         assertEquals(org, ClaudeAiSync.read(none, null, now)!!.organization)
         assertEquals(org, none.organization)
+    }
+
+    /** One read's row of a project thread that waits without a decision card, whose session has [events]. */
+    private fun waiting(bucket: String, vararg events: String, last: Int): TaskList = runBlocking {
+        val session = """{"id":"session_A","title":"One","status":"active","status_bucket":"$bucket","last_event_at":"2026-12-04T11:0$last:00Z"}"""
+        val site = Site {
+            when {
+                it.startsWith("v1/code/sessions?") -> CallResult(200, """{"data":[$session]}""")
+                it.contains("/events") -> CallResult(200, """{"data":[${events.joinToString(",")}]}""")
+                else -> null
+            }
+        }
+        RemoteThreads.rows(ClaudeAiSync.read(site, org, now)).single()
+    }
+
+    private fun claude(seq: Int, call: String) =
+        """{"sequence_num":$seq,"event_type":"message","payload":{"type":"assistant","message":{"content":[$call]}}}"""
+    private val bash = """{"type":"tool_use","name":"Bash","input":{"command":"ls"}}"""
+    private fun post(text: String) = """{"type":"tool_use","name":"mcp__hearthbot__post_message","input":{"text":"$text"}}"""
+    private fun person(seq: Int) = """{"sequence_num":$seq,"event_type":"message","payload":{"type":"user","message":{"content":"ok"}}}"""
+
+    private fun soundsAfter(first: TaskList, next: TaskList): Pair<Boolean, Boolean> {
+        val mark = AlertLedger.show(null, first, AlertLedger.decide(null, first, null, 0).second, showing = false).mark
+        val (sound, after) = AlertLedger.decide(first, next, mark, 10 * 60_000L)
+        return sound to AlertLedger.show(first, next, after, showing = false).shown
+    }
+
+    @Test
+    fun `a second permission or message of a project thread alerts, though no read saw Claude work in between`() {
+        val first = waiting("blocked", claude(1, post("Started")), claude(2, bash), last = 1)
+        assertEquals(ThreadStatus.NeedsYou, first.apiStatus)
+        assertEquals(true to true, soundsAfter(first, waiting("blocked", claude(1, post("Started")), claude(2, bash), person(3), claude(4, bash), last = 5)))
+        // The person's own answer, still waiting a moment later, is no new question.
+        assertEquals(false to false, soundsAfter(first, waiting("blocked", claude(1, post("Started")), claude(2, bash), person(3), last = 5)))
+        val asks = waiting("idle", claude(1, post("Which one?")), last = 1)
+        assertEquals(true to true, soundsAfter(asks, waiting("idle", claude(1, post("Which one?")), person(2), claude(3, post("Which one?")), last = 5)))
+        // A wake that posts nothing neither.
+        assertEquals(false to false, soundsAfter(asks, waiting("idle", claude(1, post("Which one?")), claude(3, bash), last = 5)))
+    }
+
+    @Test
+    fun `an organization that didn't answer is never passed over for an empty one, and an empty one isn't kept`() = runBlocking {
+        val busy = Site { if (it.startsWith("v1/code/channels?")) (if (organization == org) CallResult(429, "") else CallResult(200, """{"data":[]}""")) else null }
+        assertNull(ClaudeAiSync.read(busy, null, now))
+        val kept = mutableListOf<String>()
+        val empty = Site { if (it.startsWith("v1/code/channels?")) CallResult(200, """{"data":[]}""") else null }
+        assertNotNull(ClaudeAiSync.refresh(empty, null, now, { kept += it }, minGapMillis = 0))
+        assertEquals(emptyList<String>(), kept)
+    }
+
+    @Test
+    fun `looking up sessions stops when claude_ai is busy`() = runBlocking {
+        val site = Site { if (it.startsWith("v1/code/sessions/") || it.contains("thread_roots_only")) CallResult(429, "") else null }
+        ClaudeAiSync.read(site, org, now)
+        assertEquals(1, site.asked.count { it == ClaudeAi.Paths.session("session_A") || it == ClaudeAi.Paths.session("session_P") })
     }
 }

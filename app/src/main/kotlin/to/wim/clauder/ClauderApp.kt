@@ -345,7 +345,8 @@ class ClauderApp : Application() {
                 ClaudeAiJob.schedule(this)
                 TaskNotifier.cancelSignedOut(this)
             }
-            showRemoteChanges(signIn, before, snapshot)
+            // As it is now: a thread checked off since this read ended stays checked off.
+            showRemoteChanges(signIn, before, ClaudeAiSync.snapshot.value ?: snapshot)
             // Launchers limit how often shortcuts change, so only when the latest projects did.
             if (AppShortcuts.changed(before, snapshot)) AppShortcuts.update(this, snapshot)
             true
@@ -368,6 +369,7 @@ class ClauderApp : Application() {
         val board = RemoteThreads.rows(after)
         val earlier = RemoteThreads.rows(before)
         // CI that failed or a merge since the last read, with the title of the row that links to it.
+        val alerted = mutableSetOf<String>()
         if (before != null) {
             // First, as a merge since the last read shows in the same place.
             PullRequests.recovered(before.pullRequests, after.pullRequests).forEach { TaskNotifier.cancelPrAlert(this, it) }
@@ -376,7 +378,10 @@ class ClauderApp : Application() {
                 val row = PullRequests.threadFor(alert, RemoteThreads.rows(after, includeInactive = true) + known)
                 // One that was already checked off stays quiet, as a muted one does.
                 val checkedOff = row != null && known.any { it.key == row.key && it.isFinished }
-                if (!checkedOff && (row == null || row.key !in store.muted.first())) TaskNotifier.showPrAlert(this, alert, row)
+                if (!checkedOff && (row == null || row.key !in store.muted.first())) {
+                    alerted += alert.pr.url
+                    TaskNotifier.showPrAlert(this, alert, row)
+                }
             }
         }
         val changes = RemoteThreads.changes(earlier, board)
@@ -385,6 +390,8 @@ class ClauderApp : Application() {
         // Resolved in the Claude app, also from idle: the alert about its pull request goes too.
         val finished = all.values.filter { it.isFinished && allBefore[it.key]?.isFinished == false }
         finished.forEach { row -> row.pr?.let { TaskNotifier.cancelPrAlert(this, it.url) } }
+        // Archived there: it left the list, and so did what its pull request alert was about.
+        (allBefore - all.keys).values.forEach { row -> row.pr?.url?.takeIf { it !in alerted }?.let { TaskNotifier.cancelPrAlert(this, it) } }
         if (changes.shown.isEmpty() && changes.gone.isEmpty() && finished.isEmpty()) {
             // The widget counts the minutes a session waits, so it is drawn again now and then.
             val now = System.currentTimeMillis()
@@ -402,7 +409,8 @@ class ClauderApp : Application() {
             AlertLedger.left(marks[it], all[it]?.state, now)?.let { m -> marks[it] = AlertLedger.away(m, TaskNotifier.isShowing(this, it)) }
             TaskNotifier.cancel(this, it)
         }
-        changes.shown.forEach { (previous, list) ->
+        // The most urgent first, as Android drops notifications when many come at once.
+        changes.shown.sortedByDescending { (_, list) -> NotificationPlan.urgency(list.apiStatus) }.forEach { (previous, list) ->
             val (sound, mark) = AlertLedger.decide(previous, list, marks[list.key], now)
             val show = AlertLedger.show(previous, list, mark, TaskNotifier.isShowing(this, list.key))
             marks[list.key] = show.mark

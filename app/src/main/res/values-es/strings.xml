@@ -77,9 +77,9 @@
         <item quantity="many">%d te esperan</item>
     </plurals>
     <plurals name="chip_working">
-        <item quantity="one">%d activa</item>
-        <item quantity="other">%d activas</item>
-        <item quantity="many">%d activas</item>
+        <item quantity="one">%d activo</item>
+        <item quantity="other">%d activos</item>
+        <item quantity="many">%d activos</item>
     </plurals>
     <string name="activity_shell">Shell: %1$s</string>
     <string name="activity_edit">Editando %1$s</string>

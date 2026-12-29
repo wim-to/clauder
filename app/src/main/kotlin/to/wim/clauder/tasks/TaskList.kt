@@ -100,9 +100,9 @@ data class TaskList(
     /** The project's icon and colour as claude.ai names them (see [ProjectLook]). */
     val projectIcon: String? = null,
     val projectColor: String? = null,
-    /** While it is blocked or failed: when its session last did something. A later one is a later question, also when
-     * no read saw it work in between. */
-    val blockedAt: String? = null,
+    /** While it asks something or failed: which act of Claude did that (a number that only means something next to
+     * another one). Another one is another question, also when no read saw Claude work in between. */
+    val asked: Long? = null,
 ) {
     /** The status every label, section and notification shows: claude.ai's own, else the one
      * [state] stands for. A status that no longer fits [state] (after a copy that changed only the
@@ -137,9 +137,6 @@ data class TaskList(
 
     /** When the session last did something, if [updatedAt] can be read. */
     fun updatedMillis(): Long? = parseMillis(updatedAt)
-
-    /** [blockedAt] as epoch millis. */
-    fun blockedMillis(): Long? = blockedAt?.let(::parseMillis)
 
     /** When the reminder fires, if it is still ahead at [nowMillis]. */
     fun wakeAtMillis(nowMillis: Long): Long? = wakeAt?.let(::parseMillis)?.takeIf { it > nowMillis }

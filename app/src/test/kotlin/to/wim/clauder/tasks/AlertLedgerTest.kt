@@ -242,15 +242,13 @@ class AlertLedgerTest {
         assertFalse(AlertLedger.decide(idle, question, short, 3 * minute).first)
     }
 
-    private fun blocked(minutes: Int) = row(ThreadStatus.NeedsInput).copy(
-        key = "claudeai:session:s1", blockedAt = java.time.Instant.parse("2026-12-03T10:00:00Z").plusSeconds(minutes * 60L).toString(),
-    )
+    private fun blocked(asked: Long) = row(ThreadStatus.NeedsInput).copy(key = "claudeai:session:s1", asked = asked)
 
     @Test
     fun `a second question shows and sounds although no read saw Claude work in between`() {
         assertEquals(listOf(true, false, true), there(blocked(0), blocked(0), blocked(5), swiped = setOf(1)))
         assertEquals(listOf(true, false, true, false), sounds(blocked(0) to minute, blocked(0) to 2 * minute, blocked(5) to 6 * minute, blocked(5) to 7 * minute))
-        // Within two minutes it only shows, so an event that comes in late makes no sound.
+        // Within two minutes of the last sound it only shows.
         assertEquals(listOf(true, false), sounds(blocked(0) to 0, blocked(1) to minute))
     }
 
@@ -265,8 +263,15 @@ class AlertLedgerTest {
 
     @Test
     fun `a thread still listed keeps its mark however old`() {
-        val marks = mapOf("a" to AlertMark(ThreadStatus.ReadyForReview, 0L, shown = 3, blockedAt = 9L), "b" to AlertMark(ThreadStatus.ReadyForReview, 0L))
+        val marks = mapOf("a" to AlertMark(ThreadStatus.ReadyForReview, 0L, shown = 3, asked = 9L), "b" to AlertMark(ThreadStatus.ReadyForReview, 0L))
         assertEquals(marks, AlertLedger.fromJson(AlertLedger.toJson(marks)))
         assertEquals(setOf("a"), AlertLedger.prune(marks, 2 * AlertLedger.FORGET_MS, listed = setOf("a")).keys)
+    }
+
+    @Test
+    fun `the last places for notifications are kept for questions`() {
+        assertTrue(NotificationPlan.fits(NotificationPlan.Kind.Quiet, 17))
+        assertFalse(NotificationPlan.fits(NotificationPlan.Kind.Quiet, 18))
+        assertTrue(NotificationPlan.fits(NotificationPlan.Kind.Urgent, 24))
     }
 }
