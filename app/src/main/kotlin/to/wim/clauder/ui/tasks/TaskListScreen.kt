@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -182,7 +184,9 @@ internal fun TaskListContent(
     actions: ListActions,
 ) {
     val snackbar = remember { SnackbarHostState() }
-    val rowActions = rememberRowActions(snackbar, actions.outlives, actions.resolve, actions.reopen, actions.mute)
+    // The one "Couldn't reach claude.ai" message there is; none once claude.ai was read again, and it never holds up an Undo.
+    var failure by remember { mutableStateOf<Job?>(null) }
+    val rowActions = rememberRowActions(snackbar, actions.outlives, actions.resolve, actions.reopen, actions.mute, beforeUndo = { failure?.cancel() })
     // Rows being checked off hide while their Undo shows, and are no longer counted.
     val left = remember(lists, rowActions.closing) { RowActions.hidden(lists, rowActions.closing) }
     val groups = remember(left, projects) { OpenList.groups(left, projects) }
@@ -237,8 +241,6 @@ internal fun TaskListContent(
     val currentNeedsSignIn by rememberUpdatedState(status.needsSignIn)
     val scope = rememberCoroutineScope()
     val failedText = stringResource(R.string.tasks_error_title)
-    // One message at a time, and none once claude.ai was read again.
-    var failure by remember { mutableStateOf<Job?>(null) }
     val sayFailed: () -> Unit = {
         failure?.cancel()
         failure = scope.launch { snackbar.showSnackbar(failedText) }
@@ -366,7 +368,13 @@ private fun GroupChip(name: String, open: Int, selected: Boolean, icon: (@Compos
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(if (open > 0) stringResource(R.string.section_count, name, open) else name, maxLines = 1) },
+        label = {
+            // A long name is cut, so that the count and the next chip stay in sight.
+            Row(Modifier.widthIn(max = 220.dp)) {
+                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (open > 0) Text(stringResource(R.string.section_count, "", open), maxLines = 1)
+            }
+        },
         leadingIcon = icon,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = colors.surface,

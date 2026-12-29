@@ -254,9 +254,9 @@ Count: 0 Critical, 1 High, 5 Medium, 7 Low; 11 fixed, 2 open.
 | CL-134 | Screens | "Couldn't reach claude.ai" could flash while the app loaded after Android had stopped it; "No threads right now" had two looks; mixed genders in Spanish and Italian | Low | CONFIRMED (code path, picture) | ui/, res/values-es, res/values-it | FIXED |
 | CL-135 | Docs | PRIVACY.md did not name the look-up of a session's project while reading | Low | CONFIRMED (read) | PRIVACY.md | FIXED |
 | CL-136 | Notifications | Swiped notifications come back once, silently, after a restart or an update | Low | CONFIRMED (code path) | ClauderApp.kt | OPEN |
-| CL-137 | Screens | The sign-in page doesn't handle Android stopping the web page's own process | Low | SUSPECTED | ui/claudeai/ClaudeAiLoginScreen.kt | OPEN |
+| CL-137 | Screens | The sign-in page doesn't handle Android stopping the web page's own process | Low | SUSPECTED | ui/claudeai/ClaudeAiLoginScreen.kt | FIXED (round 7) |
 
-Count: 0 Critical, 1 High, 2 Medium, 7 Low; 8 fixed, 2 open.
+Count: 0 Critical, 1 High, 2 Medium, 7 Low; 8 fixed, 2 open (CL-137 fixed in round 7).
 
 ## Fourth audit, 2026-12-29, round 6 (head 4c5734f, new reviewers)
 
@@ -274,3 +274,19 @@ Count: 0 Critical, 1 High, 2 Medium, 7 Low; 8 fixed, 2 open.
 | CL-147 | Texts | The status widget used the singular for several waiting threads (nl, de, fr, es, it); PRIVACY.md did not name the read before marking as read | Low | CONFIRMED (read) | widget/CountsWidget.kt, PRIVACY.md | FIXED |
 
 Count: 0 Critical, 0 High, 5 Medium, 5 Low; all fixed.
+
+## Fourth audit, 2026-12-29, round 7 (head cd6c55c, new reviewers)
+
+| ID | Area | Title | Severity | Evidence | Where | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| CL-148 | Notifications | The second of two permission questions asked together could go unannounced; one call ending by itself could sound (rest of CL-139) | Medium | CONFIRMED (test); that claude.ai asks them this way is SUSPECTED | claudeai/RemoteSessions.kt | FIXED |
+| CL-149 | Notifications | In a thread with an ended or old session as well, a second question could stay silent (from CL-143) | Medium | CONFIRMED (test) | claudeai/RemoteThreads.kt | FIXED |
+| CL-150 | Notifications | An earlier question could sound again once a permission prompt after it was answered (rest of CL-138) | Medium | CONFIRMED (test) | tasks/AlertLedger.kt | FIXED |
+| CL-151 | Notifications | A permission prompt stayed hidden behind an open decision card | Low | CONFIRMED (code path) | claudeai/RemoteThreads.kt | FIXED (it sounds; the text stays the card's) |
+| CL-152 | Notifications | A swiped question could come back silently when its events weren't read once; an update could sound once per waiting thread | Low | CONFIRMED (code path) | tasks/AlertLedger.kt | FIXED (except when they weren't read the first time) |
+| CL-153 | Notifications | After a restart many notifications came back newest first, not questions first; a result without room only gets another try when its row changes | Low | CONFIRMED (code path) | tasks/TaskNotifier.kt, ClauderApp.kt | FIXED the order; the retry is OPEN |
+| CL-154 | Sync | With more than 8 busy sessions a waiting one could stay unread | Low | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-155 | Screens | "Couldn't reach claude.ai" could still delay an Undo (rest of CL-142); a long project name could push its count and the next chip out of sight | Low | CONFIRMED (code path) | ui/tasks/ | FIXED |
+| CL-156 | Docs | PRIVACY.md named the organization list only under "Test" | Low | CONFIRMED (read) | PRIVACY.md | FIXED |
+
+Count: 0 Critical, 0 High, 3 Medium, 6 Low; 8 fixed, 1 partly open. The second round in a row without Critical or High: the audit ends here.

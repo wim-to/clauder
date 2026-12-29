@@ -101,7 +101,7 @@ data class TaskList(
     val projectIcon: String? = null,
     val projectColor: String? = null,
     /** While it asks something or failed: which act of Claude did that (a number that only means something next to
-     * another one). Another one is another question, also when no read saw Claude work in between. */
+     * another one). A higher one is another question, also when no read saw Claude work in between. */
     val asked: Long? = null,
 ) {
     /** The status every label, section and notification shows: claude.ai's own, else the one

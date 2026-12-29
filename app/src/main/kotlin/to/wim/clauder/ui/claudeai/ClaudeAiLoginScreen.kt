@@ -3,6 +3,7 @@ package to.wim.clauder.ui.claudeai
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -26,6 +27,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +62,8 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
     var saved by remember { mutableStateOf(false) }
     // The page's load progress, 0 to 100; the bar under the app bar shows while it is below 100.
     var progress by remember { mutableIntStateOf(0) }
+    // How often Android stopped the page's own process (low memory while in another app); the page then starts again.
+    var lost by remember { mutableIntStateOf(0) }
     val page = rememberSaveable(saver = SignInPage.Saver) { SignInPage() }
     BackHandler { onDone() }
 
@@ -112,19 +116,30 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            AndroidView(
-                factory = { context ->
-                    signInWebView(context, page.state, onPage = { checkCookie() }, onProgress = { progress = it }).also { page.view = it }
-                },
-                modifier = Modifier.fillMaxSize(),
-                // Its cache would keep pages of claude.ai, and a WebView isn't freed by itself.
-                onRelease = { view ->
-                    page.view = null
-                    view.stopLoading()
-                    view.clearCache(true)
-                    view.destroy()
-                },
-            )
+            key(lost) {
+                AndroidView(
+                    factory = { context ->
+                        signInWebView(
+                            context, page.state.takeIf { lost == 0 }, onPage = { checkCookie() }, onProgress = { progress = it },
+                            onLost = {
+                                page.view = null
+                                if (lost < MAX_LOST) lost++ else onDone()
+                            },
+                        ).also { page.view = it }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    // Its cache would keep pages of claude.ai, and a WebView isn't freed by itself. One that lost its
+                    // process can only be destroyed.
+                    onRelease = { view ->
+                        if (page.view === view) {
+                            page.view = null
+                            view.stopLoading()
+                            view.clearCache(true)
+                        }
+                        view.destroy()
+                    },
+                )
+            }
         }
     }
     // Leaving the page without signing in leaves nothing behind. Rotating the phone or switching
@@ -134,6 +149,8 @@ fun ClaudeAiLoginScreen(app: ClauderApp, onDone: () -> Unit) {
         onDispose { if (!saved && activity?.isChangingConfigurations != true) ClaudeAiLogin.forgetWebLogin() }
     }
 }
+
+private const val MAX_LOST = 3
 
 /** Where the person was on the sign-in page, so that turning the phone doesn't start it over. */
 private class SignInPage(val state: Bundle? = null) {
@@ -154,6 +171,7 @@ private fun signInWebView(
     state: Bundle?,
     onPage: () -> Unit,
     onProgress: (Int) -> Unit,
+    onLost: () -> Unit,
 ): WebView = WebView(context).apply {
     settings.javaScriptEnabled = true
     settings.domStorageEnabled = true
@@ -162,6 +180,11 @@ private fun signInWebView(
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = onPage()
         override fun onPageFinished(view: WebView, url: String) = onPage()
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = onPage()
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            // Unanswered, Android stops the whole app.
+            onLost()
+            return true
+        }
     }
     webChromeClient = object : WebChromeClient() {
         override fun onProgressChanged(view: WebView, newProgress: Int) = onProgress(newProgress)

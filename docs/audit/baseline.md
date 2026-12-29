@@ -24,3 +24,13 @@
 | Python script tests | 36, 0 failed | 38, 0 failed |
 
 Scanners: zizmor ran (16 high: 15 actions pinned to a tag instead of a commit, 1 cache use in the release job; see CL-48). Semgrep could not fetch its rules (semgrep.dev is blocked in the session). gitleaks and osv-scanner were not installed; the history was searched by hand for key-like strings (only test fixtures) in a clone of the latest 50 commits.
+
+## Fourth audit, 2026-12-29 (head c8fd546)
+
+| Gate | Before | After |
+| --- | --- | --- |
+| Unit tests | 306, 0 failed | 347, 0 failed |
+| Lint (debug) | 0 errors, 14 warnings | 0 errors, 10 warnings |
+| Python script tests | 38, 0 failed | 38, 0 failed |
+
+Scanners: zizmor (offline) 18 findings, 15 high: actions not pinned to a commit (CL-48). gitleaks and Semgrep could not run (download and rules blocked).
