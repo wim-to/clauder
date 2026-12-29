@@ -67,6 +67,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import to.wim.clauder.R
 import to.wim.clauder.links.ClaudeApp
@@ -97,6 +100,8 @@ internal class RowContext(
     val muted: Set<String>,
     /** The projects and repositories rows name, by id; empty while the list shows only one. */
     val groups: Map<String, OpenList.Group>,
+    /** Nothing is listed here at all, checked off or not. */
+    val noThreads: Boolean,
     /** The key of the row that shows its details. */
     val unfolded: String?,
     val onUnfold: (TaskList) -> Unit,
@@ -153,7 +158,7 @@ internal fun ThreadList(
             // While a row unfolds the ones below follow its edge; gliding after it they would cover its details.
             Box(if (reduced) Modifier else if (resizing) Modifier.animateItem(placementSpec = null) else Modifier.animateItem()) {
                 when (row) {
-                    OpenList.Row.AllDone -> AllDone()
+                    OpenList.Row.AllDone -> if (ctx.noThreads) NoThreads() else AllDone()
                     is OpenList.Row.Header -> PartHeader(row, onToggle = { onToggle(row.part) })
                     is OpenList.Row.Thread -> ThreadRow(row, now, ctx, glow)
                     is OpenList.Row.More -> TextButton(
@@ -203,35 +208,50 @@ private fun rememberResizing(unfolded: String?): Boolean {
 
 private const val UNFOLD_MILLIS = 700L
 
-/** The time, re-read every minute so "4m" moves on. */
+/** The time, re-read every minute and when the screen shows again, so "4m" moves on. */
 @Composable
 internal fun rememberNow(): Long {
-    val now by produceState(System.currentTimeMillis()) {
-        while (true) {
-            delay(60_000)
-            value = System.currentTimeMillis()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val now by produceState(System.currentTimeMillis(), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = System.currentTimeMillis()
+                delay(60_000)
+            }
         }
     }
     return now
 }
 
+/** There never was a thread here, so nothing was checked off either. */
+@Composable
+private fun NoThreads() = BigSign(stringResource(R.string.tasks_empty_title), stringResource(R.string.tasks_empty_body)) {
+    Icon(painterResource(R.drawable.ic_inbox), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(64.dp))
+}
+
 /** Nothing is open and nothing runs: a big check. */
 @Composable
-private fun AllDone() {
+private fun AllDone() = BigSign(stringResource(R.string.all_done_title), stringResource(R.string.all_done_body)) {
+    CheckRing(MaterialTheme.colorScheme.primary, Modifier.size(88.dp), checked = true, filled = false)
+}
+
+/** What takes the rows' place when there is nothing open: a big [sign] above its words. */
+@Composable
+private fun BigSign(title: String, body: String, sign: @Composable () -> Unit) {
     Column(
         Modifier.readableWidth().padding(horizontal = 24.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        CheckRing(MaterialTheme.colorScheme.primary, Modifier.size(88.dp), checked = true, filled = false)
+        sign()
         Text(
-            stringResource(R.string.all_done_title),
+            title,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         Text(
-            stringResource(R.string.all_done_body),
+            body,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

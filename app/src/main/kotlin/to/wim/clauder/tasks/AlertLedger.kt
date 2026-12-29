@@ -18,6 +18,8 @@ import org.json.JSONObject
  *   question after a result to review;
  * - it stopped on an error after a question, or asks something after an error;
  * - its decision card asks another question than the one it last alerted for;
+ * - it is blocked again, at least [WORK_MS] of its own time after the block it last alerted for (Claude went on in
+ *   between, even if no read saw that);
  * - or its last alert is older than [RENOTIFY_MS].
  */
 data class AlertMark(
@@ -31,6 +33,8 @@ data class AlertMark(
     val question: Int? = null,
     /** What its last notification told ([AlertLedger.show]); null when Clauder took that one away itself. */
     val shown: Int? = null,
+    /** When the block it last made a sound for happened ([TaskList.blockedAt]); null when it wasn't blocked. */
+    val blockedAt: Long? = null,
 )
 
 object AlertLedger {
@@ -59,16 +63,23 @@ object AlertLedger {
                 val status = next.apiStatus
                 val question = next.decision?.question?.hashCode()
                 val asksAnother = NotificationPlan.urgent(status) && question != null && m.question != null && question != m.question
-                val stillWaiting = previous?.state == SessionState.Waiting && previous.apiStatus == status && !asksAnother
+                val blocked = next.blockedMillis().takeIf { NotificationPlan.urgent(status) }
+                val blockedAgain = blocked != null && m.blockedAt != null && blocked - m.blockedAt >= WORK_MS
+                val stillWaiting = previous?.state == SessionState.Waiting && previous.apiStatus == status && !asksAnother && !blockedAgain
                 val worked = m.workingSince?.let { nowMillis - it >= WORK_MS } == true
                 val alert = !stillWaiting && (
                     m.status == null ||
                         worked ||
                         asksAnother ||
+                        blockedAgain ||
                         (NotificationPlan.urgent(status) && status != m.status) ||
                         nowMillis - m.atMillis >= RENOTIFY_MS
                     )
-                alert to if (alert) AlertMark(status, nowMillis, question = question, shown = m.shown) else m.copy(workingSince = null, question = m.question ?: question)
+                alert to if (alert) {
+                    AlertMark(status, nowMillis, question = question, shown = m.shown, blockedAt = blocked)
+                } else {
+                    m.copy(workingSince = null, question = m.question ?: question, blockedAt = m.blockedAt ?: blocked)
+                }
             }
         }
     }
@@ -110,10 +121,10 @@ object AlertLedger {
     fun away(mark: AlertMark, showing: Boolean): AlertMark = if (showing) mark.copy(shown = null) else mark
 
     /** What the thread's notification tells, as a hash: another one is worth showing again. A plain session's
-     * time is its last event, not a reply, so it doesn't count; every turn it is seen working does ([show]). */
+     * time is its last event, not a reply, so it doesn't count for a result; every turn it is seen working does ([show]). */
     private fun contentOf(list: TaskList): Int = when {
         NotificationPlan.urgent(list.apiStatus) ->
-            listOf(list.apiStatus.name, list.need, list.decision?.question, list.updatedAt.takeIf { list.apiStatus == ThreadStatus.Failed })
+            listOf(list.apiStatus.name, list.need, list.decision?.question, list.blockedAt, list.updatedAt.takeIf { list.apiStatus == ThreadStatus.Failed })
         isPlainSession(list) -> listOf(list.apiStatus.name)
         else -> listOf(list.apiStatus.name, list.updatedAt)
     }.hashCode()
@@ -123,9 +134,12 @@ object AlertLedger {
     /** The part of a row key that marks a plain Code session rather than a project thread. */
     private const val PLAIN_SESSION_PART = "session:"
 
-    /** [marks] without the threads last touched more than [FORGET_MS] ago. */
-    fun prune(marks: Map<String, AlertMark>, nowMillis: Long): Map<String, AlertMark> =
-        marks.filterValues { (it.status != null || it.workingSince != null || it.shown != null) && nowMillis - maxOf(it.atMillis, it.workingSince ?: 0) < FORGET_MS }
+    /** [marks] without the threads last touched more than [FORGET_MS] ago, unless they are still [listed]. */
+    fun prune(marks: Map<String, AlertMark>, nowMillis: Long, listed: Set<String> = emptySet()): Map<String, AlertMark> =
+        marks.filter { (key, it) ->
+            (it.status != null || it.workingSince != null || it.shown != null) &&
+                (key in listed || nowMillis - maxOf(it.atMillis, it.workingSince ?: 0) < FORGET_MS)
+        }
 
     fun toJson(marks: Map<String, AlertMark>): String = JSONObject().apply {
         marks.forEach { (key, m) ->
@@ -136,7 +150,8 @@ object AlertLedger {
                     .put("at", m.atMillis)
                     .put("workingSince", m.workingSince ?: JSONObject.NULL)
                     .put("question", m.question ?: JSONObject.NULL)
-                    .put("shown", m.shown ?: JSONObject.NULL),
+                    .put("shown", m.shown ?: JSONObject.NULL)
+                    .put("blockedAt", m.blockedAt ?: JSONObject.NULL),
             )
         }
     }.toString()
@@ -153,6 +168,7 @@ object AlertLedger {
                     workingSince = if (m.isNull("workingSince")) null else m.optLong("workingSince"),
                     question = if (m.isNull("question")) null else m.optInt("question"),
                     shown = if (m.isNull("shown")) null else m.optInt("shown"),
+                    blockedAt = if (m.isNull("blockedAt")) null else m.optLong("blockedAt"),
                 )
             }.toMap()
         } catch (e: JSONException) {

@@ -76,8 +76,9 @@ this phone only. So does the claude.ai sign-in, encrypted with a key that never 
 phone's Android Keystore; the sign-in page's own cookies are cleared once it is copied. When
 claude.ai no longer accepts that sign-in, Clauder notes that on this phone, asks you to sign in
 again and stops reading claude.ai until you do. Which
-threads last made a sound, and when, also stays on this phone only (so a thread doesn't alert twice
-for the same thing); signing out deletes it. Earlier
+threads last made a sound, when, and a short code of what their notification last said (not the
+text itself) also stay on this phone only (so a thread doesn't alert twice for the same thing);
+signing out deletes them. Earlier
 versions also kept a Worker address and token, a Firebase token and the sessions the Worker sent,
 and notes (with which notes file each project last got); this version deletes them from the phone
 the first time it starts. The `NOTES.md` files earlier versions wrote to your projects' files on

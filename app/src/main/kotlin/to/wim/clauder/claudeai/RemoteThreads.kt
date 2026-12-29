@@ -143,6 +143,25 @@ object RemoteThreads {
         return (previous?.left.orEmpty() + bound).filterValues { it !in listed }
     }
 
+    /** The [RemoteSnapshot.readAt] mark of a session that was asked which project it belongs to: this plus its id. */
+    const val LOOKED_MARK = "looked:"
+
+    /** [sessions] that would show as plain ones and weren't asked yet which project they belong to ([readAt] has no
+     * [LOOKED_MARK] for them): those that wait or work first. */
+    fun unlooked(sessions: List<RemoteSession>, threads: List<RemoteThread>, projects: List<RemoteProject>, readAt: Map<String, Long>): List<RemoteSession> {
+        val known = threads.flatMap { it.sessionIds } + projects.flatMap { it.ownSessionIds }
+        return without(sessions, known)
+            .filter { it.state != SessionState.Done && it.state != SessionState.Ended && readAt[LOOKED_MARK + it.id] == null }
+            .sortedBy { it.state != SessionState.Waiting && it.state != SessionState.Running }
+    }
+
+    /** Whether claude.ai's list of projects holds any. */
+    fun hasProjects(body: String): Boolean = try {
+        (JSONObject(body).optJSONArray("data")?.length() ?: 0) > 0
+    } catch (e: JSONException) {
+        false
+    }
+
     /** Whether a session of one of [threads] changed status, came or went between two session lists:
      * the thread's own status then changed too, which moves no mark of its project. */
     fun sessionsMoved(threads: List<RemoteThread>, before: List<RemoteSession>, now: List<RemoteSession>): Boolean {
@@ -271,6 +290,7 @@ object RemoteThreads {
                     steps = session?.steps.orEmpty(),
                     project = t.project.name,
                     projectId = t.project.id,
+                    blockedAt = status?.let { s -> bound.filter { it.apiStatus == s }.mapNotNull { it.lastEventAt }.maxByOrNull { millis(it) ?: 0 } }.takeIf { blocks(status) },
                 ).withDetails(session, t, fetchedAtMillis, pullRequests)
             }
         // Plain Code sessions: not bound to a project thread, not a project's own chat.
@@ -291,11 +311,16 @@ object RemoteThreads {
                     updatedAt = s.lastEventAt ?: java.time.Instant.ofEpochMilli(fetchedAtMillis).toString(),
                     tasks = s.todos,
                     steps = s.steps,
+                    blockedAt = s.lastEventAt.takeIf { blocks(status) },
                 ).withDetails(s, null, fetchedAtMillis, pullRequests)
             }
         // claude.ai listing a thread twice must not give two rows with one key: lists crash on that.
         return (added + plain).distinctBy { it.key }.sortedByDescending { millis(it.updatedAt) ?: 0 }
     }
+
+    /** Whether a session with [status] can't go on by itself. A decision card (Needs you) doesn't count: such a
+     * thread still wakes up for other things, and has its question to compare. */
+    private fun blocks(status: ThreadStatus?): Boolean = status == ThreadStatus.NeedsInput || status == ThreadStatus.Failed
 
     /** The status a project thread's row shows: the thread's own ([RemoteThread.apiStatus]). */
     fun threadStatus(thread: RemoteThread): ThreadStatus? = thread.apiStatus
@@ -578,7 +603,7 @@ object RemoteThreads {
     fun sessionUrl(sessionId: String): String = "https://claude.ai/code/session_${id(sessionId)}"
 
     /** Session ids can carry a kind prefix (session_…, cse_…) for the same session. */
-    private fun id(sessionId: String): String = sessionId.substringAfter('_')
+    fun id(sessionId: String): String = sessionId.substringAfter('_')
 
     private fun JSONObject.text(key: String): String? =
         if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }

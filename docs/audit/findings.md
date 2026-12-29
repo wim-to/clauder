@@ -220,3 +220,23 @@ Count: 0 Critical, 0 High, 7 Medium, 9 Low; 13 fixed, 3 open. CL-61: the page re
 | CL-114 | Notifications | Notifications turned off and on in Android while Clauder is closed are not put back (rest of CL-98) | Low | CONFIRMED (code path) | ClauderApp.kt | OPEN |
 
 Count: 0 Critical, 1 High, 4 Medium, 6 Low; 9 fixed, 2 open.
+
+## Fourth audit, 2026-12-29, round 4 (head dd0b680, new reviewers)
+
+| ID | Area | Title | Severity | Evidence | Where | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| CL-115 | Notifications | A second question of a plain session, or a second permission prompt, gave no notification when Claude worked between two reads | High | CONFIRMED (test) | tasks/AlertLedger.kt | FIXED |
+| CL-116 | Notifications | A question after a quick result was silent | Medium | CONFIRMED (test) | tasks/AlertLedger.kt | FIXED |
+| CL-117 | Sync | After signing in again, threads of archived or quiet projects showed as loose sessions (rest of CL-91) | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-118 | Screens | Opening the app offline showed the last list as if it were current | Medium | CONFIRMED (code path) | ui/ClauderRoot.kt, ui/tasks/TaskListScreen.kt | FIXED |
+| CL-119 | Screens | After checking off from open details with "Checked off" unfolded, new urgent rows landed above the screen (rest of CL-108) | Medium | CONFIRMED (code path) | ui/tasks/TaskListScreen.kt | FIXED |
+| CL-120 | Sync | With several organizations, one without projects could be chosen (part of CL-57) | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-121 | Notifications | After a week, a swiped notification kept coming back | Low | CONFIRMED (test) | tasks/AlertLedger.kt | FIXED |
+| CL-122 | Sync | A failed look-up still marked a thread as read; a new thread could alert twice when its list failed | Low | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-123 | Widget | The widget's refresh could outlast the time Android gives it | Low | SUSPECTED | widget/RefreshAction.kt | FIXED |
+| CL-124 | Screens | Details opened by themselves when the list was empty in between; ages could be a minute old after coming back; "All checked off" for a project that never had a thread | Low | CONFIRMED (code path) | ui/tasks/ | FIXED |
+| CL-125 | Docs | PRIVACY.md did not name the stored code of what a notification said | Low | CONFIRMED (read) | PRIVACY.md | FIXED |
+| CL-126 | Screens | The Test report is lost on rotation (part of CL-61); copying it says nothing on Android 12 | Low | CONFIRMED (code path) | ui/settings/ | OPEN |
+| CL-127 | Notifications | A project chat reply already read elsewhere still gives a quiet notification | Low | SUSPECTED | claudeai/ProjectChat.kt | OPEN |
+
+Count: 0 Critical, 1 High, 5 Medium, 7 Low; 11 fixed, 2 open.
