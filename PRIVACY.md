@@ -28,7 +28,7 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   chat in an alert. The last thread list (titles, status, session ids) and, per project, the time
   and id of the latest messages it saw are saved on this phone, next to the sign-in, never backed
   up and deleted when you sign out; message text is not saved. The sessions list and each session's
-  checklist, to-dos, question and its options, reply start, model and pause are saved there too, the same way,
+  checklist, to-dos, question and its options, reply start, model, pause and the numbers of Claude's latest events are saved there too, the same way,
   and so are the pull requests. Nothing of it is sent anywhere.
   The **New issue** button on a project only links to GitHub: it opens github.com (or the GitHub
   app) with that repository's address. Clauder sends nothing to GitHub itself.
@@ -37,7 +37,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   that thread again, with the same ids. When you open a thread or session
   that claude.ai says is unread, it asks claude.ai to mark it read (for a project thread its id, its project id and the
   id of its newest message; for a plain session its id and the id of its newest event; nothing else), the same as opening it in the Claude app. For a session row it
-  first asks claude.ai which thread that session belongs to; a Code session outside any project is
+  first asks claude.ai which thread that session belongs to; reading the list asks the same, once, for each session that
+  fits none of your threads, to leave out those of projects that aren't listed; a Code session outside any project is
   archived on claude.ai (its id, nothing else), the same as Archive in the Claude app. When you tap **Test**, it also sends them with requests for your organization list, your projects, a project's threads and chat
   messages, a project's pull request list, one thread's outputs, your sessions, one session's
   events, claude.ai's lookup of one public Clauder pull request

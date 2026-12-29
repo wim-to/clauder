@@ -43,6 +43,9 @@ data class RemoteSession(
     /** The options of the latest decision card and the index Claude recommends, read with [question]. */
     val decisionOptions: List<DecisionOption> = emptyList(),
     val decisionRecommended: Int? = null,
+    /** The sequence numbers of Claude's latest event and of the latest one that posted a message or a card. */
+    val acted: Long? = null,
+    val spoke: Long? = null,
 ) {
     /** This session with what was read from the events of [other] (an earlier read of the same session). */
     fun withProgressOf(other: RemoteSession?): RemoteSession =
@@ -51,6 +54,7 @@ data class RemoteSession(
             question = other.question, reply = other.reply,
             model = other.model, rateLimitUntil = other.rateLimitUntil, prRef = other.prRef,
             decisionOptions = other.decisionOptions, decisionRecommended = other.decisionRecommended,
+            acted = other.acted, spoke = other.spoke,
         )
 
     /**
@@ -74,6 +78,8 @@ data class RemoteSession(
             prRef = progress.prRef ?: prRef,
             decisionOptions = if (asked) progress.decisionOptions else decisionOptions,
             decisionRecommended = if (asked) progress.decisionRecommended else decisionRecommended,
+            acted = progress.acted ?: acted,
+            spoke = progress.spoke ?: spoke,
         )
     }
 
@@ -163,6 +169,9 @@ object RemoteSessions {
         val decisionRecommended: Int? = null,
         /** True when the events held a to-do list, also an emptied one. */
         val todosSeen: Boolean = false,
+        /** See [RemoteSession.acted] and [RemoteSession.spoke]. */
+        val acted: Long? = null,
+        val spoke: Long? = null,
     )
 
     /**
@@ -186,9 +195,15 @@ object RemoteSessions {
         var rateLimitUntil: Long? = null
         var watched: PrRef? = null
         var linked: PrRef? = null
+        var acted: Long? = null
+        var spoke: Long? = null
         events.sortedBy { it.optLong("sequence_num", 0) }.forEach { event ->
             val payload = event.opt("payload")
-            toolCalls(payload).forEach { (name, input) ->
+            val number = event.optLong("sequence_num", 0).takeIf { it > 0 }
+            val calls = toolCalls(payload)
+            if (number != null && (calls.isNotEmpty() || byClaude(event, payload))) acted = number
+            if (number != null && calls.any { (name, _) -> name == DECISION_TOOL || name == REPLY_TOOL }) spoke = number
+            calls.forEach { (name, input) ->
                 when (name) {
                     CHECKLIST_TOOL -> input.text("text")?.let { checklist = it }
                     TODO_TOOL -> input.optJSONArray("todos")?.let { todos = it }
@@ -213,9 +228,13 @@ object RemoteSessions {
         return Progress(
             parsed?.first, parsed?.second.orEmpty(), todos?.let(::parseTodos).orEmpty(),
             question, reply, model, rateLimitUntil, (watched ?: linked)?.key,
-            options, recommended, todosSeen = todos != null,
+            options, recommended, todosSeen = todos != null, acted = acted, spoke = spoke,
         )
     }
+
+    /** Whether an event is something Claude said or asked permission for, not the person's or the server's. */
+    private fun byClaude(event: JSONObject, payload: Any?): Boolean =
+        listOf(event.optString("event_type"), (payload as? JSONObject)?.optString("type")).any { it == "assistant" || it == "control_request" }
 
     /** True unless both questions are known and differ. They are cut to different lengths, so their starts are compared. */
     fun sameQuestion(threads: String?, sessions: String?): Boolean {
@@ -364,6 +383,8 @@ object RemoteSessions {
             JSONArray(s.decisionOptions.map { JSONObject().put("label", it.label).put("consequence", it.consequence ?: JSONObject.NULL) }),
         )
         .put("decisionRecommended", s.decisionRecommended ?: JSONObject.NULL)
+        .put("acted", s.acted ?: JSONObject.NULL)
+        .put("spoke", s.spoke ?: JSONObject.NULL)
 
     fun fromJson(o: JSONObject): RemoteSession? {
         val id = o.text("id") ?: return null
@@ -388,6 +409,8 @@ object RemoteSessions {
             prRef = o.text("prRef"),
             decisionOptions = decisionOptions(o.optJSONArray("decisionOptions")),
             decisionRecommended = if (o.isNull("decisionRecommended")) null else o.optInt("decisionRecommended"),
+            acted = if (o.isNull("acted")) null else o.optLong("acted"),
+            spoke = if (o.isNull("spoke")) null else o.optLong("spoke"),
         )
     }
 

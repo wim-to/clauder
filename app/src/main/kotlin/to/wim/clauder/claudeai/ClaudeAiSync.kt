@@ -132,7 +132,8 @@ object ClaudeAiSync {
             failedReads = 0
             changes.fold(result) { snapshot, change -> change(snapshot) }.also { snapshotFlow.value = it }
         }
-        if (shown.organization != savedOrganization) onOrganization(shown.organization)
+        // One without projects isn't kept: the next read looks at the others again.
+        if (shown.organization != savedOrganization && shown.projects.isNotEmpty()) onOrganization(shown.organization)
         shown
     }
 
@@ -270,13 +271,14 @@ object ClaudeAiSync {
             .forEach { (k, v) -> threadReads[k] = v }
         val elsewhere = mutableMapOf<String, String>()
         val hidden = mutableListOf<String>()
-        RemoteThreads.unlooked(sessions, threads, projects, threadReads).take(MAX_LOOKUPS).forEach { session ->
+        for (session in RemoteThreads.unlooked(sessions, threads, projects, threadReads).take(MAX_LOOKUPS)) {
             val answer = calls.get(ClaudeAi.Paths.session(session.id))
-            if (!answer.ok) return@forEach
+            // claude.ai is busy or out of reach: the rest waits for a later read. A refusal isn't asked again.
+            if (answer.unanswered || SignInCheck.refused(answer)) break
             val project = RemoteThreads.projectOf(answer.body)
             if (project in unread) {
                 hidden += session.id
-                return@forEach
+                continue
             }
             threadReads[RemoteThreads.LOOKED_MARK + session.id] = nowMillis
             if (project != null && projects.none { it.id == project }) elsewhere[RemoteThreads.id(session.id)] = project
@@ -307,7 +309,9 @@ object ClaudeAiSync {
                 (millis(session.lastEventAt)?.let { nowMillis - it < ACTIVE_MS } ?: false)
             if (!active || session.progressMark == session.lastEventAt || reads >= MAX_EVENT_READS) return@map session
             reads++
-            val events = calls.get(ClaudeAi.Paths.sessionEvents(session.id, limit = EVENTS_LIMIT))
+            var events = calls.get(ClaudeAi.Paths.sessionEvents(session.id, limit = EVENTS_LIMIT))
+            // The latest few still tell what it asks.
+            if (events.error == CallResult.TOO_LARGE) events = calls.get(ClaudeAi.Paths.sessionEvents(session.id, limit = FEW_EVENTS))
             // Too large to read: not asked again until the session has a newer event.
             if (events.error == CallResult.TOO_LARGE) return@map session.copy(progressMark = session.lastEventAt)
             if (!events.readable) return@map session
@@ -347,6 +351,8 @@ object ClaudeAiSync {
         var empty: Pair<String, String>? = null
         for (org in ClaudeAi.organizations(orgs.body).filter { it != saved }) {
             val answer = ask(org)
+            // It may be the one with the projects: a failed read, not a reason to pick an empty one.
+            if (answer.unanswered) return null
             if (!answer.hasList) continue
             if (RemoteThreads.hasProjects(answer.body)) return org to answer.body
             empty = empty ?: (org to answer.body)
@@ -358,6 +364,7 @@ object ClaudeAiSync {
     const val FULL_READ_MS = 10 * 60_000L
     const val MAX_PROJECTS = 20
     const val EVENTS_LIMIT = 100
+    const val FEW_EVENTS = 5
     const val MAX_EVENT_READS = 8
     const val MAX_LOOKUPS = 20
     const val ACTIVE_MS = 24 * 60 * 60 * 1000L

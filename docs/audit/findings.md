@@ -240,3 +240,20 @@ Count: 0 Critical, 1 High, 4 Medium, 6 Low; 9 fixed, 2 open.
 | CL-127 | Notifications | A project chat reply already read elsewhere still gives a quiet notification | Low | SUSPECTED | claudeai/ProjectChat.kt | OPEN |
 
 Count: 0 Critical, 1 High, 5 Medium, 7 Low; 11 fixed, 2 open.
+
+## Fourth audit, 2026-12-29, round 5 (head d5678be, new reviewers)
+
+| ID | Area | Title | Severity | Evidence | Where | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| CL-128 | Notifications | A second permission question or message of a project thread gave no notification or sound when Claude worked between two reads (CL-115 only covered plain sessions) | High | CONFIRMED (test) | claudeai/RemoteThreads.kt, claudeai/RemoteSessions.kt, tasks/AlertLedger.kt | FIXED |
+| CL-129 | Sync | Clauder could stay on an organization without projects (rest of CL-120) | Medium | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-130 | Notifications | With many threads Android can drop a question's notification | Medium | SUSPECTED | tasks/TaskNotifier.kt, ClauderApp.kt | FIXED (room kept, urgent first) |
+| CL-131 | Notifications | A late event of the same question could sound or come back (from CL-115) | Low | SUSPECTED | tasks/AlertLedger.kt | FIXED |
+| CL-132 | Sync | The new look-ups went on while claude.ai was busy | Low | CONFIRMED (test) | claudeai/ClaudeAiSync.kt | FIXED |
+| CL-133 | Notifications | A thread checked off at the end of a read could keep a notification; "CI failed" stayed after archiving in the Claude app | Low | CONFIRMED (code path) | ClauderApp.kt | FIXED |
+| CL-134 | Screens | "Couldn't reach claude.ai" could flash while the app loaded after Android had stopped it; "No threads right now" had two looks; mixed genders in Spanish and Italian | Low | CONFIRMED (code path, picture) | ui/, res/values-es, res/values-it | FIXED |
+| CL-135 | Docs | PRIVACY.md did not name the look-up of a session's project while reading | Low | CONFIRMED (read) | PRIVACY.md | FIXED |
+| CL-136 | Notifications | Swiped notifications come back once, silently, after a restart or an update | Low | CONFIRMED (code path) | ClauderApp.kt | OPEN |
+| CL-137 | Screens | The sign-in page doesn't handle Android stopping the web page's own process | Low | SUSPECTED | ui/claudeai/ClaudeAiLoginScreen.kt | OPEN |
+
+Count: 0 Critical, 1 High, 2 Medium, 7 Low; 8 fixed, 2 open.

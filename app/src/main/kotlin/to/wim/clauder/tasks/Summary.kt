@@ -38,6 +38,14 @@ object NotificationPlan {
     fun posts(alert: Boolean, showing: Boolean, restore: Boolean): Boolean = alert || restore || showing
 
     /**
+     * Whether another notification fits next to the [active] ones. Android refuses more than 25 per app, so the last
+     * places are kept for what asks the person something.
+     */
+    fun fits(kind: Kind, active: Int): Boolean = kind == Kind.Urgent || active < QUIET_LIMIT
+
+    private const val QUIET_LIMIT = 18
+
+    /**
      * True when the thread's steps show up for the first time, or it has them and changed status. Any other
      * change only updates a notification that is still there, so one that was swiped away stays away.
      */

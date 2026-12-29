@@ -35,34 +35,40 @@ fun EmptyState(
     onAction: (() -> Unit)? = null,
 ) {
     Box(modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.widthIn(max = 360.dp).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        EmptyMessage(icon, title, body, actionLabel, onAction)
+    }
+}
+
+/** The icon and words of [EmptyState], for a place that scrolls by itself. */
+@Composable
+fun EmptyMessage(@DrawableRes icon: Int, title: String, body: String? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
+    Column(
+        Modifier.widthIn(max = 360.dp).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier.size(72.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                Modifier.size(72.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(icon),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(32.dp),
-                )
-            }
-            Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            if (body != null) {
-                Text(
-                    body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (actionLabel != null && onAction != null) {
-                Button(onClick = onAction, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
-            }
+            Icon(
+                painterResource(icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(32.dp),
+            )
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        if (body != null) {
+            Text(
+                body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (actionLabel != null && onAction != null) {
+            Button(onClick = onAction, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
         }
     }
 }

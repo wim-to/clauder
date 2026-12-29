@@ -319,9 +319,12 @@ object TaskNotifier {
         }
         if (!canNotify(context)) return
         // One the person swiped away stays away until there is something new to say.
-        if (!NotificationPlan.posts(alert, showing = isShowing(context, idFor(list.key)), restore = restore)) return
+        val showing = isShowing(context, idFor(list.key))
+        if (!NotificationPlan.posts(alert, showing, restore)) return
+        val kind = NotificationPlan.kind(update.status, update.threadStatus)
+        if (!showing && !NotificationPlan.fits(kind, context.getSystemService(NotificationManager::class.java).activeNotifications.size)) return
         try {
-            manager.notify(idFor(list.key), build(context, update, list.key, alert, NotificationPlan.kind(update.status, update.threadStatus), StatusRing.of(list)))
+            manager.notify(idFor(list.key), build(context, update, list.key, alert, kind, StatusRing.of(list)))
         } catch (e: SecurityException) {
             // The permission was taken away between the check and the call.
         }

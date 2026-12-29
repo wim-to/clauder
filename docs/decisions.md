@@ -2,11 +2,22 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Audit round 5: what Claude did last, not when
+
+The fix of round 4 missed project threads: a second permission question there still gave no notification.
+- **The number of Claude's latest event replaces the time of the session's last event.** It works for project threads
+  too, and your own answer or a late event of the same question no longer counts as a new one.
+- **Room is kept for questions.** Android drops notifications above 25 per app without a word. From 18 on, results to
+  review are only in the list, the widgets and the summary.
+- **An organization without projects is not remembered,** and one that doesn't answer is a failed read. Clauder could
+  otherwise stay on an empty one until you signed in again.
+- **Left as it is:** after a restart or update of the phone, notifications you had swiped away come back once, silently.
+
 ## 2026-12-29: Audit round 4: a question between two reads
 
 One serious problem: with the phone reading claude.ai every 15 minutes, a loose Code session could be answered, go on
 and ask something else between two reads. Clauder saw the same "Needs input" twice and gave no notification.
-- **The time of the session's last event now counts** for questions without a text to compare. A later one shows
+- **The time of the session's last event now counts** (replaced in round 5) for questions without a text to compare. A later one shows
   again, and sounds when it is at least 2 minutes later. Rejected: always a sound, as late events of the same
   question would then sound too.
 - **A session that fits no thread is asked once which project it belongs to,** so threads of archived or quiet
