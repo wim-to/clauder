@@ -26,6 +26,22 @@ data class Summary(
     }
 }
 
+/** The Quick Settings tile: whether it is lit, and whether a tap switches Clauder or opens it to sign in. */
+enum class TileLook(val active: Boolean, val tapSwitches: Boolean) {
+    SignedOut(active = false, tapSwitches = false),
+    Off(active = false, tapSwitches = true),
+    On(active = true, tapSwitches = true),
+    ;
+
+    companion object {
+        fun of(connected: Boolean, on: Boolean): TileLook = when {
+            !connected -> SignedOut
+            on -> On
+            else -> Off
+        }
+    }
+}
+
 /** Which notifications to show, and how each one looks and sounds. */
 object NotificationPlan {
     /**

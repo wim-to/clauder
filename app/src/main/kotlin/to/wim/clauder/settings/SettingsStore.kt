@@ -31,7 +31,7 @@ private val Context.backedUp: DataStore<Preferences> by preferencesDataStore(
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
 
-/** Never backed up: which sessions are muted, and at which start notifications were last put back. */
+/** Never backed up: whether Clauder is on, which sessions are muted, and at which start notifications were last put back. */
 private val Context.deviceOnly: DataStore<Preferences> by preferencesDataStore(
     name = "device_state",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -55,6 +55,7 @@ class SettingsStore(context: Context) {
         val token = stringPreferencesKey("token")
         val registeredFcmToken = stringPreferencesKey("registered_fcm_token")
         val sessions = stringPreferencesKey("sessions_cache")
+        val on = booleanPreferencesKey("on")
         val muted = stringSetPreferencesKey("muted_sessions")
         val notificationStamp = stringPreferencesKey("notification_stamp")
         val notes = stringPreferencesKey("notes")
@@ -100,6 +101,12 @@ class SettingsStore(context: Context) {
 
     /** Removes the list of pinned shortcuts that earlier versions kept. */
     suspend fun forgetPinned() = deviceOnly.save { it.remove(Keys.pinned) }
+
+    /** The switch in the title bar and the Quick Settings tile. Off: no reads in the background and no notifications. */
+    val on: Flow<Boolean> = deviceOnly.data.map { it[Keys.on] ?: true }
+
+    /** Turns Clauder on or off and returns what it is now: unchanged when the phone has no room to store it. */
+    suspend fun setOn(on: Boolean): Boolean = deviceOnly.save { it[Keys.on] = on }[Keys.on] ?: true
 
     val muted: Flow<Set<String>> = deviceOnly.data.map { it[Keys.muted].orEmpty() }
 

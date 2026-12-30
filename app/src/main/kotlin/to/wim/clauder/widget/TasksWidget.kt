@@ -63,18 +63,20 @@ class TasksWidget : GlanceAppWidget() {
         val app = context.applicationContext as ClauderApp
         val store = app.store
         val firstMuted = store.muted.first()
+        val firstOn = store.on.first()
         val firstRemote = app.claudeAiLogin.snapshot.first()
         val firstClaudeAi = app.claudeAiLogin.isConnected.first()
         provideContent {
             // Read inside the content, so a widget that is already showing follows every change.
             val muted by store.muted.collectAsState(firstMuted)
+            val on by store.on.collectAsState(firstOn)
             // claude.ai's last read, when signed in there.
             val remote by app.claudeAiLogin.snapshot.collectAsState(firstRemote)
             val sessions = RemoteThreads.rows(remote)
             val connected by app.claudeAiLogin.isConnected.collectAsState(firstClaudeAi)
             val active = SessionBoard.sort(sessions).filterNot { SessionBoard.isInactive(it) }
             val refreshing by ClaudeAiRefresh.running.collectAsState()
-            GlanceTheme { Content(connected, active, muted, refreshing) }
+            GlanceTheme { Content(connected, on, active, muted, refreshing) }
         }
     }
 
@@ -86,6 +88,7 @@ class TasksWidget : GlanceAppWidget() {
     @Composable
     private fun Content(
         connected: Boolean,
+        on: Boolean,
         active: List<TaskList>,
         muted: Set<String>,
         refreshing: Boolean,
@@ -117,7 +120,7 @@ class TasksWidget : GlanceAppWidget() {
                         maxLines = 1,
                     )
                 }
-                if (connected) {
+                if (connected && on) {
                     if (refreshing) {
                         Box(
                             GlanceModifier.size(WidgetTiles.Touch).background(WidgetPalette.tile).cornerRadius(WidgetTiles.Touch / 2),
@@ -144,6 +147,8 @@ class TasksWidget : GlanceAppWidget() {
             val working = layout.of(SessionsLayout.Section.Working)
             when {
                 !connected -> Message(context.getString(R.string.tasks_setup_title))
+                // What was last read is no longer kept up to date, so it doesn't show.
+                !on -> Message(context.getString(R.string.clauder_off))
                 waiting.isEmpty() && review.isEmpty() && working.isEmpty() -> Message(context.getString(R.string.widget_nothing))
                 // A section is one item of the list (its label, then its group), so the group can
                 // round its outer corners around all of its tiles.
@@ -199,7 +204,7 @@ class TasksWidget : GlanceAppWidget() {
         }
     }
 
-    /** Signed out, or nothing open: one tile that fills the widget and opens the app. */
+    /** Signed out, turned off, or nothing open: one tile that fills the widget and opens the app. */
     @Composable
     private fun Message(text: String) {
         Box(

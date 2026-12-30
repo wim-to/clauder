@@ -43,6 +43,7 @@ class DemoActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             lists = Demo.threads(System.currentTimeMillis())
             muted = emptySet()
+            on = true
         }
         setContent {
             AppTheme(darkTheme = isSystemInDarkTheme(), dynamicColor = false) {
@@ -52,7 +53,7 @@ class DemoActivity : ComponentActivity() {
                     lists = lists,
                     projects = Demo.projects,
                     muted = muted,
-                    status = ListStatus(),
+                    status = ListStatus(on = on),
                     newIssueButton = true,
                     filter = filter,
                     onFilter = { filter = it },
@@ -65,6 +66,7 @@ class DemoActivity : ComponentActivity() {
                         refresh = { true },
                         openSettings = {},
                         signIn = {},
+                        setOn = { on = it },
                     ),
                 )
             }
@@ -75,6 +77,7 @@ class DemoActivity : ComponentActivity() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         var lists by mutableStateOf(emptyList<TaskList>())
         var muted by mutableStateOf(emptySet<String>())
+        var on by mutableStateOf(true)
 
         fun set(key: String, status: ThreadStatus): Boolean {
             lists = lists.map { if (it.key == key) it.copy(state = status.state, status = status) else it }

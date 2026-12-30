@@ -137,6 +137,12 @@ push service.
   is Unrestricted; then the 15-minute job is the fallback, and Settings shows a hint whose Allow
   button opens Android's own "always run in background?" popup
   (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), or the app's settings page on phones without it.
+- **On and off** (`SettingsStore.on`, `ClauderApp.setOn`): the switch in the title bar and the Quick Settings tile
+  change the same value. Off cancels the 15-minute job, stops the live service and takes every notification away.
+  `LiveFollow.allowed` (on, signed in, sign-in still accepted) guards everything Clauder does by itself: the job, the
+  live service and the start with the phone; every notification checks the switch too. Opening the app and Refresh still read, without
+  notifications, and keep `AlertLedger`'s marks up to date. Turning it on reads claude.ai and shows what waits without a sound
+  (`catchingUp`). The widgets show "Clauder is off".
 - **Notifications permission:** on Android 13 and later the app asks for the notification
   permission each fresh start while it is missing (`tasks/NotificationAsk`); Settings keeps its own
   Allow button.
@@ -309,8 +315,9 @@ push service.
   pulled). Both go through `claudeai/ClaudeAiRefresh`, which
   reads claude.ai now and shows a spinner while it runs; the widget's button is
   `widget/RefreshAction`.
-- **Quick Settings tile** (`tile/ClauderTileService`): shows the same summary line when Quick
-  Settings opens, and opens Clauder when tapped.
+- **Quick Settings tile** (`tile/ClauderTileService`, `tasks/TileLook`): turns Clauder on and off with a tap. Lit with the
+  summary line while on, "Off" while off. A long press opens Clauder (`QS_TILE_PREFERENCES` on `MainActivity`),
+  and so does a tap while signed out.
 - **Widgets (Glance):** `widget/TasksWidget` shows the sections Waiting on you, Working
   and Ready for review sections (`SessionsLayout`), under a bold serif header with the same summary
   line as the tile and a round refresh button. Idle, landing and resolved
@@ -389,7 +396,7 @@ push service.
   `SettingsStore.forgetWorker()` deletes what they left: `worker_url`, `token`,
   `registered_fcm_token` and `sessions_cache`.
 - **Stored data:** theme, Dynamic color, the two notification settings, the New issue button (`new_issue_button`) and starting with the phone (`start_with_phone`) in `backed_up_settings`;
-  muted sessions in `device_state` (not backed up); the encrypted claude.ai sign-in, the last read,
+  whether Clauder is on (`on`) and the muted sessions in `device_state` (not backed up); the encrypted claude.ai sign-in, the last read,
   the organization and the project chat marks in `claude_ai_login` (not backed up). See
   `settings/SettingsStore.kt` and `claudeai/ClaudeAiLogin.kt`.
 

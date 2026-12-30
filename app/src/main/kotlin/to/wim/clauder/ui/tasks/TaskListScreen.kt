@@ -83,6 +83,7 @@ import to.wim.clauder.tasks.TaskList
 import to.wim.clauder.ui.theme.EmptyState
 import to.wim.clauder.ui.theme.RefreshBox
 import to.wim.clauder.ui.theme.RoundIconButton
+import to.wim.clauder.ui.theme.SettingSwitch
 import to.wim.clauder.ui.theme.SheetScaffold
 import to.wim.clauder.ui.theme.TileDefaults
 import to.wim.clauder.ui.theme.readableWidth
@@ -100,6 +101,8 @@ internal data class ListStatus(
     val refreshing: Boolean = false,
     /** The read started when the app opened failed, and the screen hasn't said so yet. */
     val openingFailed: Boolean = false,
+    /** The switch in the title bar; null while signed out or not read yet, then there is none. */
+    val on: Boolean? = null,
 )
 
 /** Everything a tap on the list can do. */
@@ -114,6 +117,8 @@ internal class ListActions(
     val refresh: suspend () -> Boolean,
     val openSettings: () -> Unit,
     val signIn: () -> Unit,
+    /** Turns Clauder on or off. */
+    val setOn: (Boolean) -> Unit,
     /** [ListStatus.openingFailed] was said. */
     val openingFailureTold: () -> Unit = {},
 )
@@ -137,12 +142,13 @@ fun TaskListScreen(
     val muted by app.store.muted.collectAsState(emptySet())
     val connected by app.claudeAiLogin.isConnected.collectAsState(initial = true)
     val needsSignIn by app.claudeAiLogin.needsSignIn.collectAsState(initial = false)
+    val on by app.store.on.collectAsState<Boolean, Boolean?>(initial = null)
     val refreshing by ClaudeAiRefresh.running.collectAsState()
     TaskListContent(
         lists = lists,
         projects = projects,
         muted = muted,
-        status = ListStatus(connected, needsSignIn, read = remote != null, firstReadDone, refreshing, openingFailed),
+        status = ListStatus(connected, needsSignIn, read = remote != null, firstReadDone, refreshing, openingFailed, on.takeIf { connected }),
         newIssueButton = newIssueButton,
         filter = filter,
         onFilter = onFilter,
@@ -156,6 +162,7 @@ fun TaskListScreen(
             openingFailureTold = onOpeningFailureTold,
             openSettings = onOpenSettings,
             signIn = onSignIn,
+            setOn = { app.scope.launch { app.setOn(it) } },
         ),
     )
 }
@@ -263,6 +270,10 @@ internal fun TaskListContent(
             null
         },
         actions = {
+            if (status.on != null) {
+                val name = stringResource(R.string.main_switch)
+                SettingSwitch(status.on, Modifier.padding(horizontal = 8.dp).semantics { contentDescription = name }, onCheckedChange = actions.setOn)
+            }
             RoundIconButton(R.drawable.ic_settings_outlined, stringResource(R.string.settings_title), actions.openSettings)
         },
         header = if (hasList && groups.isNotEmpty()) {
@@ -302,11 +313,12 @@ internal fun TaskListContent(
                         },
                         onShowAll = { part -> wholeByFilter = wholeByFilter + (chosen.orEmpty() to wholeParts + part) },
                         contentPadding = padding,
-                        top = if (status.needsSignIn || group != null) {
+                        top = if (status.needsSignIn || status.on == false || group != null) {
                             {
                                 Column {
                                     // What is listed is what was last read: say why, above the rows.
                                     if (status.needsSignIn) SignInAgainNotice(actions.signIn)
+                                    else if (status.on == false) OffNote()
                                     if (group != null) GroupButtons(group, OpenList.of(lists, group.id), newIssueButton)
                                 }
                             }
@@ -471,6 +483,17 @@ internal fun SignInAgainNotice(onSignIn: () -> Unit) {
         )
         Button(onClick = onSignIn, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_sign_in_again)) }
     }
+}
+
+/** Above the rows while Clauder is off: what that means for them. */
+@Composable
+private fun OffNote() {
+    Text(
+        stringResource(R.string.off_note),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.readableWidth().fillMaxWidth().padding(bottom = 12.dp),
+    )
 }
 
 /** claude.ai didn't answer and there is nothing kept to show: what to check, and Retry. */

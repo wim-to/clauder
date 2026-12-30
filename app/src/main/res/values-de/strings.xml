@@ -185,6 +185,10 @@
     <string name="show_more">%d weitere anzeigen</string>
     <string name="section_count">%1$s · %2$d</string>
     <string name="decision_recommended">Empfohlen</string>
+    <string name="main_switch">Hintergrundabfragen und Benachrichtigungen</string>
+    <string name="tile_off">Aus</string>
+    <string name="clauder_off">Clauder ist aus</string>
+    <string name="off_note">Solange Clauder aus ist, sendet es keine Benachrichtigungen und schaut nur bei claude.ai nach, wenn du es öffnest oder nach unten ziehst.</string>
     <string name="widget_nothing">Nichts wartet auf dich</string>
     <string name="status_needs_input">Eingabe nötig</string>
     <string name="channel_needs_you_description">Ein Projekt-Thread wartet auf deine Antwort</string>

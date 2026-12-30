@@ -34,6 +34,12 @@ object LiveFollow {
     const val STALE_MS = 60 * 60 * 1000L
 
     /**
+     * Whether Clauder may read claude.ai by itself and show notifications: it is turned [on], and signed in with a
+     * sign-in that claude.ai still accepts. Opening the app and Refresh read whatever this says.
+     */
+    fun allowed(on: Boolean, connected: Boolean, needsSignIn: Boolean): Boolean = on && connected && !needsSignIn
+
+    /**
      * Whether what the phone knows is fresh enough to follow live: claude.ai answered at
      * [fetchedAtMillis], at most [STALE_MS] ago, and either fewer than [MAX_FAILED_READS] reads in
      * a row failed since or the answer is at most [OFFLINE_GRACE_MS] old. The 15-minute reads go

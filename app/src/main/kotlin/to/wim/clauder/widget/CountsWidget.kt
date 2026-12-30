@@ -60,18 +60,20 @@ class CountsWidget : GlanceAppWidget() {
         val firstRemote = app.claudeAiLogin.snapshot.first()
         val firstConnected = app.claudeAiLogin.isConnected.first()
         val firstMuted = app.store.muted.first()
+        val firstOn = app.store.on.first()
         provideContent {
             val remote by app.claudeAiLogin.snapshot.collectAsState(firstRemote)
             val connected by app.claudeAiLogin.isConnected.collectAsState(firstConnected)
             val muted by app.store.muted.collectAsState(firstMuted)
+            val on by app.store.on.collectAsState(firstOn)
             // Counts leave muted sessions out, as the badge, the tile and the summary notification do.
             val layout = SessionsLayout.layout(RemoteThreads.rows(remote).filter { it.key !in muted })
-            GlanceTheme { Content(connected, layout) }
+            GlanceTheme { Content(connected, on, layout) }
         }
     }
 
     @Composable
-    private fun Content(connected: Boolean, layout: SessionsLayout.Layout) {
+    private fun Content(connected: Boolean, on: Boolean, layout: SessionsLayout.Layout) {
         val context = LocalContext.current
         val openSessions = actionStartActivity(AppShortcuts.intent(context, AppLaunch.ACTION_SESSIONS))
         val waiting = layout.of(SessionsLayout.Section.WaitingOnYou).size
@@ -91,6 +93,7 @@ class CountsWidget : GlanceAppWidget() {
             Row(GlanceModifier.defaultWeight().fillMaxHeight().cornerRadius(WidgetTiles.OuterCorner), verticalAlignment = Alignment.CenterVertically) {
                 when {
                     !connected -> Message(context.getString(R.string.tasks_setup_title), openSessions)
+                    !on -> Message(context.getString(R.string.clauder_off), openSessions)
                     waiting + working + review == 0 -> Message(context.getString(R.string.widget_nothing), openSessions)
                     else -> {
                         // Every count that fits, most urgent first, with its words where there is room.
@@ -159,7 +162,7 @@ class CountsWidget : GlanceAppWidget() {
         }
     }
 
-    /** Signed out, or nothing to count: one tile with a line of text that opens Sessions. */
+    /** Signed out, turned off, or nothing to count: one tile with a line of text that opens Sessions. */
     @Composable
     private fun RowScope.Message(text: String, onClick: Action) {
         Row(

@@ -22,6 +22,9 @@ Tap it to open the session on claude.ai.
 Your project threads and Code sessions that are working or waiting for you then show up in
 Clauder's list, in the widget and as notifications.
 
+To save battery or not be disturbed, turn Clauder off with the switch in its title bar or with its Quick
+Settings tile. It then stops checking in the background and sends no notifications until you turn it on again.
+
 ---
 
 ## Installing the app on your phone
