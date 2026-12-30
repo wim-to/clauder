@@ -2,6 +2,18 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-30: A switch to turn Clauder off, in the title bar and the Quick Settings tile
+
+Wim wants it to save battery and to not be disturbed. This replaces the choice of 2026-12-28 against a
+start/stop button.
+- **Off means at rest:** no live connection, no background reads, no notifications. Opening the app or
+  pulling the list down still reads claude.ai once, so the list is right when someone looks at it.
+- **The tile switches instead of opening the app.** A long press opens Clauder; while signed out a tap still does.
+- **Turning it on makes no sound.** Claude.ai is read at once and what waits shows quietly, as after signing in.
+- **The widgets say "Clauder is off"** instead of numbers nobody keeps up to date.
+- **A line above the list says what off means,** without the "Turn on" button first proposed: the switch is right above it.
+- **It stays on this phone** (`device_state`), so a new phone never starts silently off.
+
 ## 2026-12-29: No refresh button in the app
 
 Wim asked to remove it. The list is read when the app opens or comes back, and

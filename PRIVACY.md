@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-29_
+_Last updated: 2026-12-30_
 
 Clauder shows the task lists of your own Claude Code sessions. It talks only to claude.ai, and
 only after you sign in to claude.ai in Settings. It has no server of its own.
@@ -53,6 +53,8 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   only to claude.ai, never to anyone else. The organization id stays on this phone, next to the
   sign-in, and is not backed up. These are private claude.ai endpoints
   that Anthropic does not offer for other apps.
+- **While Clauder is turned off** (the switch in its title bar or the Quick Settings tile) it reads nothing in the
+  background and sends no notifications. It then only talks to claude.ai when you open it, refresh, or act on a thread.
 - The app has no analytics, advertising or crash reporting.
 
 ## Permissions
@@ -75,7 +77,7 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
 ## Stored on the phone
 
 Your theme and other choices in Clauder's settings are included in Android's own backup (to your Google
-account, if you turned that on) and in a transfer to a new phone. The sessions you muted stay on
+account, if you turned that on) and in a transfer to a new phone. The sessions you muted and whether Clauder is turned off stay on
 this phone only. So does the claude.ai sign-in, encrypted with a key that never leaves this
 phone's Android Keystore; the sign-in page's own cookies are cleared once it is copied. When
 claude.ai no longer accepts that sign-in, Clauder notes that on this phone, asks you to sign in

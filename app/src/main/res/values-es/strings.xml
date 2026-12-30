@@ -196,6 +196,10 @@
     <string name="show_more">Mostrar %d más</string>
     <string name="section_count">%1$s · %2$d</string>
     <string name="decision_recommended">Recomendado</string>
+    <string name="main_switch">Consultas en segundo plano y notificaciones</string>
+    <string name="tile_off">Desactivado</string>
+    <string name="clauder_off">Clauder está desactivado</string>
+    <string name="off_note">Mientras Clauder está desactivado, no envía notificaciones y solo consulta claude.ai cuando lo abres o deslizas hacia abajo.</string>
     <string name="widget_nothing">Nada te espera</string>
     <string name="status_needs_input">Necesita información</string>
     <string name="channel_needs_you_description">Un hilo del proyecto espera tu respuesta</string>

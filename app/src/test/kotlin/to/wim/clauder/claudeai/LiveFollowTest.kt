@@ -9,6 +9,14 @@ import to.wim.clauder.tasks.SessionState
 import to.wim.clauder.tasks.TaskList
 
 class LiveFollowTest {
+    @Test
+    fun `Clauder only works by itself while it is on and signed in`() {
+        assertTrue(LiveFollow.allowed(on = true, connected = true, needsSignIn = false))
+        assertFalse(LiveFollow.allowed(on = false, connected = true, needsSignIn = false))
+        assertFalse(LiveFollow.allowed(on = true, connected = false, needsSignIn = false))
+        assertFalse(LiveFollow.allowed(on = true, connected = true, needsSignIn = true))
+    }
+
     private val now = java.time.Instant.parse("2026-12-02T12:00:00Z").toEpochMilli()
 
     private fun row(key: String, state: SessionState, updatedAt: String = "2026-12-02T11:59:00Z") =

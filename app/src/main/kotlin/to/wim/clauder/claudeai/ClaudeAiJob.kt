@@ -20,7 +20,8 @@ class ClaudeAiJob : JobService() {
         val app = application as ClauderApp
         app.scope.launch {
             try {
-                app.syncClaudeAi()
+                // Turned off, or signed out: nothing to read, and no reason to wake the phone again.
+                if (app.mayRunByItself()) app.syncClaudeAi() else cancel(app)
             } finally {
                 jobFinished(params, false)
             }

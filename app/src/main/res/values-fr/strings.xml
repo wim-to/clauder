@@ -196,6 +196,10 @@
     <string name="show_more">Afficher %d de plus</string>
     <string name="section_count">%1$s · %2$d</string>
     <string name="decision_recommended">Recommandé</string>
+    <string name="main_switch">Vérifications en arrière-plan et notifications</string>
+    <string name="tile_off">Désactivé</string>
+    <string name="clauder_off">Clauder est désactivé</string>
+    <string name="off_note">Tant que Clauder est désactivé, il n’envoie aucune notification et ne consulte claude.ai que lorsque vous l’ouvrez ou tirez vers le bas.</string>
     <string name="widget_nothing">Rien ne vous attend</string>
     <string name="status_needs_input">Saisie requise</string>
     <string name="channel_needs_you_description">Un fil de projet attend votre réponse</string>

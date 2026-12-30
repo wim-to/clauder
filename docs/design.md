@@ -31,6 +31,8 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   button. Subtext under a row shows its value or state, or a short consequence; longer
   explanations are footer text below the group (`SettingsHelp`), with the info icon above it (2026-12-05). An outlined button on a tile has its label in `onSurface`: terracotta is just short of
   WCAG AA there (4.49:1). The page ends with the app name and version, centred.
+- **On/off switch:** a standard switch in the title bar, before Settings, with the check in its thumb as in Settings. While it is
+  off, one line of plain text above the rows says what that means (2026-12-30).
 - **Signature element:** the app icon's segmented ring as the status glyph of working threads, the widgets and the notifications: filled
   segments are steps done, the current one pulses, a centre dot means it waits for you and a check
   that it is done. It always sits beside the state in words. It matches the segmented Live Update

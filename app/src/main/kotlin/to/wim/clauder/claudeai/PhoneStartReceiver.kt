@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import to.wim.clauder.ClauderApp
 
@@ -24,7 +23,7 @@ class PhoneStartReceiver : BroadcastReceiver() {
             try {
                 // Its notifications are back before Android may stop the app again.
                 app.started.join()
-                if (app.claudeAiLogin.isConnected.first() && !app.claudeAiLogin.needsSignIn.first()) ClaudeAiJob.scheduleSoon(app)
+                if (app.mayRunByItself()) ClaudeAiJob.scheduleSoon(app)
             } finally {
                 pending.finish()
             }

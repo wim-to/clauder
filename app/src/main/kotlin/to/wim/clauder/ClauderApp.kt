@@ -70,7 +70,7 @@ class ClauderApp : Application() {
         started = scope.launch {
             restoreSnapshot()
             restoreClearedNotifications()
-            if (claudeAiLogin.isConnected.first() && !claudeAiLogin.needsSignIn.first()) ClaudeAiJob.schedule(this@ClauderApp)
+            if (mayRunByItself()) ClaudeAiJob.schedule(this@ClauderApp)
         }
         // Redraw the widgets when something they show changes in the app.
         scope.launch {
@@ -85,6 +85,39 @@ class ClauderApp : Application() {
             store.settings.map { it.startWithPhone }
                 .distinctUntilChanged()
                 .collect { to.wim.clauder.claudeai.PhoneStartReceiver.apply(this@ClauderApp, it) }
+        }
+    }
+
+    /** Whether Clauder reads in the background and shows notifications: turned on, and signed in ([LiveFollow.allowed]). */
+    suspend fun mayRunByItself(): Boolean =
+        LiveFollow.allowed(store.on.first(), claudeAiLogin.isConnected.first(), claudeAiLogin.needsSignIn.first())
+
+    /** Turned on, and nothing was read since: that read shows what waits without a sound, as after signing in. */
+    @Volatile
+    private var catchingUp = false
+
+    /**
+     * The switch in the title bar and the Quick Settings tile. Off: the background reads and the live connection stop
+     * and every notification goes. On: claude.ai is read at once, and what waits shows again without a sound.
+     */
+    suspend fun setOn(on: Boolean) {
+        account.withLock {
+            if (store.on.first() == on || store.setOn(on) != on) return
+            catchingUp = on
+            if (!on) {
+                ClaudeAiJob.cancel(this)
+                stopService(Intent(this, LiveSyncService::class.java))
+                NotificationManagerCompat.from(this).cancelAll()
+            } else if (mayRunByItself()) {
+                ClaudeAiJob.schedule(this)
+            }
+            Widgets.updateTasks(this)
+            ClauderTileService.refresh(this)
+        }
+        if (on) {
+            // The read first, so the notifications don't start with what was true when it was turned off.
+            syncClaudeAi()
+            redrawNotifications()
         }
     }
 
@@ -175,7 +208,7 @@ class ClauderApp : Application() {
         if (muted || list == null) {
             TaskNotifier.cancel(this, key)
             if (muted) prUrlOf(key)?.let { TaskNotifier.cancelPrAlert(this, it) }
-        } else {
+        } else if (store.on.first()) {
             // Also when it was a plain alert, which the mute took away.
             TaskNotifier.apply(this, list, all, alert = false, restore = true)
         }
@@ -188,6 +221,7 @@ class ClauderApp : Application() {
 
     /** Puts the notification of the session behind [key] back without a sound, after the app took it away itself. */
     suspend fun restoreNotification(key: String) = account.withLock {
+        if (!store.on.first()) return@withLock
         val list = board().firstOrNull { it.key == key } ?: return@withLock
         TaskNotifier.apply(this, list, store.muted.first(), alert = false, restore = true)
     }
@@ -195,6 +229,7 @@ class ClauderApp : Application() {
     /** Posts every notification again as it should be now, without a sound, once notifications
      * are allowed. */
     suspend fun redrawNotifications() = account.withLock {
+        if (!store.on.first()) return@withLock
         // Once claude.ai ended the sign-in nothing updates "Working" any more, and the notice about it belongs there.
         val ended = claudeAiLogin.needsSignIn.first()
         TaskNotifier.applyAll(this, board().filter { !ended || it.state != SessionState.Running }, store.muted.first())
@@ -289,11 +324,11 @@ class ClauderApp : Application() {
     }
 
     /**
-     * The sessions to follow live at [nowMillis] ([LiveFollow]): none when signed out, when
+     * The sessions to follow live at [nowMillis] ([LiveFollow]): none when turned off or signed out, when
      * claude.ai no longer accepts the sign-in, or when it couldn't be read for a while.
      */
     suspend fun liveRows(nowMillis: Long): List<to.wim.clauder.tasks.TaskList> {
-        if (claudeAiLogin.signIn() == null || claudeAiLogin.needsSignIn.first()) return emptyList()
+        if (!mayRunByItself() || claudeAiLogin.signIn() == null) return emptyList()
         val snapshot = ClaudeAiSync.snapshot.value ?: claudeAiLogin.snapshot.first()
         if (!LiveFollow.trusted(snapshot?.fetchedAtMillis, ClaudeAiSync.failedReads, nowMillis)) return emptyList()
         return LiveFollow.followed(RemoteThreads.rows(snapshot), nowMillis)
@@ -310,7 +345,7 @@ class ClauderApp : Application() {
         ClaudeAiJob.cancel(this)
         stopService(Intent(this, LiveSyncService::class.java))
         board().filter { it.state == SessionState.Running }.forEach { TaskNotifier.cancel(this, it.key) }
-        TaskNotifier.showSignedOut(this)
+        if (store.on.first()) TaskNotifier.showSignedOut(this)
     }
 
     private suspend fun readClaudeAi(minGapMillis: Long, asked: Boolean) {
@@ -334,7 +369,7 @@ class ClauderApp : Application() {
         )
         if (snapshot == null) {
             // Skipped (a read ran less than a minute ago) or claude.ai didn't answer: keep following.
-            if (ProjectChat.anyWaiting(watches.values, now)) ClaudeAiJob.scheduleSoon(this)
+            if (ProjectChat.anyWaiting(watches.values, now) && mayRunByItself()) ClaudeAiJob.scheduleSoon(this)
             return
         }
         var accepted = false
@@ -343,7 +378,7 @@ class ClauderApp : Application() {
             // claude.ai answered a read the person asked for: the sign-in works after all.
             accepted = claudeAiLogin.markAccepted(signIn)
             if (accepted) {
-                ClaudeAiJob.schedule(this)
+                if (store.on.first()) ClaudeAiJob.schedule(this)
                 TaskNotifier.cancelSignedOut(this)
             }
             // As it is now: a thread checked off since this read ended stays checked off.
@@ -358,15 +393,20 @@ class ClauderApp : Application() {
         val round = ProjectChat.round(calls, snapshot.projects, watches, now)
         account.withLock {
             if (!claudeAiLogin.saveChatWatches(signIn, round.watches)) return@withLock
-            round.replies.forEach { TaskNotifier.showChatReply(this, it) }
+            val on = store.on.first()
+            if (on) round.replies.forEach { TaskNotifier.showChatReply(this, it) }
             round.cancel.forEach { TaskNotifier.cancelChatReply(this, it) }
-            if (ProjectChat.anyWaiting(round.watches.values, now)) ClaudeAiJob.scheduleSoon(this)
+            if (on && ProjectChat.anyWaiting(round.watches.values, now)) ClaudeAiJob.scheduleSoon(this)
         }
     }
 
     /** Updates the notifications of sessions whose shown state the new read changed. The first read
-     * after signing in shows what is there without a sound. */
+     * after signing in or turning Clauder on shows what is there without a sound. While Clauder is off none show, but
+     * what a thread last told is still kept up to date. */
     private suspend fun showRemoteChanges(signIn: SignIn, before: RemoteSnapshot?, after: RemoteSnapshot) {
+        val on = store.on.first()
+        val first = before == null || catchingUp
+        if (on) catchingUp = false
         val board = RemoteThreads.rows(after)
         val earlier = RemoteThreads.rows(before)
         // CI that failed or a merge since the last read, with the title of the row that links to it.
@@ -379,7 +419,7 @@ class ClauderApp : Application() {
                 val row = PullRequests.threadFor(alert, RemoteThreads.rows(after, includeInactive = true) + known)
                 // One that was already checked off stays quiet, as a muted one does.
                 val checkedOff = row != null && known.any { it.key == row.key && it.isFinished }
-                if (!checkedOff && (row == null || row.key !in store.muted.first())) {
+                if (on && !first && !checkedOff && (row == null || row.key !in store.muted.first())) {
                     alerted += alert.pr.url
                     TaskNotifier.showPrAlert(this, alert, row)
                 }
@@ -414,10 +454,10 @@ class ClauderApp : Application() {
         changes.shown.sortedByDescending { (_, list) -> NotificationPlan.urgency(list.apiStatus) }.forEach { (previous, list) ->
             val (sound, mark) = AlertLedger.decide(previous, list, marks[list.key], now)
             val show = AlertLedger.show(previous, list, mark, TaskNotifier.isShowing(this, list.key))
-            val posted = TaskNotifier.apply(
+            val posted = !on || TaskNotifier.apply(
                 this, list, muted,
-                alert = before != null && (sound || show.news),
-                restore = before == null || show.shown || NotificationPlan.newLiveUpdate(previous, list),
+                alert = !first && (sound || show.news),
+                restore = first || show.shown || NotificationPlan.newLiveUpdate(previous, list),
             )
             marks[list.key] = if (posted) show.mark else show.mark.copy(shown = null)
         }
