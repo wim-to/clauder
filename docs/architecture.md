@@ -138,7 +138,7 @@ push service.
   button opens Android's own "always run in background?" popup
   (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), or the app's settings page on phones without it.
 - **On and off** (`SettingsStore.on`, `ClauderApp.setOn`): the switch in the title bar and the Quick Settings tile
-  change the same value. Off cancels the 15-minute job, stops the live service and takes every notification away.
+  change the same value, and so does Settings > Background service, which explains it (`ui/settings/BackgroundSection`). Off cancels the 15-minute job, stops the live service and takes every notification away.
   `LiveFollow.allowed` (on, signed in, sign-in still accepted) guards everything Clauder does by itself: the job, the
   live service and the start with the phone; every notification checks the switch too. Opening the app and Refresh still read, without
   notifications, and keep `AlertLedger`'s marks up to date. Turning it on reads claude.ai and shows what waits without a sound
@@ -226,7 +226,7 @@ push service.
   waiting statuses update the notification silently. Every other post is silent too
   (`setSilent` unless the ledger said to alert), so a notification posted anew after being swiped
   away or after a working spell never sounds by itself.
-- **Screens:** one list (`ui/tasks/TaskListScreen`) and Settings (claude.ai sign-in, notifications, appearance;
+- **Screens:** one list (`ui/tasks/TaskListScreen`) and Settings (claude.ai sign-in, background service, notifications, appearance;
   one page of grouped tiles built from `ui/theme/SettingsKit.kt` and `ui/theme/Tiles.kt`), with the
   claude.ai sign-in page as a child of Settings. The list follows the Claude app's
   look (`ui/theme/Sheet.kt`): a one-line bar with the app's name and round icon buttons on `surfaceContainer`, and

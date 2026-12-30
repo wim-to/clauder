@@ -22,7 +22,7 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   show the page and 16dp side margins; there are no divider lines. Row titles are Title Medium;
   section labels are Label Large in the primary colour, starting where the text inside the tiles
   starts. The parts are in `ui/theme/Tiles.kt`, `SettingsKit.kt` and `TopBars.kt`.
-- **Settings:** one page, because there are only three short sections (claude.ai, Notifications,
+- **Settings:** one page, because there are only four short sections (claude.ai, Background service, Notifications,
   Appearance). It has a large semi-bold serif title that shrinks into the bar on scroll, and its Back
   arrow sits in a round container (`surfaceContainerHigh`); the other top-bar buttons in the app
   keep their own style. Switches show a check in the thumb when on. The theme is a row of three
@@ -31,8 +31,8 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   button. Subtext under a row shows its value or state, or a short consequence; longer
   explanations are footer text below the group (`SettingsHelp`), with the info icon above it (2026-12-05). An outlined button on a tile has its label in `onSurface`: terracotta is just short of
   WCAG AA there (4.49:1). The page ends with the app name and version, centred.
-- **On/off switch:** a standard switch in the title bar, before Settings, with the check in its thumb as in Settings. While it is
-  off, one line of plain text above the rows says what that means (2026-12-30).
+- **On/off switch:** a standard switch in the title bar, before Settings, with the check in its thumb as in Settings. No text goes with it there; Settings >
+  Background service has the same switch with the explanation (2026-12-30).
 - **Signature element:** the app icon's segmented ring as the status glyph of working threads, the widgets and the notifications: filled
   segments are steps done, the current one pulses, a centre dot means it waits for you and a check
   that it is done. It always sits beside the state in words. It matches the segmented Live Update

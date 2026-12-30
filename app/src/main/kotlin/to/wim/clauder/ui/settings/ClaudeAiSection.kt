@@ -1,10 +1,5 @@
 package to.wim.clauder.ui.settings
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
-import android.os.PowerManager
-import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -25,13 +20,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import to.wim.clauder.ClauderApp
@@ -42,19 +35,15 @@ import to.wim.clauder.ui.theme.ExpandableSetting
 import to.wim.clauder.ui.theme.LoadingShape
 import to.wim.clauder.ui.theme.SettingItem
 import to.wim.clauder.ui.theme.SettingsBlock
-import to.wim.clauder.ui.theme.SettingsHelp
 import to.wim.clauder.ui.theme.SettingsSection
-import to.wim.clauder.ui.theme.SwitchSetting
 import to.wim.clauder.ui.theme.TileItem
 
-/** Sign in to claude.ai, let Clauder run in the background, test the connection, and sign out. */
+/** Sign in to claude.ai, test the connection, and sign out. */
 @Composable
-fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
-    val scope = rememberCoroutineScope()
+fun ClaudeAiSection(app: ClauderApp, onConnect: () -> Unit) {
     // Null until the saved sign-in has been read, so the Sign in button doesn't flash by.
     val connected by app.claudeAiLogin.isConnected.collectAsState<Boolean, Boolean?>(initial = null)
     val needsSignIn by app.claudeAiLogin.needsSignIn.collectAsState(initial = false)
-    val startWithPhone by remember { app.store.settings.map { it.startWithPhone } }.collectAsState(initial = false)
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
 
     SettingsSection(stringResource(R.string.section_claude_ai)) {
@@ -87,13 +76,6 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
                     Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 },
             )
-            BatteryRow(resumes)
-            SwitchSetting(
-                title = stringResource(R.string.start_with_phone),
-                summary = stringResource(R.string.start_with_phone_summary),
-                checked = startWithPhone,
-                onCheckedChange = { on -> scope.launch { app.store.setStartWithPhone(on) } },
-            )
             DiagnosticsSetting(app)
             SettingItem(
                 title = stringResource(R.string.action_sign_out),
@@ -116,7 +98,6 @@ fun ClaudeAiSection(app: ClauderApp, resumes: Int, onConnect: () -> Unit) {
             }
         }
     }
-    if (connected == true && !needsSignIn) SettingsHelp(stringResource(R.string.claude_ai_sync_note))
     if (confirmSignOut) {
         SignOutDialog(
             onConfirm = {
@@ -197,36 +178,5 @@ private fun Hint(text: String, isError: Boolean = false) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-/**
- * Android lets Clauder start following live from the background only when battery optimisation is
- * off for it; otherwise only while the app is open. Shown until it is off, read again on [resumes].
- */
-@Composable
-private fun BatteryRow(resumes: Int) {
-    val context = LocalContext.current
-    val unrestricted = remember(resumes) {
-        context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) ?: true
-    }
-    if (unrestricted) return
-    SettingItem(
-        title = stringResource(R.string.battery_title),
-        summary = stringResource(R.string.battery_row_summary),
-        trailing = { OpensElsewhereIcon() },
-        onClick = {
-            // Android's own "Let app always run in background?" popup.
-            val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", context.packageName, null))
-            try {
-                context.startActivity(ask)
-            } catch (_: ActivityNotFoundException) {
-                // Some phones leave the popup out; their app page has the same Battery choice.
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
-        },
     )
 }

@@ -188,7 +188,8 @@
     <string name="main_switch">Controles op de achtergrond en meldingen</string>
     <string name="tile_off">Uit</string>
     <string name="clauder_off">Clauder staat uit</string>
-    <string name="off_note">Zolang Clauder uit staat, stuurt het geen meldingen en kijkt het alleen op claude.ai als je het opent of naar beneden trekt.</string>
+    <string name="section_background">Achtergrondservice</string>
+    <string name="off_note">Staan de controles op de achtergrond uit, dan stuurt Clauder geen meldingen en kijkt het alleen op claude.ai als je het opent of de lijst vernieuwt. De schakelaar in de titelbalk en de tegel in Snelle instellingen doen hetzelfde.</string>
     <string name="widget_nothing">Niets wacht op je</string>
     <string name="status_needs_input">Invoer nodig</string>
     <string name="channel_needs_you_description">Een projectthread wacht op je antwoord</string>
