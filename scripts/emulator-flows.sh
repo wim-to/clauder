@@ -247,9 +247,7 @@ check_text put-back-idle "Idle · 1"
 # The switch in the title bar turns Clauder off and on.
 open_demo
 check_tap switch-off "Background checks and notifications"
-check_text off-note "While Clauder is off"
 check_tap switch-on "Background checks and notifications"
-check_gone on-again "While Clauder is off"
 # A long press selects, and Back ends that before anything else.
 open_demo
 dump

@@ -57,7 +57,7 @@ import to.wim.clauder.ui.theme.SettingsSection
 import to.wim.clauder.ui.theme.SwitchSetting
 
 /**
- * One page: Clauder has three short sections, so every setting is one scroll away. The sections
+ * One page: Clauder has four short sections, so every setting is one scroll away. The sections
  * share one list item, so what a section remembers (a diagnostics report) stays while it scrolls
  * off screen.
  */
@@ -76,7 +76,8 @@ fun SettingsScreen(
     ) {
         item {
             Column {
-                ClaudeAiSection(app, resumes, onConnect = onConnectClaudeAi)
+                ClaudeAiSection(app, onConnect = onConnectClaudeAi)
+                BackgroundSection(app, resumes)
                 NotificationSection(app, resumes)
                 AppearanceSection(app, settings)
                 SettingsFooter(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))

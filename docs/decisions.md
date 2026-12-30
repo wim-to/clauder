@@ -2,6 +2,13 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-30: The explanation of the switch moves to Settings
+
+Wim didn't like the block of text above the list while Clauder is off. It is gone; the switch in the title bar speaks
+for itself. Settings has a new section "Background service" with the same switch and the explanation under it.
+"Allow Clauder to run in the background" and "Start with the phone" moved there from claude.ai, with the note on how
+often Clauder checks: they are all about what it does while it isn't open.
+
 ## 2026-12-30: A switch to turn Clauder off, in the title bar and the Quick Settings tile
 
 Wim wants it to save battery and to not be disturbed. This replaces the choice of 2026-12-28 against a

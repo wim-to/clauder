@@ -199,7 +199,8 @@
     <string name="main_switch">Consultas en segundo plano y notificaciones</string>
     <string name="tile_off">Desactivado</string>
     <string name="clauder_off">Clauder está desactivado</string>
-    <string name="off_note">Mientras Clauder está desactivado, no envía notificaciones y solo consulta claude.ai cuando lo abres o deslizas hacia abajo.</string>
+    <string name="section_background">Servicio en segundo plano</string>
+    <string name="off_note">Con las consultas en segundo plano desactivadas, Clauder no envía notificaciones y solo consulta claude.ai cuando lo abres o actualizas la lista. El interruptor de la barra de título y el mosaico de Ajustes rápidos hacen lo mismo.</string>
     <string name="widget_nothing">Nada te espera</string>
     <string name="status_needs_input">Necesita información</string>
     <string name="channel_needs_you_description">Un hilo del proyecto espera tu respuesta</string>

@@ -313,12 +313,11 @@ internal fun TaskListContent(
                         },
                         onShowAll = { part -> wholeByFilter = wholeByFilter + (chosen.orEmpty() to wholeParts + part) },
                         contentPadding = padding,
-                        top = if (status.needsSignIn || status.on == false || group != null) {
+                        top = if (status.needsSignIn || group != null) {
                             {
                                 Column {
                                     // What is listed is what was last read: say why, above the rows.
                                     if (status.needsSignIn) SignInAgainNotice(actions.signIn)
-                                    else if (status.on == false) OffNote()
                                     if (group != null) GroupButtons(group, OpenList.of(lists, group.id), newIssueButton)
                                 }
                             }
@@ -483,17 +482,6 @@ internal fun SignInAgainNotice(onSignIn: () -> Unit) {
         )
         Button(onClick = onSignIn, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_sign_in_again)) }
     }
-}
-
-/** Above the rows while Clauder is off: what that means for them. */
-@Composable
-private fun OffNote() {
-    Text(
-        stringResource(R.string.off_note),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.readableWidth().fillMaxWidth().padding(bottom = 12.dp),
-    )
 }
 
 /** claude.ai didn't answer and there is nothing kept to show: what to check, and Retry. */

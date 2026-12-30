@@ -194,11 +194,12 @@
     <string name="show_more">Show %d more</string>
     <string name="section_count">%1$s · %2$d</string>
     <string name="decision_recommended">Recommended</string>
-    <!-- Screen readers: what the switch in the title bar turns on and off. -->
+    <!-- The switch in Settings; for screen readers also the one in the title bar. -->
     <string name="main_switch">Background checks and notifications</string>
     <string name="tile_off">Off</string>
     <string name="clauder_off">Clauder is off</string>
-    <string name="off_note">While Clauder is off, it sends no notifications and only checks claude.ai when you open it or pull down.</string>
+    <string name="section_background">Background service</string>
+    <string name="off_note">With background checks off, Clauder sends no notifications and only checks claude.ai when you open it or refresh the list. The switch in the title bar and the Quick Settings tile do the same.</string>
     <string name="widget_nothing">Nothing waits on you</string>
     <string name="status_needs_input">Needs input</string>
     <string name="channel_needs_you_description">A project thread needs your answer</string>
