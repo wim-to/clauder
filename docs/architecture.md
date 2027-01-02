@@ -70,7 +70,7 @@ push service.
   thread is asked once which project it belongs to (`RemoteThreads.unlooked`, `looked:` in `readAt`; 20 per read): after
   a new sign-in nothing is remembered yet. One of a project that isn't listed is left out, and one of a project whose
   threads couldn't be read waits for the next read. An organization without projects is used but not remembered, so the
-  next read looks at the account's others again; a remembered one without projects or sessions gives way to one with projects. A refresh someone asks for reads every list again.
+  next read looks at the account's others again; a remembered one without projects or sessions gives way to one with projects. Opening the app and a refresh read every list again.
   A new thread doesn't move them either: when the session list has a working or waiting session that
   no known thread has, every thread list is read once to find it (`RemoteThreads.newcomers`; the
   `unbound:` mark in `readAt` stops a plain Code session from causing that again). A row counts as changed for its
@@ -105,7 +105,7 @@ push service.
   (`channels?scope=joined&include_archived=true&limit=200&include_needs_attention_thread_count=true`)
   and keeps those active in the last 7 days and not archived (at most 20), reads each project's
   thread roots (`timeline?limit=200&thread_roots_only=true`) and the open Code sessions
-  (`sessions?limit=100&statuses=active&statuses=paused&statuses=failed`), at most once a minute. It runs when the app opens or refreshes, from `claudeai/ClaudeAiJob` and from
+  (`sessions?limit=100&statuses=active&statuses=paused&statuses=failed`), at most once a minute in the background. It always runs when the app opens, comes back or refreshes (`claudeai/ReadReason`), and from `claudeai/ClaudeAiJob` and from
   `claudeai/LiveSyncService`. A project whose activity mark (`last_activity_at` and
   `last_message_seq`) and unread flag did not change keeps the threads read before, for
   up to 10 minutes after its list was last read (`RemoteSnapshot.readAt`, key `threads:` + project
@@ -275,8 +275,8 @@ push service.
   steps, the model and usage, and the thread's actions (see "Actions"). Unfolding a thread marks it read on claude.ai (see "Checking off").
 - **Sign-in:** until Clauder is signed in to claude.ai, the list shows what it reads,
   the warning about private endpoints and a Sign in button that opens the sign-in page directly.
-- **First read and failures:** `ui/ClauderRoot` reads claude.ai whenever the app opens or comes
-  back (and right after signing in), whichever page shows. Until that read has finished, the list
+- **First read and failures:** `ui/ClauderRoot` always reads claude.ai in full when the app opens or comes
+  back, however short ago the last read was (and right after signing in), whichever page shows. Until that read has finished, the list
   shows placeholders when it has nothing yet; a read without an answer shows "Couldn't reach claude.ai" with Retry
   (`tasks/ReadState`).
 - **Sign in again:** when claude.ai's organization list answers a read with 401 or 403

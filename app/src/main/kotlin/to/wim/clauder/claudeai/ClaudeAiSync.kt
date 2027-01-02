@@ -34,7 +34,7 @@ data class RemoteSnapshot(
 /**
  * Reads every recently active project's threads from claude.ai, on the phone, with the sign-in kept
  * there. Runs when the app opens or comes back, on Refresh, from [ClaudeAiJob] and while
- * [LiveSyncService] follows live, at most every [MIN_GAP_MS] (a minute) unless asked for. Failures
+ * [LiveSyncService] follows live, with at most the gap its [ReadReason] gives. Failures
  * keep the last good snapshot. claude.ai is Clauder's only source.
  */
 object ClaudeAiSync {
@@ -218,7 +218,7 @@ object ClaudeAiSync {
      * One read, or null when claude.ai didn't answer the projects call for any organization. A
      * project keeps the threads read before when [RemoteThreads.keepsThreads] says nothing in it can
      * have changed; otherwise its thread list is read again. [onSignInRefused] is called when the
-     * read failed because claude.ai no longer accepts the sign-in. [everything]: a read the person asked for,
+     * read failed because claude.ai no longer accepts the sign-in. [everything]: a read for someone who looks at the list now ([ReadReason]),
      * which keeps no thread list from before.
      */
     suspend fun read(

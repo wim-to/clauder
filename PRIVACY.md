@@ -23,7 +23,7 @@ only after you sign in to claude.ai in Settings. It has no server of its own.
   outputs), only to find its pull request, the project's pull request list and claude.ai's GitHub lookup of
   each pull request they link to; it keeps each pull request's number, link, state, CI result, review result and whether it merges by itself. It does that when the app opens or
   refreshes and about every 15 minutes in the background (every minute while a
-  project chat waits for Claude's answer), at most once a minute. The thread list is shown in the
+  project chat waits for Claude's answer), in the background at most once a minute. The thread list is shown in the
   app, in the widget and in notifications, and the start of Claude's reply in a project
   chat in an alert. The last thread list (titles, status, session ids) and, per project, the time
   and id of the latest messages it saw are saved on this phone, next to the sign-in, never backed

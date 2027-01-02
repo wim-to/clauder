@@ -88,7 +88,7 @@ class LiveSyncService : Service() {
     private suspend fun follow(app: ClauderApp) = coroutineScope {
         var listener: LiveListener? = null
         while (isActive) {
-            app.syncClaudeAi(minGapMillis = LiveStreams.MIN_GAP_MS - 1_000, followLive = false)
+            app.syncClaudeAi(ReadReason.Live, followLive = false)
             val now = System.currentTimeMillis()
             val signIn = app.claudeAiLogin.signIn()
             val followed = app.liveRows(now)

@@ -28,6 +28,7 @@ import to.wim.clauder.claudeai.ClaudeAiSync
 import to.wim.clauder.claudeai.LiveFollow
 import to.wim.clauder.claudeai.LiveSyncService
 import to.wim.clauder.claudeai.ProjectChat
+import to.wim.clauder.claudeai.ReadReason
 import to.wim.clauder.claudeai.PullRequests
 import to.wim.clauder.claudeai.RemoteSnapshot
 import to.wim.clauder.claudeai.RemoteThreads
@@ -295,20 +296,20 @@ class ClauderApp : Application() {
      * in there, and passes what changed on to the notifications, the widget and the tile. While a
      * project chat waits for Claude's reply, it reads again in about a minute ([ClaudeAiJob]).
      * While another read runs, it waits for that one first; its result then usually makes this one
-     * unnecessary ([minGapMillis]).
+     * unnecessary ([ReadReason.minGapMillis]).
      *
      * Once claude.ai no longer accepts the sign-in ([ClaudeAiLogin.needsSignIn]) nothing is read
-     * until the person signs in again, except a read they asked for themselves ([asked]: Refresh),
+     * until the person signs in again, except a read they asked for themselves ([ReadReason.Asked]),
      * which also puts things right when claude.ai accepts the sign-in after all.
      */
-    suspend fun syncClaudeAi(minGapMillis: Long = ClaudeAiSync.MIN_GAP_MS, followLive: Boolean = true, asked: Boolean = false) {
-        if (!asked && claudeAiLogin.needsSignIn.first()) return
+    suspend fun syncClaudeAi(reason: ReadReason = ReadReason.Background, followLive: Boolean = true) {
+        if (!reason.despiteRefusal && claudeAiLogin.needsSignIn.first()) return
         // In the app's own scope, so signing in or out stops the read but not the caller.
         scope.launch {
             claudeAiSyncing.withLock {
                 reading = currentCoroutineContext().job
                 try {
-                    readClaudeAi(minGapMillis, asked)
+                    readClaudeAi(reason)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -348,7 +349,7 @@ class ClauderApp : Application() {
         if (store.on.first()) TaskNotifier.showSignedOut(this)
     }
 
-    private suspend fun readClaudeAi(minGapMillis: Long, asked: Boolean) {
+    private suspend fun readClaudeAi(reason: ReadReason) {
         val (generation, signIn) = currentSignIn()
         if (signIn == null) {
             // A stored sign-in that can't be opened any more (the phone's key is gone). Signed out: nothing to mark.
@@ -361,11 +362,11 @@ class ClauderApp : Application() {
         val before = ClaudeAiSync.snapshot.value
         val calls = ClaudeAiClient(signIn.sessionKey)
         val snapshot = ClaudeAiSync.refresh(
-            calls, signIn.organization, now, { claudeAiLogin.saveOrganization(signIn, it) }, minGapMillis,
+            calls, signIn.organization, now, { claudeAiLogin.saveOrganization(signIn, it) }, reason.minGapMillis,
             // Only for the sign-in this read used: a newer one may already have taken its place.
             onSignInRefused = { signInRefused(signIn) },
             generation = generation,
-            everything = asked,
+            everything = reason.everything,
         )
         if (snapshot == null) {
             // Skipped (a read ran less than a minute ago) or claude.ai didn't answer: keep following.
