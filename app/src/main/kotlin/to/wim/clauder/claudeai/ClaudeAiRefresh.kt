@@ -15,7 +15,7 @@ object ClaudeAiRefresh {
     /** True while an asked-for read runs. */
     val running: StateFlow<Boolean> = runningFlow.asStateFlow()
 
-    /** Reads claude.ai now, with a spinner unless [reason] is that the app opened.
+    /** Reads claude.ai now, and sets [running] unless [reason] is that the app opened: the list shows its own sign for that.
      * False when claude.ai couldn't be read. */
     suspend fun run(app: ClauderApp, reason: ReadReason = ReadReason.Asked): Boolean {
         if (reason != ReadReason.Asked) {

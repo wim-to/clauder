@@ -278,7 +278,7 @@ push service.
 - **First read and failures:** `ui/ClauderRoot` always reads claude.ai in full when the app opens or comes
   back, however short ago the last read was (and right after signing in), whichever page shows. Until that read has finished, the list
   shows placeholders when it has nothing yet; a read without an answer shows "Couldn't reach claude.ai" with Retry
-  (`tasks/ReadState`).
+  (`tasks/ReadState`). Over a list that is there, the refresh sign shows while it runs, as after a pull.
 - **Sign in again:** when claude.ai's organization list answers a read with 401 or 403
   (`claudeai/SignInCheck`; Cloudflare's HTML bot check doesn't count, and neither does one
   organization refusing its projects), or the stored sign-in can no longer be opened on this phone,

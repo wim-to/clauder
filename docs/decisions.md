@@ -2,6 +2,12 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2027-01-02: Opening the app shows the refresh sign
+
+Wim missed it in 0.18.2: without it nothing tells that the list is being refreshed. The same sign as after a pull now shows
+until the answer is there. This replaces "No refresh sign for it" below and the choice of 2026-12-28 that it only shows after a
+pull; the second spinner it then doubled, in the header's button, is gone since 0.17.0. A refresh from the widget still shows none in the app.
+
 ## 2027-01-02: The app always refreshes when it opens
 
 Wim's choice. Opening the app or coming back to it skipped the read when one had run less than a minute before,

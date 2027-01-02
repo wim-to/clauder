@@ -99,6 +99,8 @@ internal data class ListStatus(
     /** The read started when the app opened has finished, so a missing answer shows as an error. */
     val firstReadDone: Boolean = true,
     val refreshing: Boolean = false,
+    /** The read for opening the app or coming back to it runs. */
+    val opening: Boolean = false,
     /** The read started when the app opened failed, and the screen hasn't said so yet. */
     val openingFailed: Boolean = false,
     /** The switch in the title bar; null while signed out or not read yet, then there is none. */
@@ -128,6 +130,7 @@ internal class ListActions(
 fun TaskListScreen(
     app: ClauderApp,
     firstReadDone: Boolean,
+    opening: Boolean,
     openingFailed: Boolean,
     onOpeningFailureTold: () -> Unit,
     newIssueButton: Boolean,
@@ -148,7 +151,7 @@ fun TaskListScreen(
         lists = lists,
         projects = projects,
         muted = muted,
-        status = ListStatus(connected, needsSignIn, read = remote != null, firstReadDone, refreshing, openingFailed, on.takeIf { connected }),
+        status = ListStatus(connected, needsSignIn, read = remote != null, firstReadDone, refreshing, opening, openingFailed, on.takeIf { connected }),
         newIssueButton = newIssueButton,
         filter = filter,
         onFilter = onFilter,
@@ -235,7 +238,7 @@ internal fun TaskListContent(
         unfolded?.takeIf { marksRead }?.let { actions.markRead(it) }
     }
 
-    // The sign only shows for a pull: one asked for in the widget would show it over the first row.
+    // The sign shows for a pull and for opening the app: a read asked for in the widget would show it over the first row.
     var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(status.refreshing) { if (!status.refreshing) pulled = false }
 
@@ -287,7 +290,12 @@ internal fun TaskListContent(
             // claude.ai no longer accepts the sign-in and nothing is kept to show.
             status.needsSignIn && !hasList -> SignInAgainState(actions.signIn, Modifier.padding(padding))
             else -> RefreshBox(
-                isRefreshing = status.refreshing && pulled && (hasList || status.read),
+                isRefreshing = ReadState.showsSign(
+                    pulled = status.refreshing && pulled,
+                    opening = status.opening,
+                    needsSignIn = status.needsSignIn,
+                    hasContent = hasList || status.read,
+                ),
                 onRefresh = {
                     pulled = true
                     refresh()
