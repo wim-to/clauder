@@ -12,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,6 +54,8 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
     var readIn by rememberSaveable { mutableStateOf(0L) }
     val firstReadDone = readIn == PROCESS
     var readFor by rememberSaveable { mutableStateOf<Int?>(null) }
+    // How many of those reads run: one that is replaced may end after the next one started.
+    var opening by remember { mutableIntStateOf(0) }
     // That read failed: the list says so once.
     var openingFailed by remember { mutableStateOf(false) }
     LaunchedEffect(resumes) {
@@ -60,7 +63,12 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
             if (signIn != readFor) readIn = 0L
             readFor = signIn
             if (signIn == null) return@collectLatest
-            openingFailed = !ClaudeAiRefresh.run(app, ReadReason.Opened)
+            opening++
+            try {
+                openingFailed = !ClaudeAiRefresh.run(app, ReadReason.Opened)
+            } finally {
+                opening--
+            }
             readIn = PROCESS
         }
     }
@@ -119,6 +127,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
                 TaskListScreen(
                     app,
                     firstReadDone = firstReadDone,
+                    opening = opening > 0,
                     openingFailed = openingFailed,
                     onOpeningFailureTold = { openingFailed = false },
                     newIssueButton = settings.newIssueButton,

@@ -22,5 +22,13 @@ enum class ReadState {
             !firstReadDone || refreshing -> Loading
             else -> Failed
         }
+
+        /**
+         * Whether the refresh sign shows over the list: for a pull that still runs ([pulled]) and for the
+         * read when the app opens or comes back ([opening]). Not while placeholders show ([hasContent] false),
+         * and not at opening with a sign-in that ended ([needsSignIn]), as nothing is read then.
+         */
+        fun showsSign(pulled: Boolean, opening: Boolean, needsSignIn: Boolean, hasContent: Boolean): Boolean =
+            hasContent && (pulled || (opening && !needsSignIn))
     }
 }

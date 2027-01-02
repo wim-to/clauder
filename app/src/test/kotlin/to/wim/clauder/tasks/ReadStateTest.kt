@@ -1,6 +1,8 @@
 package to.wim.clauder.tasks
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadStateTest {
@@ -23,5 +25,19 @@ class ReadStateTest {
     fun `an answer without rows is empty, also while a refresh runs`() {
         assertEquals(ReadState.Empty, ReadState.of(hasSnapshot = true, firstReadDone = false, refreshing = false))
         assertEquals(ReadState.Empty, ReadState.of(hasSnapshot = true, firstReadDone = true, refreshing = true))
+    }
+
+    @Test
+    fun `the refresh sign shows for a pull and when the app opens`() {
+        assertTrue(ReadState.showsSign(pulled = true, opening = false, needsSignIn = false, hasContent = true))
+        assertTrue(ReadState.showsSign(pulled = false, opening = true, needsSignIn = false, hasContent = true))
+        assertFalse(ReadState.showsSign(pulled = false, opening = false, needsSignIn = false, hasContent = true))
+    }
+
+    @Test
+    fun `no refresh sign over placeholders, or at opening with a sign-in that ended`() {
+        assertFalse(ReadState.showsSign(pulled = true, opening = true, needsSignIn = false, hasContent = false))
+        assertFalse(ReadState.showsSign(pulled = false, opening = true, needsSignIn = true, hasContent = true))
+        assertTrue(ReadState.showsSign(pulled = true, opening = false, needsSignIn = true, hasContent = true))
     }
 }
