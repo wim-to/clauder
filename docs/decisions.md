@@ -2,6 +2,14 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2027-01-02: The app always refreshes when it opens
+
+Wim's choice. Opening the app or coming back to it skipped the read when one had run less than a minute before,
+and kept thread lists that looked unchanged for up to 10 minutes. Now it reads everything, as pulling the list down does.
+- **No refresh sign for it:** the rows stay and change when the answer is there, as decided on 2026-12-28.
+- **Still no read while claude.ai doesn't accept the sign-in;** only a pull tries that.
+- **Background reads keep their limits,** for the battery.
+
 ## 2026-12-30: The explanation of the switch moves to Settings
 
 Wim didn't like the block of text above the list while Clauder is off. It is gone; the switch in the title bar speaks

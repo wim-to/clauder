@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import to.wim.clauder.ClauderApp
 import to.wim.clauder.claudeai.ClaudeAiRefresh
+import to.wim.clauder.claudeai.ReadReason
 import to.wim.clauder.settings.Settings
 import to.wim.clauder.shortcuts.AppLaunch
 import to.wim.clauder.ui.claudeai.ClaudeAiLoginScreen
@@ -45,7 +46,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showClaudeAiLogin by rememberSaveable { mutableStateOf(false) }
 
-    // claude.ai is read when the app opens or comes back, whichever page shows, and again after
+    // claude.ai is always read in full when the app opens or comes back, whichever page shows, and again after
     // signing in, also over a sign-in that expired. Until that read has finished, pages without rows
     // show placeholders, not an error.
     // Kept over a rotation, not over a restart of the app: then the saved list still has to load.
@@ -59,7 +60,7 @@ fun ClauderRoot(app: ClauderApp, settings: Settings, resumes: Int, launch: AppLa
             if (signIn != readFor) readIn = 0L
             readFor = signIn
             if (signIn == null) return@collectLatest
-            openingFailed = !ClaudeAiRefresh.run(app, now = false)
+            openingFailed = !ClaudeAiRefresh.run(app, ReadReason.Opened)
             readIn = PROCESS
         }
     }

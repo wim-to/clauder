@@ -15,16 +15,16 @@ object ClaudeAiRefresh {
     /** True while an asked-for read runs. */
     val running: StateFlow<Boolean> = runningFlow.asStateFlow()
 
-    /** Reads claude.ai now, or (with [now] false) only when the last read is a while ago, without a spinner.
+    /** Reads claude.ai now, with a spinner unless [reason] is that the app opened.
      * False when claude.ai couldn't be read. */
-    suspend fun run(app: ClauderApp, now: Boolean = true): Boolean {
-        if (!now) {
-            app.syncClaudeAi()
+    suspend fun run(app: ClauderApp, reason: ReadReason = ReadReason.Asked): Boolean {
+        if (reason != ReadReason.Asked) {
+            app.syncClaudeAi(reason)
             return ClaudeAiSync.failedReads == 0
         }
         runningFlow.value = count.updateAndGet { it + 1 } > 0
         try {
-            app.syncClaudeAi(minGapMillis = 0, asked = true)
+            app.syncClaudeAi(reason)
             return ClaudeAiSync.failedReads == 0
         } finally {
             runningFlow.value = count.updateAndGet { it - 1 } > 0

@@ -92,6 +92,19 @@ class ClaudeAiSyncTest {
     }
 
     @Test
+    fun `opening the app always reads, also right after another read`() = runBlocking {
+        assertNotNull(ClaudeAiSync.refresh(working, org, now, minGapMillis = ReadReason.Background.minGapMillis))
+        assertNull(ClaudeAiSync.refresh(working, org, now + 1, minGapMillis = ReadReason.Background.minGapMillis))
+        assertNotNull(ClaudeAiSync.refresh(working, org, now + 1, minGapMillis = ReadReason.Opened.minGapMillis))
+    }
+
+    @Test
+    fun `opening the app reads every list, but only a refresh tries a refused sign-in`() {
+        assertEquals(listOf(ReadReason.Opened, ReadReason.Asked), ReadReason.entries.filter { it.everything })
+        assertEquals(listOf(ReadReason.Asked), ReadReason.entries.filter { it.despiteRefusal })
+    }
+
+    @Test
     fun `signing out or in forgets the failed reads`() = runBlocking {
         assertNull(ClaudeAiSync.refresh(offline, org, now, minGapMillis = 0))
         assertEquals(1, ClaudeAiSync.failedReads)
