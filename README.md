@@ -1,5 +1,7 @@
 # Clauder
 
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22to.wim.clauder%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fwim-to%2Fclauder%22%2C%22author%22%3A%22wim-to%22%2C%22name%22%3A%22Clauder%22%7D"><img src="docs/images/badge_obtainium.png" alt="Get it on Obtainium" height="48"></a>
+
 An Android companion for Claude. Clauder shows the task list of every running Claude Code
 session as a Live Update notification: the session's title, "6/8 tasks", a progress bar with one
 segment per task, and the task Claude is on now. When Claude stops and waits for you, the
